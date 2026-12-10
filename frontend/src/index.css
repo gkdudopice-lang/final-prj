@@ -1,13 +1,159 @@
+/* ==============================
+   공통 테마 색상
+   ============================== */
+
+/* 기본 테마 - 다크 */
+:root {
+  --bg: #242820;
+  --surface: #30362b;
+  --surface-2: #3b4233;
+
+  --border: #515b3d;
+  --border-soft: #414936;
+  --border-strong: #795b43;
+
+  --text: #d8c9a8;
+  --text-2: #b8ad91;
+  --text-3: #93876d;
+
+  --primary: #515b3d;
+  --primary-hover: #66734b;
+  --primary-soft: #3b4630;
+
+  --accent: #795b43;
+  --link: #d8c9a8;
+  --danger: #dc6b61;
+  --success: #8eaa70;
+
+  --shadow: rgba(0, 0, 0, 0.3);
+
+  color-scheme: dark;
+}
+
+/* 반전 테마 - 라이트 */
+[data-theme="light"] {
+  --bg: #d8c9a8;
+  --surface: #eee4cd;
+  --surface-2: #c9b894;
+
+  --border: #795b43;
+  --border-soft: #b9a98a;
+  --border-strong: #515b3d;
+
+  --text: #242820;
+  --text-2: #515b3d;
+  --text-3: #795b43;
+
+  --primary: #515b3d;
+  --primary-hover: #68764c;
+  --primary-soft: #e0d9bf;
+
+  --accent: #795b43;
+  --link: #515b3d;
+  --danger: #bd4545;
+  --success: #557b42;
+
+  --shadow: rgba(36, 40, 32, 0.12);
+
+  color-scheme: light;
+}
+
+/* ==============================
+   공통 기본 스타일
+   ============================== */
+
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu",
+    "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+  font-family:
+    source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
+}
+
+/* ==============================
+   전역 공통 스타일
+   ============================== */
+
+/* 모든 요소의 크기 계산 통일 */
+* {
+  box-sizing: border-box;
+}
+
+/* React 기본 영역 */
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* 버튼 공통 기본 설정 */
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* 입력 요소 공통 기본 설정 */
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* 링크 기본 설정 */
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+/* 이미지 크기 기본 설정 */
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* 포커스 표시 */
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--primary-hover);
+  outline-offset: 2px;
+}
+
+/* 텍스트 드래그 선택 색상 */
+::selection {
+  background-color: var(--primary);
+  color: var(--text);
+}
+
+/* 스크롤바 공통 설정 */
+* {
+  scrollbar-color: var(--border-strong) var(--bg);
+  scrollbar-width: thin;
+}
+
+/* 비활성화 요소 */
+button:disabled,
+input:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
