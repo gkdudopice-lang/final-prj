@@ -1,7 +1,7 @@
 package com.example.backend.repository;
 
-import com.human.backend.entity.Member;
-import com.human.backend.entity.RefreshToken;
+import com.example.backend.entity.Member;
+import com.example.backend.entity.RefreshToken;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
