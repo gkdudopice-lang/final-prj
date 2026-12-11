@@ -2,6 +2,7 @@
 import React from "react";
 import "./App.css";
 
+
 import {
   BrowserRouter as Router,
   Routes,
@@ -11,7 +12,7 @@ import {
 
 import Home from "./pages/Home";
 
-/* ───────── 공통 레이아웃 ───────── */
+/* 공통 레이아웃 */
 
 const Layout = () => {
   return (
