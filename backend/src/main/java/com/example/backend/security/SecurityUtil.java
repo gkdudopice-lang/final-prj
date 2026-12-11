@@ -1,4 +1,4 @@
-package com.human.backend.security;
+package com.example.backend.security;
 
 import com.human.backend.exception.CustomException;
 import org.springframework.http.HttpStatus;

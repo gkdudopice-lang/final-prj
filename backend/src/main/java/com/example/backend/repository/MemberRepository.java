@@ -1,6 +1,6 @@
 package com.example.backend.repository;
 
-import com.human.backend.entity.Member;
+import com.example.backend.entity.Member;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
