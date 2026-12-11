@@ -18,8 +18,11 @@ const validate = ({ userId, nickname, pwd, pwdConfirm }) => {
 
   if (!pwd) errors.pwd = "비밀번호를 입력해 주세요.";
   else if (pwd.length < 8) errors.pwd = "비밀번호는 8자 이상이어야 해요.";
-  else if (!/[A-Za-z]/.test(pwd) || !/\d/.test(pwd))
-    errors.pwd = "영문과 숫자를 모두 포함해 주세요.";
+  else if (!/[A-Za-z]/.test(pwd)) errors.pwd = "영문을 포함해 주세요.";
+  else if (!/\d/.test(pwd)) errors.pwd = "숫자를 포함해 주세요.";
+  else if (!/[^A-Za-z0-9]/.test(pwd))
+    errors.pwd = "특수문자(!@#$% 등)를 포함해 주세요.";
+  else if (/\s/.test(pwd)) errors.pwd = "비밀번호에 공백은 넣을 수 없어요.";
 
   if (!pwdConfirm) errors.pwdConfirm = "비밀번호를 한 번 더 입력해 주세요.";
   else if (pwd !== pwdConfirm)
@@ -121,7 +124,7 @@ function Signup() {
         value={form.pwd}
         onChange={handleChange}
         placeholder="비밀번호"
-        hint="8자 이상, 영문과 숫자를 함께 사용해 주세요."
+        hint="비밀번호는 8자 이상, 영문·숫자·특수문자를 모두 포함해야 합니다."
         error={errors.pwd}
         disabled={loading}
       />
