@@ -10,6 +10,7 @@ import {
 } from "react-router-dom";
 
 import Home from "./pages/Home";
+import MyPage from "./pages/MyPage";
 
 /* 공통 레이아웃 */
 
@@ -43,10 +44,7 @@ const ChatRoom = () => {
   return <div>채팅방 페이지</div>;
 };
 
-// 프로필 페이지
-const Profile = () => {
-  return <div>프로필 페이지</div>;
-};
+
 
 /* App */
 
@@ -86,7 +84,7 @@ function App() {
 
           <Route
             path="/profile"
-            element={<Profile />}
+            element={<MyPage />}
           />
 
         </Route>
