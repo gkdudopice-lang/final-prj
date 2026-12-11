@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 
 import React from "react";
 import styled from "styled-components";
@@ -685,12 +684,6 @@ const HomeContainer = styled.div`
 
 /* 공지사항 데이터 */
 
-=======
-import React from "react";
-import "./Home.css";
-
-/* 공지사항 데이터 */
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c
 const notices = [
   { id: 1, title: "[안내] 시즌 1 오픈 안내", date: "오늘" },
   { id: 2, title: "[업데이트] 신규 기능 추가 안내", date: "어제" },
@@ -703,10 +696,7 @@ const notices = [
 ];
 
 /* 게임 룰 */
-<<<<<<< HEAD
 
-=======
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c
 const rules = [
   {
     id: 1,
@@ -733,12 +723,8 @@ const rules = [
   },
 ];
 
-<<<<<<< HEAD
 /* SVG 아이콘 */
 
-=======
-/* 공통 SVG 아이콘 */
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c
 const icons = {
   book: (
     <>
@@ -796,12 +782,8 @@ const icons = {
   plus: <path d="M12 3v18M3 12h18" />,
 };
 
-<<<<<<< HEAD
 /* 공통 아이콘 */
 
-=======
-/* 공통 아이콘 컴포넌트 */
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c
 export function HomeIcon({ name, size = 30 }) {
   return (
     <svg
@@ -821,7 +803,6 @@ export function HomeIcon({ name, size = 30 }) {
   );
 }
 
-<<<<<<< HEAD
 /* 모서리 장식 */
 
 function PanelCorners() {
@@ -837,9 +818,6 @@ function PanelCorners() {
 
 /* 공통 제목 */
 
-=======
-/* 공통 패널 제목 */
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c
 function SectionTitle({ icon, title, size = 38 }) {
   return (
     <div className="home-section-title">
@@ -849,7 +827,6 @@ function SectionTitle({ icon, title, size = 38 }) {
   );
 }
 
-<<<<<<< HEAD
 /* 게임방 아이콘 */
 
 function RoomUsersIcon() {
@@ -920,25 +897,13 @@ function Home() {
       <header className="home-header home-panel">
         <PanelCorners />
       </header>
-=======
-/* 홈 화면 */
-function Home() {
-  return (
-    <div className="home-page">
-
-      {/* 헤더 */}
-      <header className="home-header home-panel" />
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c
 
       <main className="home-layout">
 
         {/* 왼쪽 게임 룰 */}
         <aside className="home-rules home-panel">
-<<<<<<< HEAD
           <PanelCorners />
 
-=======
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c
           <SectionTitle
             icon="book"
             title="게임 룰"
@@ -950,15 +915,7 @@ function Home() {
                 className="home-rule-item"
                 key={rule.id}
               >
-<<<<<<< HEAD
                 <HomeIcon name={rule.icon} size={34} />
-=======
-                <HomeIcon
-                  name={rule.icon}
-                  size={34}
-                />
-
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c
                 <p>{rule.text}</p>
               </div>
             ))}
@@ -969,7 +926,6 @@ function Home() {
         <section className="home-center">
 
           {/* 상단 배너 */}
-<<<<<<< HEAD
           <div className="home-banner home-panel">
             <PanelCorners />
           </div>
@@ -977,12 +933,6 @@ function Home() {
           {/* 게임방 목록 */}
           <section className="home-rooms home-panel">
             <PanelCorners />
-=======
-          <div className="home-banner home-panel" />
-
-          {/* 게임방 목록 */}
-          <section className="home-rooms home-panel">
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c
 
             <div className="home-room-header">
               <SectionTitle
@@ -990,10 +940,6 @@ function Home() {
                 title="게임 방 목록"
               />
 
-<<<<<<< HEAD
-=======
-              {/* 추후 채팅방 생성 기능 연동 */}
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c
               <button
                 type="button"
                 className="home-create-button"
@@ -1013,10 +959,7 @@ function Home() {
 
         {/* 오른쪽 공지사항 */}
         <aside className="home-notices home-panel">
-<<<<<<< HEAD
           <PanelCorners />
-=======
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c
 
           <div className="home-notice-header">
             <SectionTitle
@@ -1046,16 +989,11 @@ function Home() {
               </div>
             ))}
           </div>
-<<<<<<< HEAD
-=======
-
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c
         </aside>
 
       </main>
 
       {/* 푸터 */}
-<<<<<<< HEAD
       <footer className="home-footer home-panel">
         <PanelCorners />
       </footer>
@@ -1065,12 +1003,3 @@ function Home() {
 }
 
 export default Home;
-=======
-      <footer className="home-footer home-panel" />
-
-    </div>
-  );
-}
-
-export default Home;
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c

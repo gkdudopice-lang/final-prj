@@ -2,7 +2,6 @@
 import React from "react";
 import "./App.css";
 
-
 import {
   BrowserRouter as Router,
   Routes,
@@ -12,11 +11,7 @@ import {
 
 import Home from "./pages/Home";
 
-<<<<<<< HEAD
 /* 공통 레이아웃 */
-=======
-/* ───────── 공통 레이아웃 ───────── */
->>>>>>> d1bff9196e92e59f53253470410e898dd757236c
 
 const Layout = () => {
   return (
@@ -26,7 +21,7 @@ const Layout = () => {
   );
 };
 
-/* ───────── 페이지 ───────── */
+/* 페이지 */
 
 // 로그인 페이지
 const Login = () => {
@@ -53,7 +48,7 @@ const Profile = () => {
   return <div>프로필 페이지</div>;
 };
 
-/* ───────── App ───────── */
+/* App */
 
 function App() {
   return (
