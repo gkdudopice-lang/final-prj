@@ -1,4 +1,4 @@
-package com.example.backend.exception;
+package com.human.backend.exception;
 
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
