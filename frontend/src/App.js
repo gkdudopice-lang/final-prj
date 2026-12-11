@@ -12,7 +12,11 @@ import {
 
 import Home from "./pages/Home";
 
+<<<<<<< HEAD
 /* 공통 레이아웃 */
+=======
+/* ───────── 공통 레이아웃 ───────── */
+>>>>>>> d1bff9196e92e59f53253470410e898dd757236c
 
 const Layout = () => {
   return (
