@@ -1,7 +1,7 @@
 package com.example.backend.config;
 
-import com.human.backend.security.JwtFilter;
-import com.human.backend.security.TokenProvider;
+import com.example.backend.security.JwtFilter;
+import com.example.backend.security.TokenProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
