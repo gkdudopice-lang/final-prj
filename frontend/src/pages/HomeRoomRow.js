@@ -1,11 +1,7 @@
-
 import React from "react";
 import Btn from "../components/Btn";
 
-/* ==============================
-   게임방 아이콘
-============================== */
-
+/* 게임방 아이콘 */
 function RoomUsersIcon() {
   return (
     <svg
@@ -26,10 +22,7 @@ function RoomUsersIcon() {
   );
 }
 
-/* ==============================
-   참여 인원 아이콘
-============================== */
-
+/* 참여 인원 아이콘 */
 function RoomUserIcon() {
   return (
     <svg
@@ -45,54 +38,27 @@ function RoomUserIcon() {
   );
 }
 
-/* ==============================
-   게임방 카드
-============================== */
-
-function HomeRoomRow({ room, onJoin }) {
-  const {
-    title,
-    participantCount,
-    maxParticipants,
-    isPlaying,
-  } = room;
-
-  // 최대 인원 도달 여부
-  const isFull =
-    maxParticipants != null &&
-    participantCount >= maxParticipants;
-
-  // 입장 불가 여부
-  const cannotJoin = isPlaying || isFull;
-
-  // 참여 인원 표시
-  const participantText =
-    maxParticipants != null
-      ? `${participantCount} / ${maxParticipants}`
-      : String(participantCount);
-
+/* 채팅방 카드 기본 구조 */
+function HomeRoomRow() {
   return (
     <div className="home-room-row">
 
-      {/* 게임방 제목 */}
+      {/* 채팅방 제목 영역 */}
       <div className="home-room-name">
         <RoomUsersIcon />
-        <span title={title}>{title}</span>
+        <span />
       </div>
 
-      {/* 참여 인원 */}
+      {/* 참여 인원 영역 */}
       <div className="home-room-count">
         <RoomUserIcon />
-        <span>{participantText}</span>
+        <span />
       </div>
 
-      {/* 입장 버튼 */}
+      {/* 입장 버튼 영역 */}
       <div className="home-join-button">
-        <Btn
-          onClick={onJoin}
-          disabled={cannotJoin}
-        >
-          {cannotJoin ? "입장 불가" : "입장"}
+        <Btn disabled>
+          입장
         </Btn>
       </div>
 
