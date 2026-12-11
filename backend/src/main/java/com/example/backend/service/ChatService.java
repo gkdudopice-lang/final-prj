@@ -65,6 +65,7 @@ public class ChatService {
                 .roomId(room.getRoomId())
                 .name(room.getName())
                 .regDate(room.getRegDate())
+                .ownerUserID((room.getOwnerUserId()))
                 .build();
 
         return chatRooms.computeIfAbsent(room.getRoomId(), id -> dto);
