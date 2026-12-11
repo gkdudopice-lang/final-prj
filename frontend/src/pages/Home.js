@@ -1,52 +1,586 @@
+import React from "react";
+import styled from "styled-components";
 
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import HomeRoomRow from "./HomeRoomRow";
-import "./Home.css";
+import Btn from "../components/Btn";
+import PageShell from "../components/pagedesign/PageShell";
+import Panel from "../components/pagedesign/Panel";
+import SectionTitle from "../components/pagedesign/SectionTitle";
+import Divider from "../components/pagedesign/Divider";
 
 /* ==============================
-   임시 데이터
+   디자인
 ============================== */
 
-const STORAGE_KEY = "homeRooms";
+const HomeContainer = styled.div`
+  width: 100%;
+  min-height: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px;
+  color: var(--text);
+  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
 
-const initialRooms = [
-  {
-    id: 1,
-    title: "추리 마스터 모여라!",
-    participantCount: 2,
-    maxParticipants: 2,
-    isPlaying: true,
-  },
-  {
-    id: 2,
-    title: "스무고개 챌린지",
-    participantCount: 4,
-    maxParticipants: 4,
-    isPlaying: true,
-  },
-  {
-    id: 3,
-    title: "AI와의 추리 대결",
-    participantCount: 2,
-    maxParticipants: 6,
-    isPlaying: false,
-  },
-  {
-    id: 4,
-    title: "초보 환영! 같이 추리해요",
-    participantCount: 4,
-    maxParticipants: 6,
-    isPlaying: false,
-  },
-  {
-    id: 5,
-    title: "자유 추리방",
-    participantCount: 2,
-    maxParticipants: 4,
-    isPlaying: false,
-  },
-];
+  /* 메인 레이아웃 */
+
+  .home-layout {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns:
+      minmax(220px, 1fr)
+      minmax(0, 2.4fr)
+      minmax(250px, 1.15fr);
+    gap: 14px;
+  }
+
+  .home-center {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* 상단 배너 */
+
+  .home-banner {
+    flex: 0 0 24%;
+    min-height: 130px;
+
+    background:
+      radial-gradient(ellipse at center, var(--surface-2), transparent 75%),
+      var(--texture), var(--bg);
+  }
+
+  /* 공통 제목 */
+
+  .home-section-title {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .home-section-title h2 {
+    margin: 0;
+    color: var(--text);
+    font-family: "Noto Serif KR", "Batang", serif;
+    font-size: clamp(25px, 2.15vw, 34px);
+    font-weight: 700;
+    letter-spacing: -0.8px;
+    white-space: nowrap;
+    text-shadow: 0 2px 3px var(--shadow);
+  }
+
+  .home-section-title svg {
+    flex-shrink: 0;
+    color: var(--text);
+    filter: drop-shadow(0 2px 2px var(--shadow));
+  }
+
+  .home-icon {
+    flex-shrink: 0;
+    color: var(--text);
+    filter: drop-shadow(0 2px 2px var(--shadow));
+  }
+
+  /* 제목 아래 장식 구분선 */
+
+  .home-rules-header,
+  .home-room-header,
+  .home-notice-header {
+    position: relative;
+    padding-bottom: 26px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        var(--border-strong),
+        var(--text-2),
+        var(--border-strong),
+        transparent
+      )
+      center bottom / 100% 1px no-repeat;
+  }
+
+  .home-divider {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 140px;
+    height: 32px;
+    transform: translate(-50%, 50%);
+    pointer-events: none;
+  }
+
+  .home-divider .home-divider-line {
+    width: 100%;
+    height: 100%;
+  }
+
+  .home-room-header .home-divider {
+    width: 180px;
+    height: 40px;
+  }
+
+  /* 게임 룰 */
+
+  .home-rules {
+    display: flex;
+    flex-direction: column;
+    padding: 30px 24px 36px;
+    overflow-y: auto;
+  }
+
+  .home-rule-list {
+    display: flex;
+    flex-direction: column;
+    padding-top: 14px;
+  }
+
+  .home-rule-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 26px 4px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .home-rule-item p {
+    margin: 0;
+    color: var(--text);
+    font-size: clamp(15px, 1.3vw, 20px);
+    font-weight: 500;
+    line-height: 1.85;
+    letter-spacing: -0.6px;
+    word-break: keep-all;
+  }
+
+  .home-rule-item .home-icon {
+    margin-top: 3px;
+  }
+
+  /* 하단 장식 */
+
+  .home-rule-list::after,
+  .home-notice-list::after {
+    content: "";
+    display: block;
+    width: 100%;
+    height: 26px;
+    margin-top: 36px;
+    background: var(--text-3);
+    mask: var(--ornament) center / 110px 26px no-repeat;
+  }
+
+  /* 게임방 목록 */
+
+  .home-rooms {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 24px 26px;
+    overflow: hidden;
+  }
+
+  .home-room-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    gap: 12px;
+    min-height: 72px;
+    padding: 0 6px 14px;
+  }
+
+  .home-room-list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px 8px 12px 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+  }
+
+  /* 게임방 생성 버튼 */
+
+  .home-create-button {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(48px, 4.5vw, 68px);
+    height: clamp(48px, 4.5vw, 68px);
+    padding: 0;
+    border: 2px solid var(--border-strong);
+    border-radius: 50%;
+    color: var(--text);
+
+    background: radial-gradient(
+      circle at 35% 20%,
+      var(--primary-hover),
+      var(--primary),
+      var(--primary-soft)
+    );
+
+    box-shadow:
+      inset 0 0 0 3px var(--bg),
+      inset 0 0 0 4px var(--border-strong),
+      0 4px 8px var(--shadow);
+
+    transition:
+      transform 0.2s ease,
+      filter 0.2s ease;
+  }
+
+  .home-create-button:not(:disabled):hover {
+    filter: brightness(1.1);
+    transform: translateY(-2px);
+  }
+
+  .home-create-button svg {
+    transition: transform 0.25s ease;
+  }
+
+  .home-create-button:not(:disabled):hover svg {
+    transform: rotate(90deg);
+  }
+
+  /* 게임방 카드 */
+
+  .home-room-row {
+    position: relative;
+    flex-shrink: 0;
+    min-height: 58px;
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(76px, 0.25fr)
+      minmax(88px, 0.28fr);
+    align-items: center;
+    gap: 12px;
+    padding: 7px 18px 7px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+
+    background:
+      var(--texture),
+      linear-gradient(110deg, var(--surface-2), var(--surface), var(--bg));
+
+    box-shadow:
+      inset 0 0 0 3px var(--bg),
+      0 2px 5px var(--shadow);
+
+    transition:
+      filter 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .home-room-row:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+  }
+
+  .home-room-name {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 14px;
+    color: var(--text);
+    font-size: clamp(16px, 1.45vw, 22px);
+    font-weight: 600;
+  }
+
+  .home-room-name span {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .home-room-name svg {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    padding: 9px;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+  }
+
+  .home-room-count {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding-left: 10px;
+    border-left: 1px solid var(--border-soft);
+    color: var(--text-2);
+    font-size: clamp(15px, 1.3vw, 20px);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .home-room-count svg {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+  }
+
+  .home-join-button {
+    width: 100%;
+  }
+
+  .home-join-button button {
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 10px;
+    white-space: nowrap;
+  }
+
+  /* 공지사항 */
+
+  .home-notices {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 30px 22px 36px;
+    overflow-y: auto;
+  }
+
+  .home-notice-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .home-more {
+    flex-shrink: 0;
+    color: var(--text-2);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .home-notice-list {
+    display: flex;
+    flex-direction: column;
+    padding-top: 18px;
+  }
+
+  .home-notice-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: clamp(48px, 6.2vh, 68px);
+    padding: 12px 0 12px 20px;
+    border-bottom: 1px solid var(--border-soft);
+    transition: background-color 0.2s ease;
+  }
+
+  .home-notice-item::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--text-2);
+    background: var(--accent);
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  .home-notice-item:hover {
+    background: var(--primary-soft);
+  }
+
+  .home-notice-title {
+    min-width: 0;
+    color: var(--text);
+    font-size: clamp(13px, 1.12vw, 18px);
+    font-weight: 500;
+    line-height: 1.6;
+    letter-spacing: -0.6px;
+    word-break: keep-all;
+  }
+
+  .home-notice-date {
+    flex-shrink: 0;
+    color: var(--text-2);
+    font-size: clamp(12px, 1.05vw, 16px);
+    white-space: nowrap;
+  }
+
+  /* 스크롤바 */
+
+  .home-room-list,
+  .home-rules,
+  .home-notices {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) var(--bg);
+  }
+
+  /* 데스크톱 */
+
+  @media (min-width: 1100px) {
+    .home-layout {
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    .home-banner {
+      min-height: 0;
+    }
+  }
+
+  /* 중간 화면 */
+
+  @media (max-width: 1400px) {
+    .home-rules,
+    .home-notices {
+      padding: 26px 16px;
+    }
+
+    .home-rooms {
+      padding: 12px 18px 24px;
+    }
+
+    .home-section-title {
+      gap: 10px;
+    }
+
+    .home-section-title svg {
+      width: 30px;
+      height: 30px;
+    }
+  }
+
+  @media (max-width: 1099px) {
+    .home-layout {
+      grid-template-columns:
+        minmax(200px, 1fr)
+        minmax(0, 3fr);
+    }
+
+    .home-notices {
+      grid-column: 1 / -1;
+    }
+
+    .home-banner {
+      flex: none;
+      height: 150px;
+    }
+
+    .home-rooms {
+      min-height: 340px;
+    }
+  }
+
+  /* 모바일 */
+
+  @media (max-width: 700px) {
+    padding: 8px;
+    gap: 10px;
+
+    .home-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .home-center {
+      order: -1;
+      gap: 10px;
+    }
+
+    .home-banner {
+      height: 110px;
+      min-height: 110px;
+    }
+
+    .home-rooms {
+      padding: 12px;
+    }
+
+    .home-section-title h2 {
+      font-size: 22px;
+    }
+
+    .home-rule-item {
+      gap: 12px;
+    }
+
+    .home-rules,
+    .home-notices {
+      padding: 22px 18px;
+    }
+
+    .home-room-row {
+      grid-template-columns: minmax(0, 1fr) 58px 72px;
+      gap: 6px;
+      padding: 6px;
+    }
+
+    .home-room-name {
+      gap: 6px;
+      font-size: 14px;
+    }
+
+    .home-room-name svg {
+      width: 30px;
+      height: 30px;
+      padding: 5px;
+    }
+
+    .home-room-count {
+      gap: 5px;
+      font-size: 13px;
+    }
+
+    .home-room-count svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .home-join-button button {
+      padding: 6px;
+      font-size: 12px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    .home-room-row:hover,
+    .home-create-button:hover svg {
+      transform: none;
+    }
+  }
+`;
+
+/* ==============================
+   데이터
+============================== */
+
+/* 공지사항 데이터 */
 
 const notices = [
   { id: 1, title: "[안내] 시즌 1 오픈 안내", date: "오늘" },
@@ -58,6 +592,8 @@ const notices = [
   { id: 7, title: "[업데이트] 편의성 개선 사항", date: "11.20" },
   { id: 8, title: "[안내] 알려진 이슈 및 임시 조치", date: "11.18" },
 ];
+
+/* 게임 룰 데이터 */
 
 const rules = [
   {
@@ -85,50 +621,7 @@ const rules = [
   },
 ];
 
-/* ==============================
-   게임방 데이터 관리
-============================== */
-
-function loadRooms() {
-  try {
-    const savedRooms = sessionStorage.getItem(STORAGE_KEY);
-
-    if (!savedRooms) {
-      return initialRooms;
-    }
-
-    const parsedRooms = JSON.parse(savedRooms);
-
-    return Array.isArray(parsedRooms)
-      ? parsedRooms
-      : initialRooms;
-  } catch {
-    return initialRooms;
-  }
-}
-
-function saveRooms(rooms) {
-  try {
-    sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(rooms)
-    );
-  } catch (error) {
-    console.warn("게임방 저장 실패:", error);
-  }
-}
-
-function canJoinRoom(room) {
-  const isFull =
-    room.maxParticipants != null &&
-    room.participantCount >= room.maxParticipants;
-
-  return !room.isPlaying && !isFull;
-}
-
-/* ==============================
-   공통 SVG 아이콘
-============================== */
+/* SVG 아이콘 데이터 */
 
 const icons = {
   book: (
@@ -187,6 +680,12 @@ const icons = {
   plus: <path d="M12 3v18M3 12h18" />,
 };
 
+/* ==============================
+   함수 및 컴포넌트
+============================== */
+
+/* 공통 아이콘 */
+
 export function HomeIcon({ name, size = 30 }) {
   return (
     <svg
@@ -206,15 +705,62 @@ export function HomeIcon({ name, size = 30 }) {
   );
 }
 
-/* ==============================
-   공통 패널 제목
-============================== */
+/* 게임방 아이콘 */
 
-function SectionTitle({ icon, title, size = 38 }) {
+function RoomUsersIcon() {
   return (
-    <div className="home-section-title">
-      <HomeIcon name={icon} size={size} />
-      <h2>{title}</h2>
+    <svg
+      width="36"
+      height="36"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="6" r="3" />
+      <circle cx="4.5" cy="9" r="2.3" />
+      <circle cx="19.5" cy="9" r="2.3" />
+      <path d="M6 21v-4a6 6 0 0 1 12 0v4z" />
+      <path d="M1 21v-4a4 4 0 0 1 5-4v8z" />
+      <path d="M23 21v-4a4 4 0 0 0-5-4v8z" />
+    </svg>
+  );
+}
+
+/* 참여 인원 아이콘 */
+
+function RoomUserIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="7" r="5" />
+      <path d="M3 23v-3a9 9 0 0 1 18 0v3z" />
+    </svg>
+  );
+}
+
+/* 게임방 카드 컴포넌트 */
+
+export function HomeRoomRow() {
+  return (
+    <div className="home-room-row">
+      <div className="home-room-name">
+        <RoomUsersIcon />
+        <span />
+      </div>
+
+      <div className="home-room-count">
+        <RoomUserIcon />
+        <span />
+      </div>
+
+      <div className="home-join-button">
+        <Btn disabled>입장</Btn>
+      </div>
     </div>
   );
 }
@@ -224,173 +770,101 @@ function SectionTitle({ icon, title, size = 38 }) {
 ============================== */
 
 function Home() {
-  const navigate = useNavigate();
-  const [rooms, setRooms] = useState(loadRooms);
-
-  /* 게임방 생성 */
-  const handleCreateRoom = () => {
-    const newRoom = {
-      id: Date.now(),
-      title: "새로운 게임방",
-      participantCount: 1,
-      maxParticipants: null,
-      isPlaying: false,
-    };
-
-    const updatedRooms = [...rooms, newRoom];
-
-    setRooms(updatedRooms);
-    saveRooms(updatedRooms);
-
-    navigate(`/room/${newRoom.id}`, {
-      state: {
-        room: newRoom,
-        isHost: true,
-      },
-    });
-  };
-
-  /* 게임방 입장 */
-  const handleJoinRoom = (room) => {
-    if (!canJoinRoom(room)) {
-      return;
-    }
-
-    navigate(`/room/${room.id}`, {
-      state: {
-        room,
-        isHost: false,
-      },
-    });
-  };
-
   return (
-    <div className="home-page">
+    <PageShell>
+      <HomeContainer className="home-page">
+        <main className="home-layout">
+          {/* 왼쪽 게임 룰 */}
 
-      {/* 헤더 */}
-      <header className="home-header home-panel" />
-
-      <main className="home-layout">
-
-        {/* 왼쪽 게임 룰 */}
-        <aside className="home-rules home-panel">
-
-          <SectionTitle
-            icon="book"
-            title="게임 룰"
-          />
-
-          <div className="home-rule-list">
-            {rules.map((rule) => (
-              <div
-                className="home-rule-item"
-                key={rule.id}
-              >
-                <HomeIcon
-                  name={rule.icon}
-                  size={34}
-                />
-                <p>{rule.text}</p>
+          <Panel as="aside" className="home-rules">
+            <div className="home-rules-header">
+              <div className="home-section-title">
+                <SectionTitle icon={icons.book} title="게임 룰" />
               </div>
-            ))}
-          </div>
 
-        </aside>
-
-        {/* 중앙 영역 */}
-        <section className="home-center">
-
-          {/* 빈 배너 */}
-          <div className="home-banner home-panel" />
-
-          {/* 게임방 목록 */}
-          <section className="home-rooms home-panel">
-
-            <div className="home-room-header">
-
-              <SectionTitle
-                icon="users"
-                title="게임 방 목록"
-              />
-
-              <button
-                type="button"
-                className="home-create-button"
-                onClick={handleCreateRoom}
-                aria-label="게임방 만들기"
-                title="게임방 만들기"
-              >
-                <HomeIcon name="plus" size={30} />
-              </button>
-
+              <div className="home-divider">
+                <Divider />
+              </div>
             </div>
 
-            <div className="home-room-list">
-
-              {rooms.map((room) => (
-                <HomeRoomRow
-                  key={room.id}
-                  room={room}
-                  onJoin={() => handleJoinRoom(room)}
-                />
+            <div className="home-rule-list">
+              {rules.map((rule) => (
+                <div className="home-rule-item" key={rule.id}>
+                  <HomeIcon name={rule.icon} size={34} />
+                  <p>{rule.text}</p>
+                </div>
               ))}
-
-              {rooms.length === 0 && (
-                <p className="home-empty">
-                  생성된 게임방이 없습니다.
-                </p>
-              )}
-
             </div>
+          </Panel>
 
+          {/* 중앙 영역 */}
+
+          <section className="home-center">
+            {/* 상단 배너 */}
+
+            <Panel className="home-banner" />
+
+            {/* 게임방 목록 */}
+
+            <Panel as="section" className="home-rooms">
+              <div className="home-room-header">
+                <div className="home-section-title">
+                  <SectionTitle icon={icons.users} title="게임 방 목록" />
+                </div>
+
+                <button
+                  type="button"
+                  className="home-create-button"
+                  aria-label="게임방 만들기"
+                  title="게임방 만들기 (연동 예정)"
+                  disabled
+                >
+                  <HomeIcon name="plus" size={30} />
+                </button>
+
+                <div className="home-divider">
+                  <Divider />
+                </div>
+              </div>
+
+              {/* 추후 AI 실시간 채팅방 목록 연동 */}
+
+              <div className="home-room-list" />
+            </Panel>
           </section>
 
-        </section>
+          {/* 오른쪽 공지사항 */}
 
-        {/* 오른쪽 공지사항 */}
-        <aside className="home-notices home-panel">
-
-          <div className="home-notice-header">
-
-            <SectionTitle
-              icon="megaphone"
-              title="공지사항"
-              size={34}
-            />
-
-            <span className="home-more">
-              더보기 ›
-            </span>
-
-          </div>
-
-          <div className="home-notice-list">
-
-            {notices.map((notice) => (
-              <div
-                className="home-notice-item"
-                key={notice.id}
-              >
-                <span className="home-notice-title">
-                  {notice.title}
-                </span>
-
-                <span className="home-notice-date">
-                  {notice.date}
-                </span>
+          <Panel as="aside" className="home-notices">
+            <div className="home-notice-header">
+              <div className="home-section-title">
+                <SectionTitle
+                  icon={icons.megaphone}
+                  title="공지사항"
+                  size={34}
+                />
               </div>
-            ))}
 
-          </div>
+              <span className="home-more">더보기 ›</span>
 
-        </aside>
+              <div className="home-divider">
+                <Divider />
+              </div>
+            </div>
 
-      </main>
+            <div className="home-notice-list">
+              {notices.map((notice) => (
+                <div className="home-notice-item" key={notice.id}>
+                  <span className="home-notice-title">{notice.title}</span>
 
-      {/* 푸터 */}
-      <footer className="home-footer home-panel" />
-
-    </div>
+                  <span className="home-notice-date">{notice.date}</span>
+                </div>
+              ))}
+            </div>
+          </Panel>
+        </main>
+      </HomeContainer>
+    </PageShell>
   );
 }
 

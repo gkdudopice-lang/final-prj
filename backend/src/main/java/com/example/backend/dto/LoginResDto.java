@@ -1,0 +1,19 @@
+package com.example.backend.dto;
+
+import com.human.backend.entity.Member;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter @Setter @NoArgsConstructor
+public class LoginResDto {
+    private Long memberId;
+    private String userId;
+    private String nickname;
+
+    public LoginResDto(Member member) {
+        this.memberId = member.getId();
+        this.userId = member.getUserId();
+        this.nickname = member.getNickname();
+    }
+}
