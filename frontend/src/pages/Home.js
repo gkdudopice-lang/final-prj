@@ -1,121 +1,26 @@
-
 import React from "react";
 import styled from "styled-components";
+
 import Btn from "../components/Btn";
+import PageShell from "../components/pagedesign/PageShell";
+import Panel from "../components/pagedesign/Panel";
+import SectionTitle from "../components/pagedesign/SectionTitle";
+import Divider from "../components/pagedesign/Divider";
+
+/* ==============================
+   디자인
+============================== */
 
 const HomeContainer = styled.div`
-  --corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M2 62V12Q2 2 12 2H62'/%3E%3Cpath d='M7 47V17Q7 7 17 7H47'/%3E%3Cpath d='M3 36C23 28 6 10 26 5C39 2 36 16 26 14C17 12 22 6 27 9'/%3E%3Cpath d='M36 3C28 23 10 6 5 26C2 39 16 36 14 26C12 17 6 22 9 27'/%3E%3Cpath d='M8 8Q31 15 20 20Q15 31 8 8Z'/%3E%3Cpath d='M18 18Q35 24 43 12M18 18Q24 35 12 43'/%3E%3C/g%3E%3C/svg%3E");
-
-  --ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 40'%3E%3Cg fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M90 3L104 20L90 37L76 20Z'/%3E%3Cpath d='M90 10L98 20L90 30L82 20Z'/%3E%3Cpath d='M76 20C50 -10 40 25 65 18M76 20C50 50 40 15 65 22M104 20C130 -10 140 25 115 18M104 20C130 50 140 15 115 22M10 20H45M135 20H170'/%3E%3C/g%3E%3C/svg%3E");
-
-  --texture: repeating-linear-gradient(
-    45deg,
-    color-mix(in srgb, var(--text) 2%, transparent) 0px,
-    color-mix(in srgb, var(--text) 2%, transparent) 1px,
-    transparent 1px,
-    transparent 4px
-  );
-
   width: 100%;
-  min-height: 100dvh;
+  min-height: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 10px;
   color: var(--text);
   font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
-
-  background:
-    radial-gradient(
-      ellipse at 50% 0%,
-      color-mix(in srgb, var(--primary) 25%, transparent),
-      transparent 65%
-    ),
-    var(--texture),
-    var(--bg);
-
-  /* 공통 패널 */
-
-  .home-panel {
-    position: relative;
-    isolation: isolate;
-    min-width: 0;
-    border: 1px solid var(--border-strong);
-    border-radius: 8px;
-
-    background:
-      var(--texture),
-      linear-gradient(
-        145deg,
-        var(--surface-2),
-        var(--surface) 40%,
-        var(--bg)
-      );
-
-    box-shadow:
-      inset 0 0 0 2px var(--bg),
-      inset 0 0 0 3px var(--border-strong),
-      inset 0 0 0 5px var(--surface),
-      inset 0 0 40px var(--shadow),
-      0 5px 15px var(--shadow);
-  }
-
-  /* 앤티크 모서리 장식 */
-
-  .home-corner {
-    position: absolute;
-    width: 48px;
-    height: 48px;
-    z-index: 2;
-    pointer-events: none;
-    background: var(--text-2);
-    mask: var(--corner) center / contain no-repeat;
-  }
-
-  .top-left {
-    top: 4px;
-    left: 4px;
-  }
-
-  .top-right {
-    top: 4px;
-    right: 4px;
-    transform: scaleX(-1);
-  }
-
-  .bottom-left {
-    bottom: 4px;
-    left: 4px;
-    transform: scaleY(-1);
-  }
-
-  .bottom-right {
-    bottom: 4px;
-    right: 4px;
-    transform: scale(-1);
-  }
-
-  /* 헤더 및 푸터 */
-
-  .home-header,
-  .home-footer {
-    flex: 0 0 clamp(60px, 8.5vh, 100px);
-    height: clamp(60px, 8.5vh, 100px);
-    width: 100%;
-    background:
-      var(--texture),
-      linear-gradient(
-        180deg,
-        var(--surface),
-        var(--bg)
-      );
-  }
-
-  .home-header .home-corner,
-  .home-footer .home-corner {
-    width: 40px;
-    height: 40px;
-  }
 
   /* 메인 레이아웃 */
 
@@ -139,27 +44,24 @@ const HomeContainer = styled.div`
     gap: 14px;
   }
 
+  /* 상단 배너 */
+
   .home-banner {
     flex: 0 0 24%;
     min-height: 130px;
 
     background:
-      radial-gradient(
-        ellipse at center,
-        var(--surface-2),
-        transparent 75%
-      ),
-      var(--texture),
-      var(--bg);
+      radial-gradient(ellipse at center, var(--surface-2), transparent 75%),
+      var(--texture), var(--bg);
   }
 
   /* 공통 제목 */
 
   .home-section-title {
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 14px;
-    min-width: 0;
   }
 
   .home-section-title h2 {
@@ -173,44 +75,55 @@ const HomeContainer = styled.div`
     text-shadow: 0 2px 3px var(--shadow);
   }
 
+  .home-section-title svg {
+    flex-shrink: 0;
+    color: var(--text);
+    filter: drop-shadow(0 2px 2px var(--shadow));
+  }
+
   .home-icon {
     flex-shrink: 0;
     color: var(--text);
     filter: drop-shadow(0 2px 2px var(--shadow));
   }
 
-  /* 장식 구분선 */
+  /* 제목 아래 장식 구분선 */
 
-  .home-rules > .home-section-title,
+  .home-rules-header,
   .home-room-header,
   .home-notice-header {
     position: relative;
     padding-bottom: 26px;
 
-    background:
-      linear-gradient(
+    background: linear-gradient(
         90deg,
         transparent,
         var(--border-strong),
         var(--text-2),
         var(--border-strong),
         transparent
-      ) center bottom / 100% 1px no-repeat;
+      )
+      center bottom / 100% 1px no-repeat;
   }
 
-  .home-rules > .home-section-title::after,
-  .home-room-header::after,
-  .home-notice-header::after {
-    content: "";
+  .home-divider {
     position: absolute;
     left: 50%;
     bottom: 0;
     width: 140px;
     height: 32px;
     transform: translate(-50%, 50%);
-    background: var(--text-2);
-    mask: var(--ornament) center / contain no-repeat;
     pointer-events: none;
+  }
+
+  .home-divider .home-divider-line {
+    width: 100%;
+    height: 100%;
+  }
+
+  .home-room-header .home-divider {
+    width: 180px;
+    height: 40px;
   }
 
   /* 게임 룰 */
@@ -285,11 +198,6 @@ const HomeContainer = styled.div`
     padding: 0 6px 14px;
   }
 
-  .home-room-header::after {
-    width: 180px;
-    height: 40px;
-  }
-
   .home-room-list {
     flex: 1;
     min-height: 0;
@@ -330,7 +238,8 @@ const HomeContainer = styled.div`
       inset 0 0 0 4px var(--border-strong),
       0 4px 8px var(--shadow);
 
-    transition: transform 0.2s ease,
+    transition:
+      transform 0.2s ease,
       filter 0.2s ease;
   }
 
@@ -366,18 +275,14 @@ const HomeContainer = styled.div`
 
     background:
       var(--texture),
-      linear-gradient(
-        110deg,
-        var(--surface-2),
-        var(--surface),
-        var(--bg)
-      );
+      linear-gradient(110deg, var(--surface-2), var(--surface), var(--bg));
 
     box-shadow:
       inset 0 0 0 3px var(--bg),
       0 2px 5px var(--shadow);
 
-    transition: filter 0.2s ease,
+    transition:
+      filter 0.2s ease,
       transform 0.2s ease;
   }
 
@@ -532,10 +437,6 @@ const HomeContainer = styled.div`
   /* 데스크톱 */
 
   @media (min-width: 1100px) {
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-
     .home-layout {
       grid-template-rows: minmax(0, 1fr);
     }
@@ -561,7 +462,7 @@ const HomeContainer = styled.div`
       gap: 10px;
     }
 
-    .home-section-title .home-icon {
+    .home-section-title svg {
       width: 30px;
       height: 30px;
     }
@@ -605,12 +506,6 @@ const HomeContainer = styled.div`
       gap: 10px;
     }
 
-    .home-header,
-    .home-footer {
-      flex-basis: 60px;
-      height: 60px;
-    }
-
     .home-banner {
       height: 110px;
       min-height: 110px;
@@ -634,8 +529,7 @@ const HomeContainer = styled.div`
     }
 
     .home-room-row {
-      grid-template-columns:
-        minmax(0, 1fr) 58px 72px;
+      grid-template-columns: minmax(0, 1fr) 58px 72px;
       gap: 6px;
       padding: 6px;
     }
@@ -682,6 +576,10 @@ const HomeContainer = styled.div`
   }
 `;
 
+/* ==============================
+   데이터
+============================== */
+
 /* 공지사항 데이터 */
 
 const notices = [
@@ -695,7 +593,7 @@ const notices = [
   { id: 8, title: "[안내] 알려진 이슈 및 임시 조치", date: "11.18" },
 ];
 
-/* 게임 룰 */
+/* 게임 룰 데이터 */
 
 const rules = [
   {
@@ -723,7 +621,7 @@ const rules = [
   },
 ];
 
-/* SVG 아이콘 */
+/* SVG 아이콘 데이터 */
 
 const icons = {
   book: (
@@ -782,6 +680,10 @@ const icons = {
   plus: <path d="M12 3v18M3 12h18" />,
 };
 
+/* ==============================
+   함수 및 컴포넌트
+============================== */
+
 /* 공통 아이콘 */
 
 export function HomeIcon({ name, size = 30 }) {
@@ -800,30 +702,6 @@ export function HomeIcon({ name, size = 30 }) {
     >
       {icons[name]}
     </svg>
-  );
-}
-
-/* 모서리 장식 */
-
-function PanelCorners() {
-  return (
-    <>
-      <span className="home-corner top-left" aria-hidden="true" />
-      <span className="home-corner top-right" aria-hidden="true" />
-      <span className="home-corner bottom-left" aria-hidden="true" />
-      <span className="home-corner bottom-right" aria-hidden="true" />
-    </>
-  );
-}
-
-/* 공통 제목 */
-
-function SectionTitle({ icon, title, size = 38 }) {
-  return (
-    <div className="home-section-title">
-      <HomeIcon name={icon} size={size} />
-      <h2>{title}</h2>
-    </div>
   );
 }
 
@@ -887,118 +765,106 @@ export function HomeRoomRow() {
   );
 }
 
-/* 홈 화면 */
+/* ==============================
+   홈 화면
+============================== */
 
 function Home() {
   return (
-    <HomeContainer className="home-page">
+    <PageShell>
+      <HomeContainer className="home-page">
+        <main className="home-layout">
+          {/* 왼쪽 게임 룰 */}
 
-      {/* 헤더 */}
-      <header className="home-header home-panel">
-        <PanelCorners />
-      </header>
-
-      <main className="home-layout">
-
-        {/* 왼쪽 게임 룰 */}
-        <aside className="home-rules home-panel">
-          <PanelCorners />
-
-          <SectionTitle
-            icon="book"
-            title="게임 룰"
-          />
-
-          <div className="home-rule-list">
-            {rules.map((rule) => (
-              <div
-                className="home-rule-item"
-                key={rule.id}
-              >
-                <HomeIcon name={rule.icon} size={34} />
-                <p>{rule.text}</p>
+          <Panel as="aside" className="home-rules">
+            <div className="home-rules-header">
+              <div className="home-section-title">
+                <SectionTitle icon={icons.book} title="게임 룰" />
               </div>
-            ))}
-          </div>
-        </aside>
 
-        {/* 중앙 영역 */}
-        <section className="home-center">
-
-          {/* 상단 배너 */}
-          <div className="home-banner home-panel">
-            <PanelCorners />
-          </div>
-
-          {/* 게임방 목록 */}
-          <section className="home-rooms home-panel">
-            <PanelCorners />
-
-            <div className="home-room-header">
-              <SectionTitle
-                icon="users"
-                title="게임 방 목록"
-              />
-
-              <button
-                type="button"
-                className="home-create-button"
-                aria-label="게임방 만들기"
-                title="게임방 만들기 (연동 예정)"
-                disabled
-              >
-                <HomeIcon name="plus" size={30} />
-              </button>
+              <div className="home-divider">
+                <Divider />
+              </div>
             </div>
 
-            {/* 추후 AI 실시간 채팅방 목록 연동 */}
-            <div className="home-room-list" />
+            <div className="home-rule-list">
+              {rules.map((rule) => (
+                <div className="home-rule-item" key={rule.id}>
+                  <HomeIcon name={rule.icon} size={34} />
+                  <p>{rule.text}</p>
+                </div>
+              ))}
+            </div>
+          </Panel>
 
-          </section>
-        </section>
+          {/* 중앙 영역 */}
 
-        {/* 오른쪽 공지사항 */}
-        <aside className="home-notices home-panel">
-          <PanelCorners />
+          <section className="home-center">
+            {/* 상단 배너 */}
 
-          <div className="home-notice-header">
-            <SectionTitle
-              icon="megaphone"
-              title="공지사항"
-              size={34}
-            />
+            <Panel className="home-banner" />
 
-            <span className="home-more">
-              더보기 ›
-            </span>
-          </div>
+            {/* 게임방 목록 */}
 
-          <div className="home-notice-list">
-            {notices.map((notice) => (
-              <div
-                className="home-notice-item"
-                key={notice.id}
-              >
-                <span className="home-notice-title">
-                  {notice.title}
-                </span>
+            <Panel as="section" className="home-rooms">
+              <div className="home-room-header">
+                <div className="home-section-title">
+                  <SectionTitle icon={icons.users} title="게임 방 목록" />
+                </div>
 
-                <span className="home-notice-date">
-                  {notice.date}
-                </span>
+                <button
+                  type="button"
+                  className="home-create-button"
+                  aria-label="게임방 만들기"
+                  title="게임방 만들기 (연동 예정)"
+                  disabled
+                >
+                  <HomeIcon name="plus" size={30} />
+                </button>
+
+                <div className="home-divider">
+                  <Divider />
+                </div>
               </div>
-            ))}
-          </div>
-        </aside>
 
-      </main>
+              {/* 추후 AI 실시간 채팅방 목록 연동 */}
 
-      {/* 푸터 */}
-      <footer className="home-footer home-panel">
-        <PanelCorners />
-      </footer>
+              <div className="home-room-list" />
+            </Panel>
+          </section>
 
-    </HomeContainer>
+          {/* 오른쪽 공지사항 */}
+
+          <Panel as="aside" className="home-notices">
+            <div className="home-notice-header">
+              <div className="home-section-title">
+                <SectionTitle
+                  icon={icons.megaphone}
+                  title="공지사항"
+                  size={34}
+                />
+              </div>
+
+              <span className="home-more">더보기 ›</span>
+
+              <div className="home-divider">
+                <Divider />
+              </div>
+            </div>
+
+            <div className="home-notice-list">
+              {notices.map((notice) => (
+                <div className="home-notice-item" key={notice.id}>
+                  <span className="home-notice-title">{notice.title}</span>
+
+                  <span className="home-notice-date">{notice.date}</span>
+                </div>
+              ))}
+            </div>
+          </Panel>
+        </main>
+      </HomeContainer>
+    </PageShell>
   );
 }
 
