@@ -21,11 +21,11 @@ public class ChatRoomResDto {
     private final Set<WebSocketSession> sessions = ConcurrentHashMap.newKeySet();
 
     @Builder
-    private ChatRoomResDto(String roomId,String name, LocalDateTime regDate,String ownerUserID) {
+    private ChatRoomResDto(String roomId,String name, LocalDateTime regDate,String ownerUserId) {
         this.roomId = roomId;
         this.name = name;
         this.regDate = regDate;
-        this.ownerUserID = ownerUserID;     // db
+        this.ownerUserID = ownerUserId;     // db
     }
     @JsonIgnore
     public boolean isSessionEmpty() {return sessions.isEmpty();}

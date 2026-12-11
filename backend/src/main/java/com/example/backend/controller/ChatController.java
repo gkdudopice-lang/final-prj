@@ -30,4 +30,12 @@ public class ChatController {
     public ResponseEntity<ChatRoomResDto> room(@PathVariable String roomId) {
         return ResponseEntity.ok(chatService.findRoomById(roomId));
     }
+    // 채팅방 종료 - 방장만 가능
+    @DeleteMapping("/room/{roomId}")
+    public ResponseEntity<Void> deleteRoom(
+            @PathVariable String roomId
+    ) {
+        chatService.deleteRoom(roomId);
+        return ResponseEntity.noContent().build();
+    }
 }
