@@ -1,122 +1,18 @@
-
 import React from "react";
 import styled from "styled-components";
 import Btn from "../components/Btn";
+import PageShell from "../components/pagedesign/PageShell";
+import Panel from "../components/pagedesign/Panel";
+import Divider from "../components/pagedesign/Divider";
+import SectionTitle from "../components/pagedesign/SectionTitle";
 
-const HomeContainer = styled.div`
-  --corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M2 62V12Q2 2 12 2H62'/%3E%3Cpath d='M7 47V17Q7 7 17 7H47'/%3E%3Cpath d='M3 36C23 28 6 10 26 5C39 2 36 16 26 14C17 12 22 6 27 9'/%3E%3Cpath d='M36 3C28 23 10 6 5 26C2 39 16 36 14 26C12 17 6 22 9 27'/%3E%3Cpath d='M8 8Q31 15 20 20Q15 31 8 8Z'/%3E%3Cpath d='M18 18Q35 24 43 12M18 18Q24 35 12 43'/%3E%3C/g%3E%3C/svg%3E");
-
-  --ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 40'%3E%3Cg fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M90 3L104 20L90 37L76 20Z'/%3E%3Cpath d='M90 10L98 20L90 30L82 20Z'/%3E%3Cpath d='M76 20C50 -10 40 25 65 18M76 20C50 50 40 15 65 22M104 20C130 -10 140 25 115 18M104 20C130 50 140 15 115 22M10 20H45M135 20H170'/%3E%3C/g%3E%3C/svg%3E");
-
-  --texture: repeating-linear-gradient(
-    45deg,
-    color-mix(in srgb, var(--text) 2%, transparent) 0px,
-    color-mix(in srgb, var(--text) 2%, transparent) 1px,
-    transparent 1px,
-    transparent 4px
-  );
-
-  width: 100%;
-  min-height: 100dvh;
+const HomeContainer = styled(PageShell)`
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 10px;
-  color: var(--text);
+  box-sizing: border-box;
   font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
-
-  background:
-    radial-gradient(
-      ellipse at 50% 0%,
-      color-mix(in srgb, var(--primary) 25%, transparent),
-      transparent 65%
-    ),
-    var(--texture),
-    var(--bg);
-
-  /* 공통 패널 */
-
-  .home-panel {
-    position: relative;
-    isolation: isolate;
-    min-width: 0;
-    border: 1px solid var(--border-strong);
-    border-radius: 8px;
-
-    background:
-      var(--texture),
-      linear-gradient(
-        145deg,
-        var(--surface-2),
-        var(--surface) 40%,
-        var(--bg)
-      );
-
-    box-shadow:
-      inset 0 0 0 2px var(--bg),
-      inset 0 0 0 3px var(--border-strong),
-      inset 0 0 0 5px var(--surface),
-      inset 0 0 40px var(--shadow),
-      0 5px 15px var(--shadow);
-  }
-
-  /* 앤티크 모서리 장식 */
-
-  .home-corner {
-    position: absolute;
-    width: 48px;
-    height: 48px;
-    z-index: 2;
-    pointer-events: none;
-    background: var(--text-2);
-    mask: var(--corner) center / contain no-repeat;
-  }
-
-  .top-left {
-    top: 4px;
-    left: 4px;
-  }
-
-  .top-right {
-    top: 4px;
-    right: 4px;
-    transform: scaleX(-1);
-  }
-
-  .bottom-left {
-    bottom: 4px;
-    left: 4px;
-    transform: scaleY(-1);
-  }
-
-  .bottom-right {
-    bottom: 4px;
-    right: 4px;
-    transform: scale(-1);
-  }
-
-  /* 헤더 및 푸터 */
-
-  .home-header,
-  .home-footer {
-    flex: 0 0 clamp(60px, 8.5vh, 100px);
-    height: clamp(60px, 8.5vh, 100px);
-    width: 100%;
-    background:
-      var(--texture),
-      linear-gradient(
-        180deg,
-        var(--surface),
-        var(--bg)
-      );
-  }
-
-  .home-header .home-corner,
-  .home-footer .home-corner {
-    width: 40px;
-    height: 40px;
-  }
-
   /* 메인 레이아웃 */
 
   .home-layout {
@@ -139,10 +35,9 @@ const HomeContainer = styled.div`
     gap: 14px;
   }
 
-  .home-banner {
+  .home-banner.home-banner {
     flex: 0 0 24%;
     min-height: 130px;
-
     background:
       radial-gradient(
         ellipse at center,
@@ -153,65 +48,19 @@ const HomeContainer = styled.div`
       var(--bg);
   }
 
-  /* 공통 제목 */
-
-  .home-section-title {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-width: 0;
-  }
-
-  .home-section-title h2 {
-    margin: 0;
-    color: var(--text);
-    font-family: "Noto Serif KR", "Batang", serif;
-    font-size: clamp(25px, 2.15vw, 34px);
-    font-weight: 700;
-    letter-spacing: -0.8px;
-    white-space: nowrap;
-    text-shadow: 0 2px 3px var(--shadow);
-  }
-
   .home-icon {
     flex-shrink: 0;
     color: var(--text);
     filter: drop-shadow(0 2px 2px var(--shadow));
   }
 
-  /* 장식 구분선 */
-
-  .home-rules > .home-section-title,
-  .home-room-header,
-  .home-notice-header {
-    position: relative;
-    padding-bottom: 26px;
-
-    background:
-      linear-gradient(
-        90deg,
-        transparent,
-        var(--border-strong),
-        var(--text-2),
-        var(--border-strong),
-        transparent
-      ) center bottom / 100% 1px no-repeat;
+  /* 공통 Divider에 기존 가로선 추가 */
+  .home-divider {
+    flex-shrink: 0;
+    background: linear-gradient(90deg, transparent, var(--border-strong), var(--text-2), var(--border-strong), transparent) center / 100% 1px no-repeat;
   }
-
-  .home-rules > .home-section-title::after,
-  .home-room-header::after,
-  .home-notice-header::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    width: 140px;
-    height: 32px;
-    transform: translate(-50%, 50%);
-    background: var(--text-2);
-    mask: var(--ornament) center / contain no-repeat;
-    pointer-events: none;
-  }
+  .home-title { min-width: 0; }
+  .home-bottom-divider { margin-top: 36px; }
 
   /* 게임 룰 */
 
@@ -250,19 +99,6 @@ const HomeContainer = styled.div`
     margin-top: 3px;
   }
 
-  /* 하단 장식 */
-
-  .home-rule-list::after,
-  .home-notice-list::after {
-    content: "";
-    display: block;
-    width: 100%;
-    height: 26px;
-    margin-top: 36px;
-    background: var(--text-3);
-    mask: var(--ornament) center / 110px 26px no-repeat;
-  }
-
   /* 게임방 목록 */
 
   .home-rooms {
@@ -283,11 +119,6 @@ const HomeContainer = styled.div`
     gap: 12px;
     min-height: 72px;
     padding: 0 6px 14px;
-  }
-
-  .home-room-header::after {
-    width: 180px;
-    height: 40px;
   }
 
   .home-room-list {
@@ -317,19 +148,16 @@ const HomeContainer = styled.div`
     border: 2px solid var(--border-strong);
     border-radius: 50%;
     color: var(--text);
-
     background: radial-gradient(
       circle at 35% 20%,
       var(--primary-hover),
       var(--primary),
       var(--primary-soft)
     );
-
     box-shadow:
       inset 0 0 0 3px var(--bg),
       inset 0 0 0 4px var(--border-strong),
       0 4px 8px var(--shadow);
-
     transition: transform 0.2s ease,
       filter 0.2s ease;
   }
@@ -363,7 +191,6 @@ const HomeContainer = styled.div`
     padding: 7px 18px 7px 12px;
     border: 1px solid var(--border-strong);
     border-radius: 4px;
-
     background:
       var(--texture),
       linear-gradient(
@@ -372,11 +199,9 @@ const HomeContainer = styled.div`
         var(--surface),
         var(--bg)
       );
-
     box-shadow:
       inset 0 0 0 3px var(--bg),
       0 2px 5px var(--shadow);
-
     transition: filter 0.2s ease,
       transform 0.2s ease;
   }
@@ -532,7 +357,7 @@ const HomeContainer = styled.div`
   /* 데스크톱 */
 
   @media (min-width: 1100px) {
-    height: 100dvh;
+    height: max(620px, calc(100dvh - 300px));
     min-height: 0;
     overflow: hidden;
 
@@ -540,7 +365,7 @@ const HomeContainer = styled.div`
       grid-template-rows: minmax(0, 1fr);
     }
 
-    .home-banner {
+    .home-banner.home-banner {
       min-height: 0;
     }
   }
@@ -557,11 +382,9 @@ const HomeContainer = styled.div`
       padding: 12px 18px 24px;
     }
 
-    .home-section-title {
-      gap: 10px;
-    }
+    .home-title > div { gap: 10px; }
 
-    .home-section-title .home-icon {
+    .home-title svg {
       width: 30px;
       height: 30px;
     }
@@ -578,7 +401,7 @@ const HomeContainer = styled.div`
       grid-column: 1 / -1;
     }
 
-    .home-banner {
+    .home-banner.home-banner {
       flex: none;
       height: 150px;
     }
@@ -605,13 +428,7 @@ const HomeContainer = styled.div`
       gap: 10px;
     }
 
-    .home-header,
-    .home-footer {
-      flex-basis: 60px;
-      height: 60px;
-    }
-
-    .home-banner {
+    .home-banner.home-banner {
       height: 110px;
       min-height: 110px;
     }
@@ -620,7 +437,7 @@ const HomeContainer = styled.div`
       padding: 12px;
     }
 
-    .home-section-title h2 {
+    .home-title h2 {
       font-size: 22px;
     }
 
@@ -681,7 +498,6 @@ const HomeContainer = styled.div`
     }
   }
 `;
-
 /* 공지사항 데이터 */
 
 const notices = [
@@ -733,7 +549,6 @@ const icons = {
       <path d="M12 5v16" />
     </>
   ),
-
   users: (
     <>
       <circle cx="12" cy="7" r="3" />
@@ -744,14 +559,12 @@ const icons = {
       <path d="M20 14a4 4 0 0 1 3 4v2h-3" />
     </>
   ),
-
   user: (
     <>
       <circle cx="12" cy="7" r="4" />
       <path d="M4 22v-3a8 8 0 0 1 16 0v3z" />
     </>
   ),
-
   chat: (
     <>
       <path d="M4 3h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9l-6 4v-4a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2z" />
@@ -763,7 +576,6 @@ const icons = {
       <circle cx="17" cy="14" r="0.8" />
     </>
   ),
-
   alert: (
     <>
       <circle cx="12" cy="12" r="10" />
@@ -771,14 +583,12 @@ const icons = {
       <circle cx="12" cy="18" r="0.7" />
     </>
   ),
-
   megaphone: (
     <>
       <path d="M3 9h6l12-6v18L9 15H3z" />
       <path d="M6 15l2 7h4l-2-7" />
     </>
   ),
-
   plus: <path d="M12 3v18M3 12h18" />,
 };
 
@@ -800,30 +610,6 @@ export function HomeIcon({ name, size = 30 }) {
     >
       {icons[name]}
     </svg>
-  );
-}
-
-/* 모서리 장식 */
-
-function PanelCorners() {
-  return (
-    <>
-      <span className="home-corner top-left" aria-hidden="true" />
-      <span className="home-corner top-right" aria-hidden="true" />
-      <span className="home-corner bottom-left" aria-hidden="true" />
-      <span className="home-corner bottom-right" aria-hidden="true" />
-    </>
-  );
-}
-
-/* 공통 제목 */
-
-function SectionTitle({ icon, title, size = 38 }) {
-  return (
-    <div className="home-section-title">
-      <HomeIcon name={icon} size={size} />
-      <h2>{title}</h2>
-    </div>
   );
 }
 
@@ -893,22 +679,20 @@ function Home() {
   return (
     <HomeContainer className="home-page">
 
-      {/* 헤더 */}
-      <header className="home-header home-panel">
-        <PanelCorners />
-      </header>
-
-      <main className="home-layout">
+      <div className="home-layout">
 
         {/* 왼쪽 게임 룰 */}
-        <aside className="home-rules home-panel">
-          <PanelCorners />
+        <Panel as="aside" className="home-rules">
 
-          <SectionTitle
-            icon="book"
-            title="게임 룰"
-          />
+          <div className="home-title">
 
+            <SectionTitle
+              icon={icons.book}
+              title="게임 룰"
+            />
+          </div>
+
+          <div className="home-divider"><Divider /></div>
           <div className="home-rule-list">
             {rules.map((rule) => (
               <div
@@ -920,25 +704,25 @@ function Home() {
               </div>
             ))}
           </div>
-        </aside>
+          <div className="home-bottom-divider"><Divider /></div>
+        </Panel>
 
         {/* 중앙 영역 */}
         <section className="home-center">
 
           {/* 상단 배너 */}
-          <div className="home-banner home-panel">
-            <PanelCorners />
-          </div>
+          <Panel className="home-banner" />
 
           {/* 게임방 목록 */}
-          <section className="home-rooms home-panel">
-            <PanelCorners />
+          <Panel as="section" className="home-rooms">
 
             <div className="home-room-header">
-              <SectionTitle
-                icon="users"
-                title="게임 방 목록"
-              />
+              <div className="home-title">
+                <SectionTitle
+                  icon={icons.users}
+                  title="게임 방 목록"
+                />
+              </div>
 
               <button
                 type="button"
@@ -952,27 +736,29 @@ function Home() {
             </div>
 
             {/* 추후 AI 실시간 채팅방 목록 연동 */}
+            <div className="home-divider"><Divider /></div>
             <div className="home-room-list" />
-
-          </section>
+          </Panel>
         </section>
 
         {/* 오른쪽 공지사항 */}
-        <aside className="home-notices home-panel">
-          <PanelCorners />
+        <Panel as="aside" className="home-notices">
 
           <div className="home-notice-header">
-            <SectionTitle
-              icon="megaphone"
-              title="공지사항"
-              size={34}
-            />
+            <div className="home-title">
+              <SectionTitle
+                icon={icons.megaphone}
+                title="공지사항"
+                size={34}
+              />
+            </div>
 
             <span className="home-more">
               더보기 ›
             </span>
           </div>
 
+          <div className="home-divider"><Divider /></div>
           <div className="home-notice-list">
             {notices.map((notice) => (
               <div
@@ -989,15 +775,9 @@ function Home() {
               </div>
             ))}
           </div>
-        </aside>
-
-      </main>
-
-      {/* 푸터 */}
-      <footer className="home-footer home-panel">
-        <PanelCorners />
-      </footer>
-
+          <div className="home-bottom-divider"><Divider /></div>
+        </Panel>
+      </div>
     </HomeContainer>
   );
 }
