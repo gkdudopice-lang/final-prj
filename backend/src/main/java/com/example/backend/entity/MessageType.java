@@ -3,5 +3,7 @@ package com.example.backend.entity;
 public enum MessageType {
     ENTER,
     TALK,
-    CLOSE
+    CLOSE,
+    ROOM_CLOSED
+
 }
