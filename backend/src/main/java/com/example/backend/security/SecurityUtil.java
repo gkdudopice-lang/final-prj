@@ -1,6 +1,6 @@
-package com.human.backend.security;
+package com.example.backend.security;
 
-import com.human.backend.exception.CustomException;
+import com.example.backend.exception.CustomException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;

@@ -1,8 +1,8 @@
 
 package com.example.backend.security;
 
-import com.human.backend.constant.Authority;
-import com.human.backend.dto.TokenDto;
+import com.example.backend.constant.Authority;
+import com.example.backend.dto.TokenDto;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
