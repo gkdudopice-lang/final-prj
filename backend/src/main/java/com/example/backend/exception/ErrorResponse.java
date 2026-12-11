@@ -1,10 +1,10 @@
-package com.example.backend.exception;
+package com.human.backend.exception;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 @Getter
-@AllArgsConstructor
+@AllArgsConstructor  // 매개변수가 전부 있는 생성자를 자동으로 만들어줌
 public class ErrorResponse {
     private String message;
     private String code;

@@ -1,11 +1,12 @@
-package com.example.backend.security;
+package com.human.backend.security;
 
-import com.example.backend.exception.CustomException;
+import com.human.backend.exception.CustomException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+// 현재 로그인한 사용자 꺼내기
 public final class SecurityUtil {
     private SecurityUtil() {}
 
@@ -18,4 +19,3 @@ public final class SecurityUtil {
         return auth.getName();   // 토큰의 sub = userId
     }
 }
-
