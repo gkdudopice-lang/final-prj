@@ -24,16 +24,6 @@ const Layout = () => {
 
 /* 페이지 */
 
-// 로그인 페이지
-const Login = () => {
-  return <div>로그인 페이지</div>;
-};
-
-// 회원가입 페이지
-const Signup = () => {
-  return <div>회원가입 페이지</div>;
-};
-
 // 채팅방 목록 페이지
 const RoomList = () => {
   return <div>채팅방 목록 페이지</div>;

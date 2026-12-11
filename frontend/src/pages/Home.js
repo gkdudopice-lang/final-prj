@@ -1,5 +1,5 @@
-
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import Btn from "../components/Btn";
 
@@ -31,8 +31,7 @@ const HomeContainer = styled.div`
       color-mix(in srgb, var(--primary) 25%, transparent),
       transparent 65%
     ),
-    var(--texture),
-    var(--bg);
+    var(--texture), var(--bg);
 
   /* 공통 패널 */
 
@@ -45,12 +44,7 @@ const HomeContainer = styled.div`
 
     background:
       var(--texture),
-      linear-gradient(
-        145deg,
-        var(--surface-2),
-        var(--surface) 40%,
-        var(--bg)
-      );
+      linear-gradient(145deg, var(--surface-2), var(--surface) 40%, var(--bg));
 
     box-shadow:
       inset 0 0 0 2px var(--bg),
@@ -103,18 +97,34 @@ const HomeContainer = styled.div`
     height: clamp(60px, 8.5vh, 100px);
     width: 100%;
     background:
-      var(--texture),
-      linear-gradient(
-        180deg,
-        var(--surface),
-        var(--bg)
-      );
+      var(--texture), linear-gradient(180deg, var(--surface), var(--bg));
   }
 
   .home-header .home-corner,
   .home-footer .home-corner {
     width: 40px;
     height: 40px;
+  }
+
+  /* 헤더 로그인/회원가입 버튼 */
+
+  .home-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 56px;
+  }
+
+  .home-auth {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    gap: 10px;
+  }
+
+  .home-auth button {
+    padding: 8px 18px;
+    white-space: nowrap;
   }
 
   /* 메인 레이아웃 */
@@ -144,13 +154,8 @@ const HomeContainer = styled.div`
     min-height: 130px;
 
     background:
-      radial-gradient(
-        ellipse at center,
-        var(--surface-2),
-        transparent 75%
-      ),
-      var(--texture),
-      var(--bg);
+      radial-gradient(ellipse at center, var(--surface-2), transparent 75%),
+      var(--texture), var(--bg);
   }
 
   /* 공통 제목 */
@@ -187,15 +192,15 @@ const HomeContainer = styled.div`
     position: relative;
     padding-bottom: 26px;
 
-    background:
-      linear-gradient(
+    background: linear-gradient(
         90deg,
         transparent,
         var(--border-strong),
         var(--text-2),
         var(--border-strong),
         transparent
-      ) center bottom / 100% 1px no-repeat;
+      )
+      center bottom / 100% 1px no-repeat;
   }
 
   .home-rules > .home-section-title::after,
@@ -330,7 +335,8 @@ const HomeContainer = styled.div`
       inset 0 0 0 4px var(--border-strong),
       0 4px 8px var(--shadow);
 
-    transition: transform 0.2s ease,
+    transition:
+      transform 0.2s ease,
       filter 0.2s ease;
   }
 
@@ -366,18 +372,14 @@ const HomeContainer = styled.div`
 
     background:
       var(--texture),
-      linear-gradient(
-        110deg,
-        var(--surface-2),
-        var(--surface),
-        var(--bg)
-      );
+      linear-gradient(110deg, var(--surface-2), var(--surface), var(--bg));
 
     box-shadow:
       inset 0 0 0 3px var(--bg),
       0 2px 5px var(--shadow);
 
-    transition: filter 0.2s ease,
+    transition:
+      filter 0.2s ease,
       transform 0.2s ease;
   }
 
@@ -611,6 +613,19 @@ const HomeContainer = styled.div`
       height: 60px;
     }
 
+    .home-header {
+      padding: 0 44px;
+    }
+
+    .home-auth {
+      gap: 6px;
+    }
+
+    .home-auth button {
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
     .home-banner {
       height: 110px;
       min-height: 110px;
@@ -634,8 +649,7 @@ const HomeContainer = styled.div`
     }
 
     .home-room-row {
-      grid-template-columns:
-        minmax(0, 1fr) 58px 72px;
+      grid-template-columns: minmax(0, 1fr) 58px 72px;
       gap: 6px;
       padding: 6px;
     }
@@ -890,31 +904,30 @@ export function HomeRoomRow() {
 /* 홈 화면 */
 
 function Home() {
+  const navigate = useNavigate();
+
   return (
     <HomeContainer className="home-page">
-
       {/* 헤더 */}
       <header className="home-header home-panel">
         <PanelCorners />
+
+        <div className="home-auth">
+          <Btn onClick={() => navigate("/login")}>로그인</Btn>
+          <Btn onClick={() => navigate("/signup")}>회원가입</Btn>
+        </div>
       </header>
 
       <main className="home-layout">
-
         {/* 왼쪽 게임 룰 */}
         <aside className="home-rules home-panel">
           <PanelCorners />
 
-          <SectionTitle
-            icon="book"
-            title="게임 룰"
-          />
+          <SectionTitle icon="book" title="게임 룰" />
 
           <div className="home-rule-list">
             {rules.map((rule) => (
-              <div
-                className="home-rule-item"
-                key={rule.id}
-              >
+              <div className="home-rule-item" key={rule.id}>
                 <HomeIcon name={rule.icon} size={34} />
                 <p>{rule.text}</p>
               </div>
@@ -924,7 +937,6 @@ function Home() {
 
         {/* 중앙 영역 */}
         <section className="home-center">
-
           {/* 상단 배너 */}
           <div className="home-banner home-panel">
             <PanelCorners />
@@ -935,10 +947,7 @@ function Home() {
             <PanelCorners />
 
             <div className="home-room-header">
-              <SectionTitle
-                icon="users"
-                title="게임 방 목록"
-              />
+              <SectionTitle icon="users" title="게임 방 목록" />
 
               <button
                 type="button"
@@ -953,7 +962,6 @@ function Home() {
 
             {/* 추후 AI 실시간 채팅방 목록 연동 */}
             <div className="home-room-list" />
-
           </section>
         </section>
 
@@ -962,42 +970,27 @@ function Home() {
           <PanelCorners />
 
           <div className="home-notice-header">
-            <SectionTitle
-              icon="megaphone"
-              title="공지사항"
-              size={34}
-            />
+            <SectionTitle icon="megaphone" title="공지사항" size={34} />
 
-            <span className="home-more">
-              더보기 ›
-            </span>
+            <span className="home-more">더보기 ›</span>
           </div>
 
           <div className="home-notice-list">
             {notices.map((notice) => (
-              <div
-                className="home-notice-item"
-                key={notice.id}
-              >
-                <span className="home-notice-title">
-                  {notice.title}
-                </span>
+              <div className="home-notice-item" key={notice.id}>
+                <span className="home-notice-title">{notice.title}</span>
 
-                <span className="home-notice-date">
-                  {notice.date}
-                </span>
+                <span className="home-notice-date">{notice.date}</span>
               </div>
             ))}
           </div>
         </aside>
-
       </main>
 
       {/* 푸터 */}
       <footer className="home-footer home-panel">
         <PanelCorners />
       </footer>
-
     </HomeContainer>
   );
 }
