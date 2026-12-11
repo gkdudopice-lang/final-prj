@@ -1,4 +1,3 @@
-
 import React from "react";
 import "./App.css";
 
@@ -10,6 +9,8 @@ import {
 } from "react-router-dom";
 
 import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
 
 /* 공통 레이아웃 */
 
@@ -54,43 +55,21 @@ function App() {
   return (
     <Router>
       <Routes>
-
         {/* 로그인 및 회원가입 */}
-        <Route
-          path="/login"
-          element={<Login />}
-        />
+        <Route path="/login" element={<Login />} />
 
-        <Route
-          path="/signup"
-          element={<Signup />}
-        />
+        <Route path="/signup" element={<Signup />} />
 
         {/* 공통 레이아웃을 사용하는 페이지 */}
         <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
 
-          <Route
-            path="/"
-            element={<Home />}
-          />
+          <Route path="/rooms" element={<RoomList />} />
 
-          <Route
-            path="/rooms"
-            element={<RoomList />}
-          />
+          <Route path="/room/:roomId" element={<ChatRoom />} />
 
-          <Route
-            path="/room/:roomId"
-            element={<ChatRoom />}
-          />
-
-          <Route
-            path="/profile"
-            element={<Profile />}
-          />
-
+          <Route path="/profile" element={<Profile />} />
         </Route>
-
       </Routes>
     </Router>
   );
