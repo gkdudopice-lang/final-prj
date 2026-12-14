@@ -1,7 +1,7 @@
 import axios from "axios";
 
 export const HM_DOMAIN = "";
-export const WS_URL = process.env.REACT_APP_WS_URL || "/ws";
+export const WS_URL = process.env.REACT_APP_WS_URL || "ws://localhost:8111/ws";
 
 const AxiosInstance = axios.create({ baseURL: HM_DOMAIN });
 
@@ -30,56 +30,67 @@ export const clearAuth = () => {
 export const saveAuth = (data) => {
   const hasPreviousToken = !!localStorage.getItem("accessToken");
 
+  const expiresIn = Number(data.accessTokenExpiresIn);
+
+  if (!Number.isFinite(expiresIn) || expiresIn <= 0) {
+    console.error("잘못된 accessTokenExpiresIn:", data.accessTokenExpiresIn);
+    throw new Error("Access Token 만료 시간이 올바르지 않습니다.");
+  }
+
   localStorage.setItem("accessToken", data.accessToken);
   localStorage.setItem("refreshToken", data.refreshToken);
 
-  // 서버에서 받은 Access Token 만료 시각
-  localStorage.setItem("accessTokenExpiresAt", data.accessTokenExpiresIn);
+  // 서버 값이 만료까지 남은 시간(ms)이라고 가정
+  const expiresAt = Date.now() + expiresIn;
 
-  // 로그 출력
-  console.log(hasPreviousToken ? "🔄 토큰 재발급 성공" : "🔐 로그인 토큰 저장");
+  localStorage.setItem("accessTokenExpiresAt", String(expiresAt));
 
-  console.log(
-    "새 Access Token 만료까지 남은 시간:",
-    Math.round((data.accessTokenExpiresIn - Date.now()) / 1000),
-    "초",
-  );
+  console.log(hasPreviousToken ? "토큰 재발급 성공" : "로그인 토큰 저장");
+  console.log("토큰 만료까지:", Math.round(expiresIn / 1000), "초");
 
-  // 자동 재발급 예약
-  scheduleAutoReissue(data.accessTokenExpiresIn);
+  scheduleAutoReissue(expiresAt);
 };
 
 // 만료 10초 전에 자동 재발급 예약
 export const scheduleAutoReissue = (expiresAt) => {
   if (reissueTimer) {
     clearTimeout(reissueTimer);
+    reissueTimer = null;
   }
 
   if (!expiresAt || !localStorage.getItem("refreshToken")) {
     return;
   }
 
-  const delay = Math.max(Number(expiresAt) - Date.now() - 10000, 0);
+  const remainingTime = Number(expiresAt) - Date.now();
 
-  reissueTimer = setTimeout(() => {
-    console.log("⏰ Access Token 만료 임박! 자동 재발급 시작");
-    reissueWithLock().catch((error) => {
-      console.error("자동 토큰 재발급 실패:", error);
+  if (remainingTime <= 0) {
+    console.error("토큰 만료 시간이 이미 지났습니다:", expiresAt);
+    return;
+  }
 
-      // 일시적인 네트워크 오류라면 잠시 후 다시 시도
-      if (error.response?.status !== 401 && error.response?.status !== 403) {
-        reissueTimer = setTimeout(() => {
-          reissueWithLock().catch(console.error);
-        }, 5000);
-      } else {
+  const delay = Math.max(remainingTime - 10000, 1000);
+
+  console.log("다음 재발급까지:", Math.round(delay / 1000), "초");
+
+  reissueTimer = setTimeout(async () => {
+    try {
+      await reissueWithLock();
+    } catch (error) {
+      console.error("자동 재발급 실패:", error);
+
+      if ([401, 403].includes(error.response?.status)) {
         clearAuth();
         alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
         window.location.href = "/login";
+      } else {
+        reissueTimer = setTimeout(() => {
+          reissueWithLock().catch(console.error);
+        }, 5000);
       }
-    });
+    }
   }, delay);
 };
-
 // 토큰 재발급 요청
 const requestReissue = async (previousAccessToken) => {
   // 다른 탭에서 이미 갱신했다면 새 토큰 사용
@@ -146,19 +157,15 @@ window.addEventListener("storage", (event) => {
   }
 });
 // 모든 요청에 JWT 자동 첨부
-AxiosInstance.interceptors.request.use(
-  (config) => {
-    const accessToken = localStorage.getItem("accessToken");
+AxiosInstance.interceptors.request.use((config) => {
+  const accessToken = localStorage.getItem("accessToken");
 
-    if (accessToken) {
-      config.headers.Authorization = `Bearer ${accessToken}`;
-    }
+  if (accessToken) {
+    config.headers.Authorization = `Bearer ${accessToken}`;
+  }
 
-    return config;
-  },
-  (error) => Promise.reject(error),
-);
-
+  return config;
+});
 // 페이지 새로고침 후에도 자동 재발급 타이머 복구
 const savedExpiry = localStorage.getItem("accessTokenExpiresAt");
 

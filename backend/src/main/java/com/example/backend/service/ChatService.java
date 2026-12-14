@@ -16,7 +16,7 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 import tools.jackson.databind.json.JsonMapper;
-import org.springframework.security.access.AccessDeniedException;
+
 import java.io.IOException;
 
 import java.util.List;
@@ -100,13 +100,7 @@ public class ChatService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("존재하지 않는 채팅방입니다."));
 
-        // 2. 현재 로그인한 사용자 ID 가져오기
-        String currentUserId = SecurityUtil.currentUserId();
 
-        // 3. 방장인지 확인
-        if (!currentUserId.equals(room.getOwnerUserId())) {
-            throw new AccessDeniedException("방장만 채팅방을 종료할 수 있습니다.");
-        }
 
         // 4. 현재 접속 중인 방의 세션 정보 가져오기
         ChatRoomResDto activeRoom = chatRooms.get(roomId);
@@ -143,13 +137,17 @@ public class ChatService {
             }
         }
 
-        // 7. DB에서 방 삭제 처리 (실제 데이터는 보존)
-        room.setDeleted(true);
-        chatRoomRepository.save(room);
+        // 7. 해당 채팅방의 메시지 전체 삭제
+        chatMessageRepository.deleteByChatRoom_RoomId(roomId);
 
-        // 8. 서버 메모리에서 방 세션 정보 제거
+        // 8. DB에서 채팅방 실제 삭제
+        chatRoomRepository.delete(room);
+
+        // 9. 서버 메모리에서 방 정보 제거
         chatRooms.remove(roomId);
+
     }
+
 
     @Transactional
     public void saveChatMessage(ChatMessageDto chat) {

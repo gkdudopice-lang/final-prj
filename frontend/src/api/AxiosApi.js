@@ -60,6 +60,11 @@ const AxiosApi = {
   chatDelete: async (roomId) => {
     return await AxiosInstance.delete(`/chat/room/${roomId}`);
   },
+
+  // 게임방 참가자 목록 조회
+  chatParticipants: async (roomId) => {
+    return await AxiosInstance.get(`/chat/room/${roomId}/participants`);
+  },
 };
 
 export default AxiosApi;
