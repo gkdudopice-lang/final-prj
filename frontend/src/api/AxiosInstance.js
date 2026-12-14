@@ -1,7 +1,7 @@
 import axios from "axios";
 
 export const HM_DOMAIN = "";
-export const WS_URL = process.env.REACT_APP_WS_URL || "/ws";
+export const WS_URL = process.env.REACT_APP_WS_URL || "ws://localhost:8111/ws";
 
 const AxiosInstance = axios.create({ baseURL: HM_DOMAIN });
 
