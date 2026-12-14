@@ -36,9 +36,7 @@ const MyPageContainer = styled(PageShell)`
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding:
-      clamp(16px, 2.8vh, 30px)
-      clamp(16px, 2.8vw, 40px);
+    padding: clamp(16px, 2.8vh, 30px) clamp(16px, 2.8vw, 40px);
   }
   /* 페이지 제목 */
   .mypage-title-area {
@@ -47,9 +45,14 @@ const MyPageContainer = styled(PageShell)`
   .mypage-divider {
     margin-top: 10px;
     background: linear-gradient(
-      90deg, transparent, var(--border-strong), var(--text-2),
-      var(--border-strong), transparent
-    ) center / 100% 1px no-repeat;
+        90deg,
+        transparent,
+        var(--border-strong),
+        var(--text-2),
+        var(--border-strong),
+        transparent
+      )
+      center / 100% 1px no-repeat;
   }
   .mypage-content {
     flex: 1 0 auto;
@@ -101,11 +104,7 @@ const MyPageContainer = styled(PageShell)`
     border-radius: 50%;
     background:
       var(--texture),
-      radial-gradient(
-        circle at center,
-        var(--surface-2),
-        var(--bg)
-      );
+      radial-gradient(circle at center, var(--surface-2), var(--bg));
     box-shadow:
       inset 0 0 0 3px var(--bg),
       inset 0 0 0 4px var(--border-strong),
@@ -119,13 +118,12 @@ const MyPageContainer = styled(PageShell)`
     overflow: hidden;
     border: 1px solid var(--border-strong);
     border-radius: 50%;
-    background:
-      radial-gradient(
-        circle at 40% 25%,
-        var(--surface-2),
-        var(--surface),
-        var(--bg)
-      );
+    background: radial-gradient(
+      circle at 40% 25%,
+      var(--surface-2),
+      var(--surface),
+      var(--bg)
+    );
   }
   /* 공통 Avatar 스타일 */
   .mypage-avatar-image > div:first-child {
@@ -149,13 +147,12 @@ const MyPageContainer = styled(PageShell)`
     align-items: center;
     justify-content: center;
     color: var(--text-2);
-    background:
-      radial-gradient(
-        circle at 40% 25%,
-        var(--surface-2),
-        var(--surface),
-        var(--bg)
-      );
+    background: radial-gradient(
+      circle at 40% 25%,
+      var(--surface-2),
+      var(--surface),
+      var(--bg)
+    );
     pointer-events: none;
   }
   .mypage-default-avatar svg {
@@ -182,13 +179,12 @@ const MyPageContainer = styled(PageShell)`
     border: 2px solid var(--text-2);
     border-radius: 50%;
     color: var(--text);
-    background:
-      radial-gradient(
-        circle at 35% 20%,
-        var(--primary-hover),
-        var(--primary),
-        var(--primary-soft)
-      );
+    background: radial-gradient(
+      circle at 35% 20%,
+      var(--primary-hover),
+      var(--primary),
+      var(--primary-soft)
+    );
     box-shadow:
       inset 0 0 0 3px var(--bg),
       inset 0 0 0 4px var(--border-strong),
@@ -230,9 +226,7 @@ const MyPageContainer = styled(PageShell)`
     justify-content: center;
     min-width: 0;
     gap: 34px;
-    padding:
-      20px
-      clamp(20px, 2.8vw, 40px);
+    padding: 20px clamp(20px, 2.8vw, 40px);
     border-left: 1px solid var(--border-strong);
   }
   /* 중앙 세로 구분선 */
@@ -243,15 +237,14 @@ const MyPageContainer = styled(PageShell)`
     top: 0;
     bottom: 0;
     width: 1px;
-    background:
-      linear-gradient(
-        180deg,
-        transparent,
-        var(--border-strong),
-        var(--text-2),
-        var(--border-strong),
-        transparent
-      );
+    background: linear-gradient(
+      180deg,
+      transparent,
+      var(--border-strong),
+      var(--text-2),
+      var(--border-strong),
+      transparent
+    );
     pointer-events: none;
   }
   .mypage-info::after {
@@ -261,9 +254,7 @@ const MyPageContainer = styled(PageShell)`
     top: 50%;
     width: 12px;
     height: 12px;
-    transform:
-      translate(-50%, -50%)
-      rotate(45deg);
+    transform: translate(-50%, -50%) rotate(45deg);
     border: 1px solid var(--text-2);
     background: var(--surface);
     box-shadow:
@@ -326,12 +317,7 @@ const MyPageContainer = styled(PageShell)`
     min-width: 0;
     padding: 5px;
     background:
-      var(--texture),
-      linear-gradient(
-        180deg,
-        var(--surface),
-        var(--bg)
-      );
+      var(--texture), linear-gradient(180deg, var(--surface), var(--bg));
     clip-path: polygon(
       9px 0,
       calc(100% - 9px) 0,
@@ -487,15 +473,14 @@ const MyPageContainer = styled(PageShell)`
       left: 0;
       width: 100%;
       height: 1px;
-      background:
-        linear-gradient(
-          90deg,
-          transparent,
-          var(--border-strong),
-          var(--text-2),
-          var(--border-strong),
-          transparent
-        );
+      background: linear-gradient(
+        90deg,
+        transparent,
+        var(--border-strong),
+        var(--text-2),
+        var(--border-strong),
+        transparent
+      );
     }
     .mypage-info::after {
       top: -1px;
@@ -595,11 +580,7 @@ const userIcon = (
 
 function DefaultAvatarIcon() {
   return (
-    <svg
-      viewBox="0 0 100 100"
-      fill="currentColor"
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
       <circle cx="50" cy="29" r="19" />
       <path
         d="
@@ -670,13 +651,7 @@ function FieldIcon({ type }) {
         </>
       ) : (
         <>
-          <rect
-            x="2"
-            y="4"
-            width="20"
-            height="16"
-            rx="2"
-          />
+          <rect x="2" y="4" width="20" height="16" rx="2" />
           <circle cx="8" cy="10" r="2.5" />
           <path d="M4.5 16c0-4 7-4 7 0" />
           <path d="M14 9h5M14 13h5M14 17h3" />
@@ -690,12 +665,7 @@ function FieldIcon({ type }) {
    사용자 정보 표시 영역
 ======================================== */
 
-function ProfileField({
-  title,
-  name,
-  value,
-  iconType,
-}) {
+function ProfileField({ title, name, value, iconType }) {
   return (
     <label className="mypage-field">
       <span className="mypage-field-title">
@@ -704,12 +674,7 @@ function ProfileField({
       </span>
       <span className="mypage-input-frame">
         <span className="mypage-input-inner">
-          <Input
-            name={name}
-            value={value}
-            placeholder={title}
-            disabled
-          />
+          <Input name={name} value={value} placeholder={title} disabled />
         </span>
       </span>
     </label>
@@ -720,11 +685,7 @@ function ProfileField({
    마이페이지
 ======================================== */
 
-function MyPage({
-  userId = "",
-  nickname = "",
-  profileImage = "",
-}) {
+function MyPage({ userId = "", nickname = "", profileImage = "" }) {
   return (
     <MyPageContainer className="mypage">
       {/* 메인 영역 */}
@@ -732,7 +693,9 @@ function MyPage({
         {/* 페이지 제목 */}
         <div className="mypage-title-area">
           <SectionTitle icon={userIcon} title="마이페이지" />
-          <div className="mypage-divider"><Divider /></div>
+          <div className="mypage-divider">
+            <Divider />
+          </div>
         </div>
         {/* 프로필 영역 */}
         <div className="mypage-content">
@@ -741,7 +704,6 @@ function MyPage({
             className="mypage-panel"
             aria-label="사용자 프로필"
           >
-
             {/* 프로필 이미지 영역 */}
             <div className="mypage-avatar-area">
               <div className="mypage-avatar-frame">
@@ -759,11 +721,9 @@ function MyPage({
                 </div>
                 {/* 프로필 수정 버튼 */}
                 <div className="mypage-edit-button">
-                  <Btn disabled>
+                  <Btn>
                     <PencilIcon />
-                    <span className="mypage-sr-only">
-                      프로필 이미지 수정
-                    </span>
+                    <span className="mypage-sr-only">프로필 이미지 수정</span>
                   </Btn>
                 </div>
               </div>

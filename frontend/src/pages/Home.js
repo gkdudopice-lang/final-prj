@@ -817,7 +817,6 @@ function Home() {
                   className="home-create-button"
                   aria-label="게임방 만들기"
                   title="게임방 만들기 (연동 예정)"
-                  disabled
                 >
                   <HomeIcon name="plus" size={30} />
                 </button>
