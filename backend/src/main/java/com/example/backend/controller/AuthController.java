@@ -1,11 +1,11 @@
 package com.example.backend.controller;
 
-import com.human.backend.dto.*;
-import com.human.backend.security.SecurityUtil;
-import com.human.backend.service.AuthService;
+import com.example.backend.dto.*;
+import com.example.backend.security.SecurityUtil;
+import com.example.backend.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.human.backend.dto.ReissueReqDto;
+import com.example.backend.dto.ReissueReqDto;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

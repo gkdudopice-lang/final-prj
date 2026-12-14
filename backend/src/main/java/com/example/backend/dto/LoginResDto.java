@@ -1,6 +1,6 @@
 package com.example.backend.dto;
 
-import com.human.backend.entity.Member;
+import com.example.backend.entity.Member;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;

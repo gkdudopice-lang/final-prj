@@ -1,6 +1,6 @@
 package com.example.backend.entity;
 
-import com.human.backend.constant.Authority;
+import com.example.backend.constant.Authority;
 import jakarta.persistence.*;
 import lombok.*;
 
