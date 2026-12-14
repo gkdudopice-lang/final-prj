@@ -1,11 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import styled from "styled-components";
-import {
-  getChatRoom,
-  getChatParticipants,
-  deleteChatRoom,
-} from "../api/AxiosApi";
+import AxiosApi from "../api/AxiosApi";
 import { WS_URL } from "../api/AxiosInstance";
 
 import PageShell from "../components/pagedesign/PageShell";
@@ -284,6 +280,11 @@ const Participant = styled.div`
   min-width: 0;
   padding: 12px 14px;
   margin-bottom: 8px;
+<<<<<<< HEAD
+  background: #f7f6fa;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+=======
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   background:
@@ -319,6 +320,7 @@ const ParticipantName = styled.span`
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+>>>>>>> origin/main
 `;
 
 const ParticipantStatus = styled.span`
@@ -329,6 +331,8 @@ const ParticipantStatus = styled.span`
   border-radius: 999px;
   color: ${({ $joined }) => ($joined ? "var(--success)" : "var(--text-3)")};
   font-size: 12px;
+<<<<<<< HEAD
+=======
   font-weight: 600;
   white-space: nowrap;
 `;
@@ -353,6 +357,7 @@ const CountBadge = styled.span`
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
+>>>>>>> origin/main
 `;
 
 const ConnectionStatus = styled.span`
@@ -405,7 +410,7 @@ function Chatting() {
 
     const fetchRoom = async () => {
       try {
-        const response = await getChatRoom(roomId);
+        const response = await AxiosApi.chatRoom(roomId);
 
         if (!cancelled) {
           setRoom(response.data);
@@ -434,7 +439,7 @@ function Chatting() {
     if (!roomId) return;
 
     try {
-      const response = await getChatParticipants(roomId);
+      const response = await AxiosApi.chatParticipants(roomId);
       setParticipants(response.data || []);
     } catch (error) {
       console.error("참가자 목록 조회 실패:", error);
@@ -593,7 +598,7 @@ function Chatting() {
     if (!confirmDelete) return;
 
     try {
-      await deleteChatRoom(roomId);
+      await AxiosApi.chatDelete(roomId);
       alert("채팅방이 삭제되었습니다.");
       navigate("/", { replace: true });
     } catch (error) {
@@ -644,10 +649,15 @@ function Chatting() {
     <PageShell>
       <Container>
         <Header>
+<<<<<<< HEAD
+          <div>
+            <Title>{room?.name || "AI 미스터리 채팅방"}</Title>
+=======
           <HeaderText>
             <Title title={room?.name}>
               {room?.name || "AI 미스터리 채팅방"}
             </Title>
+>>>>>>> origin/main
 
             <RoomInfo>
               <span>방 ID: {roomId}</span>
@@ -655,13 +665,28 @@ function Chatting() {
                 {isConnected ? "● 연결됨" : "● 연결 끊김"}
               </ConnectionStatus>
             </RoomInfo>
+<<<<<<< HEAD
+          </div>
+=======
           </HeaderText>
+>>>>>>> origin/main
 
           <ExitButton onClick={handleExit}>방 종료</ExitButton>
         </Header>
 
         <ChatGrid>
           {/* 참가자 목록 */}
+<<<<<<< HEAD
+          <ChatPanel>
+            <ChatPanelHeader>
+              👥 참가자 목록 (
+              {participants.filter((p) => p.status === "JOINED").length})
+            </ChatPanelHeader>
+
+            <Content>
+              {participants.length === 0 ? (
+                <p>참가자가 없습니다.</p>
+=======
           <ChatPanel forwardedAs="aside">
             <ChatPanelHeader
               icon="users"
@@ -672,15 +697,21 @@ function Chatting() {
             <Content>
               {participants.length === 0 ? (
                 <EmptyText>참가자가 없습니다.</EmptyText>
+>>>>>>> origin/main
               ) : (
                 participants.map((participant) => {
                   const joined = participant.status === "JOINED";
 
                   return (
+<<<<<<< HEAD
+                    <Participant key={participant.userId}>
+                      {joined ? "🟢" : "⚪"} {participant.userId}
+=======
                     <Participant key={participant.userId} $joined={joined}>
                       <ParticipantName title={participant.userId}>
                         {participant.userId}
                       </ParticipantName>
+>>>>>>> origin/main
                       <ParticipantStatus $joined={joined}>
                         {joined ? "참가 중" : "퇴장"}
                       </ParticipantStatus>

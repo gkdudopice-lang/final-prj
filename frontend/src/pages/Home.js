@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import styled from "styled-components";
+import AxiosApi from "../api/AxiosApi";
 
 import bookIcon from "../assets/icons/book.svg";
 import usersIcon from "../assets/icons/users.svg";
@@ -20,7 +21,6 @@ import Panel from "../components/pagedesign/Panel";
 import SectionTitle from "../components/pagedesign/SectionTitle";
 import Divider from "../components/pagedesign/Divider";
 import { useNavigate } from "react-router-dom";
-import { createChatRoom, getChatList } from "../api/AxiosApi";
 
 /* ==============================
    디자인
@@ -716,7 +716,7 @@ function Home() {
   // 게임방 목록 조회
   const fetchChatRooms = async () => {
     try {
-      const response = await getChatList();
+      const response = await AxiosApi.chatParticipants();
       console.log("게임방 목록 응답:", response.data);
 
       const data = response.data;
@@ -744,7 +744,7 @@ function Home() {
     }
 
     try {
-      await createChatRoom({
+      const response = await AxiosApi.chatCreate({
         name: roomName.trim(),
       });
 
@@ -821,9 +821,9 @@ function Home() {
                 ) : (
                   rooms.map((room) => {
                     const roomId = room.roomId ?? room.id;
-                    {
-                      /* 게임방 제목 검색 (목록 연동 예정) */
-                    }
+
+                    /* 게임방 제목 검색 (목록 연동 예정) */
+
                     <div className="home-room-search" role="search">
                       <HomeIcon name="search" size={24} />
                       <Input
@@ -836,9 +836,7 @@ function Home() {
                       />
                     </div>;
 
-                    {
-                      /* 추후 AI 실시간 채팅방 목록 연동 */
-                    }
+                    /* 추후 AI 실시간 채팅방 목록 연동 */
 
                     return (
                       <HomeRoomRow
