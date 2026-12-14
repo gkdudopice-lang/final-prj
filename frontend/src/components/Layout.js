@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import styled from "styled-components";
 import { Link, Outlet, useNavigate } from "react-router-dom";
-import { getMyPage, logout } from "../api/AxiosApi";
 import { clearAuth } from "../api/AxiosInstance";
+import AxiosApi from "../api/AxiosApi";
 
 /* ==============================
    공통 스타일
@@ -121,7 +121,7 @@ export default function Layout() {
       }
 
       try {
-        const res = await getMyPage();
+        const res = await AxiosApi.accountInfo();
 
         setIsLogIn(true);
         setNickname(res.data.nickname);
@@ -146,7 +146,7 @@ export default function Layout() {
   // 로그아웃
   const handleLogout = async () => {
     try {
-      await logout();
+      await AxiosApi.memberLogout();
     } catch (error) {
       console.error("로그아웃 요청 실패:", error);
     } finally {

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import styled from "styled-components";
+import AxiosApi from "../api/AxiosApi";
 
 import bookIcon from "../assets/icons/book.svg";
 import usersIcon from "../assets/icons/users.svg";
@@ -20,7 +21,7 @@ import Panel from "../components/pagedesign/Panel";
 import SectionTitle from "../components/pagedesign/SectionTitle";
 import Divider from "../components/pagedesign/Divider";
 import { useNavigate } from "react-router-dom";
-import { createChatRoom } from "../api/AxiosApi";
+
 /* ==============================
    디자인
 ============================== */
@@ -488,7 +489,6 @@ const HomeContainer = styled.div`
     .home-layout {
       grid-template-rows: minmax(0, 1fr);
     }
-
   }
 
   /* 중간 화면 */
@@ -658,14 +658,14 @@ const rules = [
 
 /* 이미지 아이콘 데이터 */
 const icons = {
-  "search": searchIcon,
-  "book": bookIcon,
-  "users": usersIcon,
-  "user": userIcon,
-  "chat": chatIcon,
-  "alert": alertIcon,
-  "megaphone": megaphoneIcon,
-  "plus": plusIcon,
+  search: searchIcon,
+  book: bookIcon,
+  users: usersIcon,
+  user: userIcon,
+  chat: chatIcon,
+  alert: alertIcon,
+  megaphone: megaphoneIcon,
+  plus: plusIcon,
   "room-users": room_usersIcon,
   "room-user": room_userIcon,
 };
@@ -687,8 +687,13 @@ function IconImage({ name }) {
 
 export function HomeIcon({ name, size = 30, className = "home-icon" }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24"
-      className={className} aria-hidden="true">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      className={className}
+      aria-hidden="true"
+    >
       <IconImage name={name} />
     </svg>
   );
@@ -742,7 +747,7 @@ function Home() {
     }
 
     try {
-      const response = await createChatRoom({
+      const response = await AxiosApi.chatCreate({
         name: roomName.trim(),
       });
 
@@ -767,7 +772,10 @@ function Home() {
           <Panel as="aside" className="home-rules">
             <div className="home-rules-header">
               <div className="home-section-title">
-                <SectionTitle icon={<IconImage name="book" />} title="게임 룰" />
+                <SectionTitle
+                  icon={<IconImage name="book" />}
+                  title="게임 룰"
+                />
               </div>
 
               <div className="home-divider">
@@ -793,7 +801,10 @@ function Home() {
             <Panel as="section" className="home-rooms">
               <div className="home-room-header">
                 <div className="home-section-title">
-                  <SectionTitle icon={<IconImage name="users" />} title="게임 방 목록" />
+                  <SectionTitle
+                    icon={<IconImage name="users" />}
+                    title="게임 방 목록"
+                  />
                 </div>
 
                 <button
