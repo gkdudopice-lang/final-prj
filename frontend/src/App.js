@@ -8,13 +8,13 @@ import {
 import Layout from "./components/Layout";
 
 import Home from "./pages/Home";
+import Chatting from "./chat/Chatting";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import MyPage from "./pages/MyPage";
 
 /* =========================
    임시 페이지
-========================= */
 
 const RoomList = () => {
   return <div>채팅방 목록 페이지</div>;
@@ -26,7 +26,6 @@ const ChatRoom = () => {
 
 /* =========================
    페이지 라우팅
-========================= */
 
 function App() {
   return (
@@ -34,6 +33,7 @@ function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/room/:roomId" element={<Chatting />} />
 
           <Route path="/login" element={<Login />} />
 
