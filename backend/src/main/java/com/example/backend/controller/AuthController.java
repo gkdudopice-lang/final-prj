@@ -1,5 +1,5 @@
 package com.example.backend.controller;
-
+import com.example.backend.dto.SignUpReqDto;
 import com.example.backend.dto.*;
 import com.example.backend.security.SecurityUtil;
 import com.example.backend.service.AuthService;

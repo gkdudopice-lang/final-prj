@@ -145,6 +145,19 @@ window.addEventListener("storage", (event) => {
     }
   }
 });
+// 모든 요청에 JWT 자동 첨부
+AxiosInstance.interceptors.request.use(
+  (config) => {
+    const accessToken = localStorage.getItem("accessToken");
+
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error),
+);
 
 // 페이지 새로고침 후에도 자동 재발급 타이머 복구
 const savedExpiry = localStorage.getItem("accessTokenExpiresAt");
