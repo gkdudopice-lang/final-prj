@@ -3,42 +3,83 @@ import { useParams, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { getChatRoom, deleteChatRoom } from "../api/AxiosApi";
 
+import PageShell from "../components/pagedesign/PageShell";
+import Panel from "../components/pagedesign/Panel";
+import Divider from "../components/pagedesign/Divider";
+import { HomeIcon } from "../pages/Home";
+
+/* ==============================
+   디자인 (홈 화면과 같은 테마 변수 사용)
+============================== */
+
 const Container = styled.div`
-  width: 95%;
-  max-width: 1500px;
-  margin: 30px auto;
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px;
+  color: var(--text);
+  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
 `;
 
-const Header = styled.div`
+const Header = styled(Panel)`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  gap: 16px;
+  padding: 22px 64px;
+
+  /* 모서리 장식 래퍼가 flex 항목으로 잡혀 제목을 밀어내지 않도록 */
+  & > div:first-child {
+    display: contents;
+  }
+
+  @media (max-width: 700px) {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px 28px;
+  }
 `;
 
 const Title = styled.h2`
-  margin-bottom: 8px;
+  margin: 0 0 8px;
+  color: var(--text);
+  font-family: "Noto Serif KR", "Batang", serif;
+  font-size: clamp(24px, 2.1vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  text-shadow: 0 2px 3px var(--shadow);
 `;
 
 const RoomInfo = styled.p`
-  color: #777;
-  margin-bottom: 20px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
 `;
 
 const ExitButton = styled.button`
-  padding: 10px 18px;
-  border: none;
-  border-radius: 8px;
-  background: #e74c3c;
-  color: white;
-  cursor: pointer;
+  flex-shrink: 0;
+  padding: 10px 20px;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--danger) 18%, var(--surface));
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 2px var(--bg);
+  transition: filter 0.2s ease;
+
+  &:hover {
+    filter: brightness(1.15);
+  }
 `;
 
 const ChatGrid = styled.div`
   display: grid;
-  grid-template-columns: 0.8fr 1.5fr 1.5fr;
-  gap: 20px;
-  height: 600px;
+  grid-template-columns: minmax(200px, 0.8fr) minmax(0, 1.5fr) minmax(0, 1.5fr);
+  gap: 14px;
+  height: 620px;
 
   @media (max-width: 900px) {
     grid-template-columns: 1fr;
@@ -46,27 +87,79 @@ const ChatGrid = styled.div`
   }
 `;
 
-const Panel = styled.div`
+const ChatPanel = styled(Panel)`
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  border: 1px solid #ddd;
-  border-radius: 12px;
-  background: white;
+  min-height: 0;
+  padding: 26px 20px 20px;
   overflow: hidden;
+
+  @media (max-width: 900px) {
+    height: 480px;
+  }
 `;
 
-const PanelTitle = styled.h3`
-  margin: 0;
-  padding: 18px;
-  background: #25213b;
-  color: white;
+const PanelHeader = styled.div`
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 22px 30px;
+  background: linear-gradient(
+      90deg,
+      transparent,
+      var(--border-strong),
+      var(--text-2),
+      var(--border-strong),
+      transparent
+    )
+    center bottom / 100% 1px no-repeat;
+
+  h3 {
+    margin: 0;
+    color: var(--text);
+    font-family: "Noto Serif KR", "Batang", serif;
+    font-size: clamp(20px, 1.6vw, 26px);
+    font-weight: 700;
+    letter-spacing: -0.6px;
+    white-space: nowrap;
+    text-shadow: 0 2px 3px var(--shadow);
+  }
+
+  .home-icon {
+    flex-shrink: 0;
+    color: var(--text);
+    filter: drop-shadow(0 2px 2px var(--shadow));
+  }
+
+  .home-icon-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-color: currentColor;
+    mask-size: contain;
+    mask-position: center;
+    mask-repeat: no-repeat;
+  }
+`;
+
+const DividerWrap = styled.div`
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 120px;
+  height: 28px;
+  transform: translate(-50%, 50%);
+  pointer-events: none;
 `;
 
 const Content = styled.div`
   flex: 1;
-  padding: 15px;
+  min-height: 0;
+  padding: 24px 6px 12px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 `;
 
 const Message = styled.div`
@@ -74,46 +167,114 @@ const Message = styled.div`
   max-width: 85%;
   padding: 10px 14px;
   margin-bottom: 10px;
-  border-radius: 12px;
-  background: #f0edfa;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  line-height: 1.55;
   overflow-wrap: anywhere;
+  box-shadow: 0 2px 4px var(--shadow);
+
+  strong {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 600;
+  }
 `;
 
 const InputArea = styled.div`
+  flex-shrink: 0;
   display: flex;
   gap: 8px;
-  padding: 12px;
-  border-top: 1px solid #eee;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-soft);
 `;
 
 const Input = styled.input`
   flex: 1;
   min-width: 0;
-  padding: 10px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--surface);
+
+  &::placeholder {
+    color: var(--text-3);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--text-2);
+  }
 `;
 
 const SendButton = styled.button`
-  padding: 10px 15px;
-  border: none;
-  border-radius: 8px;
-  background: #6546c7;
-  color: white;
-  cursor: pointer;
+  flex-shrink: 0;
+  padding: 10px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--primary);
+  color: var(--text);
+  font-weight: 600;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background: var(--primary-hover);
+  }
 `;
 
 const Participant = styled.div`
-  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
   margin-bottom: 8px;
-  background: #f7f6fa;
-  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background:
+    var(--texture),
+    linear-gradient(110deg, var(--surface-2), var(--surface), var(--bg));
+  box-shadow:
+    inset 0 0 0 2px var(--bg),
+    0 2px 5px var(--shadow);
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+
+  &::before {
+    content: "";
+    flex-shrink: 0;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 6px var(--success);
+  }
 `;
 
 const ConnectionStatus = styled.span`
-  color: ${({ $connected }) => ($connected ? "#27ae60" : "#e74c3c")};
+  color: ${({ $connected }) =>
+    $connected ? "var(--success)" : "var(--danger)"};
   font-size: 13px;
+  font-weight: 600;
 `;
+
+/* 패널 제목 + 장식 구분선 */
+function ChatPanelHeader({ icon, title }) {
+  return (
+    <PanelHeader>
+      <HomeIcon name={icon} size={30} />
+      <h3>{title}</h3>
+      <DividerWrap>
+        <Divider />
+      </DividerWrap>
+    </PanelHeader>
+  );
+}
 
 function Chatting() {
   const { roomId } = useParams();
@@ -308,83 +469,85 @@ function Chatting() {
   };
 
   return (
-    <Container>
-      <Header>
-        <div>
-          <Title>AI 미스터리 채팅방</Title>
-          <RoomInfo>
-            방 ID: {roomId} |{" "}
-            <ConnectionStatus $connected={isConnected}>
-              {isConnected ? "● 연결됨" : "● 연결 끊김"}
-            </ConnectionStatus>
-          </RoomInfo>
-        </div>
+    <PageShell>
+      <Container>
+        <Header>
+          <div>
+            <Title>AI 미스터리 채팅방</Title>
+            <RoomInfo>
+              방 ID: {roomId} |{" "}
+              <ConnectionStatus $connected={isConnected}>
+                {isConnected ? "● 연결됨" : "● 연결 끊김"}
+              </ConnectionStatus>
+            </RoomInfo>
+          </div>
 
-        <ExitButton onClick={handleExit}>방 종료</ExitButton>
-      </Header>
+          <ExitButton onClick={handleExit}>방 종료</ExitButton>
+        </Header>
 
-      <ChatGrid>
-        {/* 참가자 목록 */}
-        <Panel>
-          <PanelTitle>👥 참가자 목록</PanelTitle>
+        <ChatGrid>
+          {/* 참가자 목록 */}
+          <ChatPanel forwardedAs="aside">
+            <ChatPanelHeader icon="users" title="참가자 목록" />
 
-          <Content>
-            <Participant>🟢 {sender || "현재 사용자"}</Participant>
-          </Content>
-        </Panel>
+            <Content>
+              <Participant>{sender || "현재 사용자"}</Participant>
+            </Content>
+          </ChatPanel>
 
-        {/* 메인 채팅 */}
-        <Panel>
-          <PanelTitle>💬 메인 채팅</PanelTitle>
+          {/* 메인 채팅 */}
+          <ChatPanel forwardedAs="section">
+            <ChatPanelHeader icon="chat" title="메인 채팅" />
 
-          <Content ref={mainContentRef}>
-            {mainMessages.map((msg, index) => (
-              <Message key={index}>
-                <strong>{msg.sender || "시스템"}</strong>
-                <div>{msg.message}</div>
-              </Message>
-            ))}
-          </Content>
+            <Content ref={mainContentRef}>
+              {mainMessages.map((msg, index) => (
+                <Message key={index}>
+                  <strong>{msg.sender || "시스템"}</strong>
+                  <div>{msg.message}</div>
+                </Message>
+              ))}
+            </Content>
 
-          <InputArea>
-            <Input
-              value={mainMessage}
-              onChange={(e) => setMainMessage(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleMainSend();
-              }}
-              placeholder="메시지를 입력하세요."
-            />
+            <InputArea>
+              <Input
+                value={mainMessage}
+                onChange={(e) => setMainMessage(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleMainSend();
+                }}
+                placeholder="메시지를 입력하세요."
+              />
 
-            <SendButton onClick={handleMainSend}>전송</SendButton>
-          </InputArea>
-        </Panel>
+              <SendButton onClick={handleMainSend}>전송</SendButton>
+            </InputArea>
+          </ChatPanel>
 
-        {/* AI Agent */}
-        <Panel>
-          <PanelTitle>🤖 AI Agent</PanelTitle>
+          {/* AI Agent */}
+          <ChatPanel forwardedAs="section">
+            <ChatPanelHeader icon="book" title="AI Agent" />
 
-          <Content>
-            {aiMessages.map((msg, index) => (
-              <Message key={index}>{msg}</Message>
-            ))}
-          </Content>
+            <Content>
+              {aiMessages.map((msg, index) => (
+                <Message key={index}>{msg}</Message>
+              ))}
+            </Content>
 
-          <InputArea>
-            <Input
-              value={aiMessage}
-              onChange={(e) => setAiMessage(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleAiSend();
-              }}
-              placeholder="AI에게 질문하세요."
-            />
+            <InputArea>
+              <Input
+                value={aiMessage}
+                onChange={(e) => setAiMessage(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleAiSend();
+                }}
+                placeholder="AI에게 질문하세요."
+              />
 
-            <SendButton onClick={handleAiSend}>전송</SendButton>
-          </InputArea>
-        </Panel>
-      </ChatGrid>
-    </Container>
+              <SendButton onClick={handleAiSend}>전송</SendButton>
+            </InputArea>
+          </ChatPanel>
+        </ChatGrid>
+      </Container>
+    </PageShell>
   );
 }
 

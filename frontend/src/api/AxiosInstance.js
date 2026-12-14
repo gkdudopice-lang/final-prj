@@ -166,17 +166,6 @@ if (savedExpiry && localStorage.getItem("refreshToken")) {
   scheduleAutoReissue(savedExpiry);
 }
 
-// 기존 요청 인터셉터
-AxiosInstance.interceptors.request.use((config) => {
-  const token = localStorage.getItem("accessToken");
-
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-
-  return config;
-});
-
 // 기존 401 자동 재발급 기능 유지
 AxiosInstance.interceptors.response.use(
   (res) => res,
