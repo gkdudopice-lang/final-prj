@@ -2,6 +2,7 @@ package com.example.backend.handler;
 
 import com.example.backend.dto.ChatMessageDto;
 import com.example.backend.entity.MessageType;
+import com.example.backend.config.WebSocketAuthInterceptor;
 import com.example.backend.service.ChatService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,89 +23,98 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 @RequiredArgsConstructor
 public class WebSocketHandler extends TextWebSocketHandler {
-private final JsonMapper jsonMapper;
-private final ChatService chatService;
+    private final JsonMapper jsonMapper;
+    private final ChatService chatService;
 
-private final Map<WebSocketSession, String> sessionRoomIdMap =
-        new ConcurrentHashMap<>();
+    private final Map<WebSocketSession, String> sessionRoomIdMap =
+            new ConcurrentHashMap<>();
 
-@Override
-protected void handleTextMessage(
-        WebSocketSession session,
-        TextMessage message
-) {
+    @Override
+    protected void handleTextMessage(
+            WebSocketSession session,
+            TextMessage message
+    ) {
 
-    ChatMessageDto chat =
-            jsonMapper.readValue(message.getPayload(), ChatMessageDto.class);
+        ChatMessageDto chat =
+                jsonMapper.readValue(message.getPayload(), ChatMessageDto.class);
 
-    log.info("수신: {} / {} / {}",
-            chat.getType(), chat.getSender(), chat.getMessage());
-
-    switch (chat.getType()) {
-
-        // 채팅방 입장
-        case    ENTER -> {
-            sessionRoomIdMap.put(session, chat.getRoomId());
-
-            chatService.addSessionAndHandleEnter(
-                    chat.getRoomId(), session, chat
-            );
-
-            // 입장 알림 DB 저장
-            chatService.saveChatMessage(chat);
+        // 보낸 사람은 클라이언트 값 대신 핸드셰이크에서 검증한 사용자로 고정
+        String userId = (String) session.getAttributes()
+                .get(WebSocketAuthInterceptor.USER_ID_ATTR);
+        if (userId != null) {
+            chat.setSender(userId);
         }
 
-        // 일반 메시지 전송
-        case TALK -> {
-            chatService.saveChatMessage(chat);
+        log.info("수신: {} / {} / {}",
+                chat.getType(), chat.getSender(), chat.getMessage());
 
-            chatService.sendMessageToAll(
-                    chat.getRoomId(), chat
-            );
-        }
+        switch (chat.getType()) {
 
-        // 채팅방 퇴장
-        case CLOSE -> {
-            String roomId = sessionRoomIdMap.remove(session);
+            // 채팅방 입장
+            case    ENTER -> {
+                sessionRoomIdMap.put(session, chat.getRoomId());
 
-            if (roomId != null) {
-
-                chatService.removeSessionAndHandleExit(
-                        roomId, session, chat
+                chatService.addSessionAndHandleEnter(
+                        chat.getRoomId(), session, chat
                 );
 
-                // 퇴장 알림 DB 저장
+                // 입장 알림 DB 저장
                 chatService.saveChatMessage(chat);
+            }
+
+            // 일반 메시지 전송
+            case TALK -> {
+                chatService.saveChatMessage(chat);
+
+                chatService.sendMessageToAll(
+                        chat.getRoomId(), chat
+                );
+            }
+
+            // 채팅방 퇴장
+            case CLOSE -> {
+                String roomId = sessionRoomIdMap.remove(session);
+
+                if (roomId != null) {
+
+                    chatService.removeSessionAndHandleExit(
+                            roomId, session, chat
+                    );
+
+                    // 퇴장 알림 DB 저장
+                    chatService.saveChatMessage(chat);
+                }
             }
         }
     }
-}
 
-// 브라우저 종료 등으로 연결이 끊긴 경우
-@Override
-public void afterConnectionClosed(
-        WebSocketSession session,
-        CloseStatus status
-) {
+    // 브라우저 종료 등으로 연결이 끊긴 경우
+    @Override
+    public void afterConnectionClosed(
+            WebSocketSession session,
+            CloseStatus status
+    ) {
 
-    String roomId = sessionRoomIdMap.remove(session);
+        String roomId = sessionRoomIdMap.remove(session);
 
-    if (roomId != null) {
+        if (roomId != null) {
 
-        ChatMessageDto chat = new ChatMessageDto();
+            ChatMessageDto chat = new ChatMessageDto();
 
-        chat.setType(MessageType.CLOSE);
-        chat.setRoomId(roomId);
-        chat.setSender("시스템");
+            chat.setType(MessageType.CLOSE);
+            chat.setRoomId(roomId);
+            Object userId = session.getAttributes()
+                    .get(WebSocketAuthInterceptor.USER_ID_ATTR);
+            chat.setSender(userId != null ? userId.toString() : "시스템");
 
-        chatService.removeSessionAndHandleExit(
-                roomId, session, chat
-        );
+            chatService.removeSessionAndHandleExit(
+                    roomId, session, chat
+            );
 
-        // 브라우저 종료 퇴장 알림 DB 저장
-        chatService.saveChatMessage(chat);
+            // 브라우저 종료 퇴장 알림 DB 저장
+            chatService.saveChatMessage(chat);
+        }
+
+        log.info("연결 종료: {} ({})", session.getId(), status);
     }
-
-    log.info("연결 종료: {} ({})", session.getId(), status);
-}
 }
