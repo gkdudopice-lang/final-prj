@@ -35,38 +35,6 @@ const Logo = styled(Link)`
   background-color: white;
 `;
 
-const SearchBox = styled.form`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  max-width: 400px;
-`;
-
-const SearchInput = styled.input`
-  width: 100%;
-  height: 38px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background-color: var(--bg);
-  color: var(--text);
-
-  &::placeholder {
-    color: var(--text-3);
-  }
-`;
-
-const SearchButton = styled.button`
-  width: 40px;
-  height: 38px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background-color: white;
-  color: #242820;
-  font-size: 20px;
-`;
-
 const Menu = styled.nav`
   display: flex;
   align-items: center;
@@ -123,8 +91,6 @@ const Footer = styled.footer`
 
 export default function Layout() {
   const navigate = useNavigate();
-
-  const [searchKeyword, setSearchKeyword] = useState("");
 
   // 1. 로그인 상태 및 사용자 아이디 상태 관리
   const [isLogIn, setIsLogIn] = useState(false);
@@ -191,36 +157,10 @@ export default function Layout() {
     }
   };
 
-  // 6. 검색 처리
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-
-    if (!searchKeyword.trim()) {
-      alert("검색어를 입력해주세요.");
-      return;
-    }
-
-    navigate("/rooms", {
-      state: { searchTerm: searchKeyword },
-    });
-
-    setSearchKeyword("");
-  };
-
   return (
     <Container>
       <Header>
         <Logo to="/" />
-
-        <SearchBox onSubmit={handleSearchSubmit}>
-          <SearchInput
-            type="text"
-            placeholder="검색어를 입력하세요."
-            value={searchKeyword}
-            onChange={(e) => setSearchKeyword(e.target.value)}
-          />
-          <SearchButton type="submit">⌕</SearchButton>
-        </SearchBox>
 
         <Menu>
           {isLogIn ? (
