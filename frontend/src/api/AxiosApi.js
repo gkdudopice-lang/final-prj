@@ -14,7 +14,10 @@ export const createChatRoom = (data) => {
 export const getChatRoom = (roomId) => {
   return AxiosInstance.get(`/chat/room/${roomId}`);
 };
-
+// 게임방 참가자 목록 조회
+export const getChatParticipants = (roomId) => {
+  return AxiosInstance.get(`/chat/room/${roomId}/participants`);
+};
 // 게임방 종료
 export const deleteChatRoom = (roomId) => {
   return AxiosInstance.delete(`/chat/room/${roomId}`);
@@ -33,4 +36,19 @@ export const signUp = (data) => {
 // 로그인 { userId, pwd } → 토큰(TokenDto)
 export const login = (data) => {
   return AxiosInstance.post("/auth/login", data);
+};
+
+// 로그아웃
+export const logout = () => {
+  return AxiosInstance.post("/auth/logout");
+};
+
+// 토큰 재발급
+export const reissueToken = (refreshToken) => {
+  return AxiosInstance.post("/auth/reissue", { refreshToken });
+};
+
+// 마이페이지 회원 정보 조회
+export const getMyPage = () => {
+  return AxiosInstance.get("/auth/mypage");
 };

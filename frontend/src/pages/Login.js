@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout";
 import Field from "../components/Field";
 import { login } from "../api/AxiosApi";
+import { saveAuth } from "../api/AxiosInstance";
 
 function Login() {
   const navigate = useNavigate();
@@ -33,9 +34,11 @@ function Login() {
     try {
       setLoading(true);
       const res = await login(form);
-      // 백엔드 TokenDto: { grantType, accessToken, refreshToken, ... }
-      localStorage.setItem("accessToken", res.data.accessToken);
-      localStorage.setItem("refreshToken", res.data.refreshToken);
+      // 토큰 저장 및 자동 재발급 예약
+      saveAuth(res.data);
+
+      // Layout에 로그인 상태 변경 알림
+      window.dispatchEvent(new Event("authChanged"));
       navigate("/");
     } catch {
       setSubmitError("아이디 또는 비밀번호가 올바르지 않아요.");

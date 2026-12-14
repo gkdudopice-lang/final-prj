@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import styled from "styled-components";
 import { Link, Outlet, useNavigate } from "react-router-dom";
+import { getMyPage, logout } from "../api/AxiosApi";
+import { clearAuth } from "../api/AxiosInstance";
 
 /* ==============================
    공통 스타일
@@ -31,38 +33,6 @@ const Logo = styled(Link)`
   height: 40px;
   flex-shrink: 0;
   background-color: white;
-`;
-
-const SearchBox = styled.form`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  max-width: 400px;
-`;
-
-const SearchInput = styled.input`
-  width: 100%;
-  height: 38px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background-color: var(--bg);
-  color: var(--text);
-
-  &::placeholder {
-    color: var(--text-3);
-  }
-`;
-
-const SearchButton = styled.button`
-  width: 40px;
-  height: 38px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background-color: white;
-  color: #242820;
-  font-size: 20px;
 `;
 
 const Menu = styled.nav`
@@ -122,11 +92,9 @@ const Footer = styled.footer`
 export default function Layout() {
   const navigate = useNavigate();
 
-  const [searchKeyword, setSearchKeyword] = useState("");
-
   // 1. 로그인 상태 및 사용자 아이디 상태 관리
   const [isLogIn, setIsLogIn] = useState(false);
-  const [userId, setUserId] = useState("");
+  const [nickname, setNickname] = useState("");
 
   // 2. 테마 상태 관리
   const [theme, setTheme] = useState("dark");
@@ -141,23 +109,52 @@ export default function Layout() {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   };
 
-  // 5. 로그아웃 처리
-  // 추후 인증 API 연결 시 TicketPass의 로그아웃 처리 로직 연결
+  // 로그인한 사용자 정보 조회
+  useEffect(() => {
+    const loadUserInfo = async () => {
+      const accessToken = localStorage.getItem("accessToken");
 
-  // 6. 검색 처리
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
+      if (!accessToken) {
+        setIsLogIn(false);
+        setNickname("");
+        return;
+      }
 
-    if (!searchKeyword.trim()) {
-      alert("검색어를 입력해주세요.");
-      return;
+      try {
+        const res = await getMyPage();
+
+        setIsLogIn(true);
+        setNickname(res.data.nickname);
+      } catch (error) {
+        clearAuth();
+        setIsLogIn(false);
+        setNickname("");
+      }
+    };
+
+    // 처음 Layout 진입 시 사용자 정보 조회
+    loadUserInfo();
+
+    // 로그인 상태 변경 이벤트 감지
+    window.addEventListener("authChanged", loadUserInfo);
+
+    return () => {
+      window.removeEventListener("authChanged", loadUserInfo);
+    };
+  }, []);
+
+  // 로그아웃
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error("로그아웃 요청 실패:", error);
+    } finally {
+      clearAuth();
+      setIsLogIn(false);
+      setNickname("");
+      navigate("/");
     }
-
-    navigate("/rooms", {
-      state: { searchTerm: searchKeyword },
-    });
-
-    setSearchKeyword("");
   };
 
   return (
@@ -165,21 +162,13 @@ export default function Layout() {
       <Header>
         <Logo to="/" />
 
-        <SearchBox onSubmit={handleSearchSubmit}>
-          <SearchInput
-            type="text"
-            placeholder="검색어를 입력하세요."
-            value={searchKeyword}
-            onChange={(e) => setSearchKeyword(e.target.value)}
-          />
-          <SearchButton type="submit">⌕</SearchButton>
-        </SearchBox>
-
         <Menu>
           {isLogIn ? (
             <>
-              <span>{userId}님</span>
-              <MenuButton type="button">로그아웃</MenuButton>
+              <span>{nickname}님</span>
+              <MenuButton type="button" onClick={handleLogout}>
+                로그아웃
+              </MenuButton>
             </>
           ) : (
             <>

@@ -1,11 +1,26 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import styled from "styled-components";
 
+import bookIcon from "../assets/icons/book.svg";
+import usersIcon from "../assets/icons/users.svg";
+import userIcon from "../assets/icons/user.svg";
+import chatIcon from "../assets/icons/chat.svg";
+import alertIcon from "../assets/icons/alert.svg";
+import megaphoneIcon from "../assets/icons/megaphone.svg";
+import plusIcon from "../assets/icons/plus.svg";
+import room_usersIcon from "../assets/icons/room-users.svg";
+import room_userIcon from "../assets/icons/room-user.svg";
+
+import searchIcon from "../assets/icons/search.svg";
+import Input from "../components/Input";
+import Modal from "../components/Modal";
 import Btn from "../components/Btn";
 import PageShell from "../components/pagedesign/PageShell";
 import Panel from "../components/pagedesign/Panel";
 import SectionTitle from "../components/pagedesign/SectionTitle";
 import Divider from "../components/pagedesign/Divider";
+import { useNavigate } from "react-router-dom";
+import { createChatRoom, getChatList } from "../api/AxiosApi";
 
 /* ==============================
    디자인
@@ -22,17 +37,15 @@ const HomeContainer = styled.div`
   color: var(--text);
   font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
 
-  /* 메인 레이아웃 */
-
   .home-layout {
     flex: 1;
     min-width: 0;
     min-height: 0;
     display: grid;
-    grid-template-columns:
-      minmax(220px, 1fr)
-      minmax(0, 2.4fr)
-      minmax(250px, 1.15fr);
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr) minmax(
+        250px,
+        1.15fr
+      );
     gap: 14px;
   }
 
@@ -42,17 +55,6 @@ const HomeContainer = styled.div`
     display: flex;
     flex-direction: column;
     gap: 14px;
-  }
-
-  /* 상단 배너 */
-
-  .home-banner {
-    flex: 0 0 24%;
-    min-height: 130px;
-
-    background:
-      radial-gradient(ellipse at center, var(--surface-2), transparent 75%),
-      var(--texture), var(--bg);
   }
 
   /* 공통 제목 */
@@ -75,16 +77,21 @@ const HomeContainer = styled.div`
     text-shadow: 0 2px 3px var(--shadow);
   }
 
-  .home-section-title svg {
+  .home-section-title svg,
+  .home-icon {
     flex-shrink: 0;
     color: var(--text);
     filter: drop-shadow(0 2px 2px var(--shadow));
   }
 
-  .home-icon {
-    flex-shrink: 0;
-    color: var(--text);
-    filter: drop-shadow(0 2px 2px var(--shadow));
+  .home-icon-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-color: currentColor;
+    mask-size: contain;
+    mask-position: center;
+    mask-repeat: no-repeat;
   }
 
   /* 제목 아래 장식 구분선 */
@@ -94,7 +101,6 @@ const HomeContainer = styled.div`
   .home-notice-header {
     position: relative;
     padding-bottom: 26px;
-
     background: linear-gradient(
         90deg,
         transparent,
@@ -125,8 +131,6 @@ const HomeContainer = styled.div`
     width: 180px;
     height: 40px;
   }
-
-  /* 게임 룰 */
 
   .home-rules {
     display: flex;
@@ -163,8 +167,6 @@ const HomeContainer = styled.div`
     margin-top: 3px;
   }
 
-  /* 하단 장식 */
-
   .home-rule-list::after,
   .home-notice-list::after {
     content: "";
@@ -175,8 +177,6 @@ const HomeContainer = styled.div`
     background: var(--text-3);
     mask: var(--ornament) center / 110px 26px no-repeat;
   }
-
-  /* 게임방 목록 */
 
   .home-rooms {
     flex: 1;
@@ -198,20 +198,53 @@ const HomeContainer = styled.div`
     padding: 0 6px 14px;
   }
 
+  .home-room-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    min-width: 0;
+    margin-top: 28px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 2px var(--bg);
+  }
+
+  .home-room-search:focus-within {
+    border-color: var(--text-2);
+  }
+
+  .home-room-search input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    box-shadow: none;
+  }
+
+  .home-room-search input::placeholder {
+    color: var(--text-2);
+  }
+
   .home-room-list {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 24px 8px 12px 0;
+    padding: 14px 8px 12px 0;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-gutter: stable;
     overscroll-behavior: contain;
   }
-
-  /* 게임방 생성 버튼 */
 
   .home-create-button {
     position: relative;
@@ -225,19 +258,16 @@ const HomeContainer = styled.div`
     border: 2px solid var(--border-strong);
     border-radius: 50%;
     color: var(--text);
-
     background: radial-gradient(
       circle at 35% 20%,
       var(--primary-hover),
       var(--primary),
       var(--primary-soft)
     );
-
     box-shadow:
       inset 0 0 0 3px var(--bg),
       inset 0 0 0 4px var(--border-strong),
       0 4px 8px var(--shadow);
-
     transition:
       transform 0.2s ease,
       filter 0.2s ease;
@@ -256,31 +286,26 @@ const HomeContainer = styled.div`
     transform: rotate(90deg);
   }
 
-  /* 게임방 카드 */
-
   .home-room-row {
     position: relative;
     flex-shrink: 0;
     min-height: 58px;
     display: grid;
-    grid-template-columns:
-      minmax(0, 1fr)
-      minmax(76px, 0.25fr)
-      minmax(88px, 0.28fr);
+    grid-template-columns: minmax(0, 1fr) minmax(76px, 0.25fr) minmax(
+        88px,
+        0.28fr
+      );
     align-items: center;
     gap: 12px;
     padding: 7px 18px 7px 12px;
     border: 1px solid var(--border-strong);
     border-radius: 4px;
-
     background:
       var(--texture),
       linear-gradient(110deg, var(--surface-2), var(--surface), var(--bg));
-
     box-shadow:
       inset 0 0 0 3px var(--bg),
       0 2px 5px var(--shadow);
-
     transition:
       filter 0.2s ease,
       transform 0.2s ease;
@@ -348,8 +373,6 @@ const HomeContainer = styled.div`
     padding: 7px 10px;
     white-space: nowrap;
   }
-
-  /* 공지사항 */
 
   .home-notices {
     min-width: 0;
@@ -425,8 +448,6 @@ const HomeContainer = styled.div`
     white-space: nowrap;
   }
 
-  /* 스크롤바 */
-
   .home-room-list,
   .home-rules,
   .home-notices {
@@ -434,19 +455,11 @@ const HomeContainer = styled.div`
     scrollbar-color: var(--border-strong) var(--bg);
   }
 
-  /* 데스크톱 */
-
   @media (min-width: 1100px) {
     .home-layout {
       grid-template-rows: minmax(0, 1fr);
     }
-
-    .home-banner {
-      min-height: 0;
-    }
   }
-
-  /* 중간 화면 */
 
   @media (max-width: 1400px) {
     .home-rules,
@@ -470,26 +483,17 @@ const HomeContainer = styled.div`
 
   @media (max-width: 1099px) {
     .home-layout {
-      grid-template-columns:
-        minmax(200px, 1fr)
-        minmax(0, 3fr);
+      grid-template-columns: minmax(200px, 1fr) minmax(0, 3fr);
     }
 
     .home-notices {
       grid-column: 1 / -1;
     }
 
-    .home-banner {
-      flex: none;
-      height: 150px;
-    }
-
     .home-rooms {
-      min-height: 340px;
+      min-height: 490px;
     }
   }
-
-  /* 모바일 */
 
   @media (max-width: 700px) {
     padding: 8px;
@@ -503,12 +507,7 @@ const HomeContainer = styled.div`
 
     .home-center {
       order: -1;
-      gap: 10px;
-    }
-
-    .home-banner {
-      height: 110px;
-      min-height: 110px;
+      gap: 0;
     }
 
     .home-rooms {
@@ -580,8 +579,6 @@ const HomeContainer = styled.div`
    데이터
 ============================== */
 
-/* 공지사항 데이터 */
-
 const notices = [
   { id: 1, title: "[안내] 시즌 1 오픈 안내", date: "오늘" },
   { id: 2, title: "[업데이트] 신규 기능 추가 안내", date: "어제" },
@@ -593,19 +590,9 @@ const notices = [
   { id: 8, title: "[안내] 알려진 이슈 및 임시 조치", date: "11.18" },
 ];
 
-/* 게임 룰 데이터 */
-
 const rules = [
-  {
-    id: 1,
-    icon: "chat",
-    text: "질문은 방장만 가능",
-  },
-  {
-    id: 2,
-    icon: "users",
-    text: "인원수는 2인, 4인, 6인",
-  },
+  { id: 1, icon: "chat", text: "질문은 방장만 가능" },
+  { id: 2, icon: "users", text: "인원수는 2인, 4인, 6인" },
   {
     id: 3,
     icon: "alert",
@@ -621,145 +608,93 @@ const rules = [
   },
 ];
 
-/* SVG 아이콘 데이터 */
-
+/* 이미지 아이콘 데이터 */
 const icons = {
-  book: (
-    <>
-      <path d="M12 5C9 2 5 2 2 4v16c4-2 7-2 10 1" />
-      <path d="M12 5c3-3 7-3 10-1v16c-4-2-7-2-10 1z" />
-      <path d="M12 5v16" />
-    </>
-  ),
-
-  users: (
-    <>
-      <circle cx="12" cy="7" r="3" />
-      <path d="M6 21v-3a6 6 0 0 1 12 0v3z" />
-      <circle cx="4" cy="10" r="2" />
-      <circle cx="20" cy="10" r="2" />
-      <path d="M4 14a4 4 0 0 0-3 4v2h3" />
-      <path d="M20 14a4 4 0 0 1 3 4v2h-3" />
-    </>
-  ),
-
-  user: (
-    <>
-      <circle cx="12" cy="7" r="4" />
-      <path d="M4 22v-3a8 8 0 0 1 16 0v3z" />
-    </>
-  ),
-
-  chat: (
-    <>
-      <path d="M4 3h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9l-6 4v-4a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2z" />
-      <circle cx="7" cy="9" r="0.8" />
-      <circle cx="12" cy="9" r="0.8" />
-      <circle cx="17" cy="9" r="0.8" />
-      <circle cx="7" cy="14" r="0.8" />
-      <circle cx="12" cy="14" r="0.8" />
-      <circle cx="17" cy="14" r="0.8" />
-    </>
-  ),
-
-  alert: (
-    <>
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 6v8" />
-      <circle cx="12" cy="18" r="0.7" />
-    </>
-  ),
-
-  megaphone: (
-    <>
-      <path d="M3 9h6l12-6v18L9 15H3z" />
-      <path d="M6 15l2 7h4l-2-7" />
-    </>
-  ),
-
-  plus: <path d="M12 3v18M3 12h18" />,
+  search: searchIcon,
+  book: bookIcon,
+  users: usersIcon,
+  user: userIcon,
+  chat: chatIcon,
+  alert: alertIcon,
+  megaphone: megaphoneIcon,
+  plus: plusIcon,
+  "room-users": room_usersIcon,
+  "room-user": room_userIcon,
 };
 
-/* ==============================
-   함수 및 컴포넌트
-============================== */
+/* 외부 SVG 이미지에 현재 테마 색상 적용 */
+function IconImage({ name }) {
+  const source = icons[name];
+  if (!source) return null;
 
-/* 공통 아이콘 */
+  return (
+    <foreignObject width="24" height="24">
+      <span
+        className="home-icon-image"
+        style={{ maskImage: `url("${source}")` }}
+      />
+    </foreignObject>
+  );
+}
 
-export function HomeIcon({ name, size = 30 }) {
+export function HomeIcon({ name, size = 30, className = "home-icon" }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="home-icon"
+      className={className}
       aria-hidden="true"
     >
-      {icons[name]}
+      <IconImage name={name} />
     </svg>
   );
 }
-
-/* 게임방 아이콘 */
 
 function RoomUsersIcon() {
-  return (
-    <svg
-      width="36"
-      height="36"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="6" r="3" />
-      <circle cx="4.5" cy="9" r="2.3" />
-      <circle cx="19.5" cy="9" r="2.3" />
-      <path d="M6 21v-4a6 6 0 0 1 12 0v4z" />
-      <path d="M1 21v-4a4 4 0 0 1 5-4v8z" />
-      <path d="M23 21v-4a4 4 0 0 0-5-4v8z" />
-    </svg>
-  );
+  return <HomeIcon name="room-users" size={36} className="" />;
 }
-
-/* 참여 인원 아이콘 */
 
 function RoomUserIcon() {
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="7" r="5" />
-      <path d="M3 23v-3a9 9 0 0 1 18 0v3z" />
-    </svg>
-  );
+  return <HomeIcon name="room-user" size={22} className="" />;
 }
 
-/* 게임방 카드 컴포넌트 */
+/* ==============================
+   게임방 카드
+============================== */
 
-export function HomeRoomRow() {
+export function HomeRoomRow({ room, onJoin }) {
+  const roomId = room.roomId ?? room.id;
+  const title = room.title ?? room.name ?? "이름 없는 게임방";
+  const participantCount =
+    room.participantCount ?? room.currentParticipants ?? room.memberCount ?? 0;
+  const maxParticipants = room.maxParticipants ?? room.maxPlayers;
+  const isPlaying = room.isPlaying ?? false;
+
+  const isFull = maxParticipants != null && participantCount >= maxParticipants;
+
+  const cannotJoin = isPlaying || isFull || !roomId;
+
   return (
     <div className="home-room-row">
       <div className="home-room-name">
         <RoomUsersIcon />
-        <span />
+        <span title={title}>{title}</span>
       </div>
 
       <div className="home-room-count">
         <RoomUserIcon />
-        <span />
+        <span>
+          {maxParticipants != null
+            ? `${participantCount} / ${maxParticipants}`
+            : participantCount}
+        </span>
       </div>
 
       <div className="home-join-button">
-        <Btn disabled>입장</Btn>
+        <Btn onClick={onJoin} disabled={cannotJoin}>
+          {cannotJoin ? "입장 불가" : "입장"}
+        </Btn>
       </div>
     </div>
   );
@@ -770,18 +705,74 @@ export function HomeRoomRow() {
 ============================== */
 
 function Home() {
+  const [searchQuery, setSearchQuery] = React.useState("");
+
+  const navigate = useNavigate();
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [roomName, setRoomName] = useState("");
+  const [rooms, setRooms] = useState([]);
+
+  // 게임방 목록 조회
+  const fetchChatRooms = async () => {
+    try {
+      const response = await getChatList();
+      console.log("게임방 목록 응답:", response.data);
+
+      const data = response.data;
+      const roomList = Array.isArray(data)
+        ? data
+        : (data?.rooms ?? data?.content ?? data?.data ?? []);
+
+      setRooms(Array.isArray(roomList) ? roomList : []);
+    } catch (error) {
+      console.error("게임방 목록 조회 실패:", error);
+      console.error("서버 응답:", error.response?.data);
+    }
+  };
+
+  // 홈 화면 진입 시 목록 조회
+  useEffect(() => {
+    fetchChatRooms();
+  }, []);
+
+  // 게임방 생성
+  const handleCreateRoom = async () => {
+    if (!roomName.trim()) {
+      alert("채팅방 이름을 입력해주세요.");
+      return;
+    }
+
+    try {
+      await createChatRoom({
+        name: roomName.trim(),
+      });
+
+      setIsModalOpen(false);
+      setRoomName("");
+
+      // 생성된 방을 홈 목록에 즉시 반영
+      await fetchChatRooms();
+    } catch (error) {
+      console.error("채팅방 생성 실패:", error);
+      console.error("서버 응답:", error.response?.data);
+      alert("채팅방 생성에 실패했습니다.");
+    }
+  };
+
   return (
     <PageShell>
       <HomeContainer className="home-page">
         <main className="home-layout">
           {/* 왼쪽 게임 룰 */}
-
           <Panel as="aside" className="home-rules">
             <div className="home-rules-header">
               <div className="home-section-title">
-                <SectionTitle icon={icons.book} title="게임 룰" />
+                <SectionTitle
+                  icon={<IconImage name="book" />}
+                  title="게임 룰"
+                />
               </div>
-
               <div className="home-divider">
                 <Divider />
               </div>
@@ -798,26 +789,23 @@ function Home() {
           </Panel>
 
           {/* 중앙 영역 */}
-
           <section className="home-center">
-            {/* 상단 배너 */}
-
-            <Panel className="home-banner" />
-
             {/* 게임방 목록 */}
-
             <Panel as="section" className="home-rooms">
               <div className="home-room-header">
                 <div className="home-section-title">
-                  <SectionTitle icon={icons.users} title="게임 방 목록" />
+                  <SectionTitle
+                    icon={<IconImage name="users" />}
+                    title="게임 방 목록"
+                  />
                 </div>
 
                 <button
                   type="button"
                   className="home-create-button"
                   aria-label="게임방 만들기"
-                  title="게임방 만들기 (연동 예정)"
-                  disabled
+                  title="게임방 만들기"
+                  onClick={() => setIsModalOpen(true)}
                 >
                   <HomeIcon name="plus" size={30} />
                 </button>
@@ -827,19 +815,50 @@ function Home() {
                 </div>
               </div>
 
-              {/* 추후 AI 실시간 채팅방 목록 연동 */}
+              <div className="home-room-list">
+                {rooms.length === 0 ? (
+                  <p>생성된 게임방이 없습니다.</p>
+                ) : (
+                  rooms.map((room) => {
+                    const roomId = room.roomId ?? room.id;
+                    {
+                      /* 게임방 제목 검색 (목록 연동 예정) */
+                    }
+                    <div className="home-room-search" role="search">
+                      <HomeIcon name="search" size={24} />
+                      <Input
+                        type="search"
+                        name="roomSearch"
+                        aria-label="게임방 제목 검색"
+                        placeholder="검색어를 입력하세요"
+                        value={searchQuery}
+                        onChange={(event) => setSearchQuery(event.target.value)}
+                      />
+                    </div>;
 
-              <div className="home-room-list" />
+                    {
+                      /* 추후 AI 실시간 채팅방 목록 연동 */
+                    }
+
+                    return (
+                      <HomeRoomRow
+                        key={roomId}
+                        room={room}
+                        onJoin={() => navigate(`/room/${roomId}`)}
+                      />
+                    );
+                  })
+                )}
+              </div>
             </Panel>
           </section>
 
           {/* 오른쪽 공지사항 */}
-
           <Panel as="aside" className="home-notices">
             <div className="home-notice-header">
               <div className="home-section-title">
                 <SectionTitle
-                  icon={icons.megaphone}
+                  icon={<IconImage name="megaphone" />}
                   title="공지사항"
                   size={34}
                 />
@@ -856,7 +875,6 @@ function Home() {
               {notices.map((notice) => (
                 <div className="home-notice-item" key={notice.id}>
                   <span className="home-notice-title">{notice.title}</span>
-
                   <span className="home-notice-date">{notice.date}</span>
                 </div>
               ))}
@@ -864,6 +882,23 @@ function Home() {
           </Panel>
         </main>
       </HomeContainer>
+
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title="게임방 만들기"
+      >
+        <input
+          type="text"
+          placeholder="채팅방 이름을 입력하세요."
+          value={roomName}
+          onChange={(e) => setRoomName(e.target.value)}
+        />
+
+        <button type="button" onClick={handleCreateRoom}>
+          생성하기
+        </button>
+      </Modal>
     </PageShell>
   );
 }
