@@ -1,0 +1,12 @@
+# 1차시
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+langchain-text-splitters
+langchain-mongodb
+langchain-openai
+pymongo
+langgraph
+pypdf
+python-multipart
