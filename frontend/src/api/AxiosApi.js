@@ -14,7 +14,10 @@ export const createChatRoom = (data) => {
 export const getChatRoom = (roomId) => {
   return AxiosInstance.get(`/chat/room/${roomId}`);
 };
-
+// 게임방 참가자 목록 조회
+export const getChatParticipants = (roomId) => {
+  return AxiosInstance.get(`/chat/room/${roomId}/participants`);
+};
 // 게임방 종료
 export const deleteChatRoom = (roomId) => {
   return AxiosInstance.delete(`/chat/room/${roomId}`);
