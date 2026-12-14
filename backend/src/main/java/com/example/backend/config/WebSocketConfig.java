@@ -1,3 +1,4 @@
+
 package com.example.backend.config;
 
 import com.example.backend.handler.WebSocketHandler;
@@ -13,10 +14,12 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 public class WebSocketConfig implements WebSocketConfigurer {
 
     private final WebSocketHandler webSocketHandler;
+    private final WebSocketAuthInterceptor webSocketAuthInterceptor;
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(webSocketHandler, "/ws")
-                .setAllowedOrigins("*");
+                .addInterceptors(webSocketAuthInterceptor)
+                .setAllowedOrigins("http://localhost:3000");
     }
 }

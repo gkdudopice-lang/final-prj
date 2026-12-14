@@ -4,8 +4,10 @@ import com.example.backend.dto.ChatMessageDto;
 import com.example.backend.dto.ChatRoomResDto;
 import com.example.backend.entity.ChatMessage;
 import com.example.backend.entity.ChatRoom;
+import com.example.backend.entity.ChatRoomParticipant;
 import com.example.backend.entity.MessageType;
 import com.example.backend.repository.ChatMessageRepository;
+import com.example.backend.repository.ChatRoomParticipantRepository;
 import com.example.backend.repository.ChatRoomRepository;
 import com.example.backend.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +32,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ChatService {
 
     private final JsonMapper jsonMapper;
-
+    private final ChatRoomParticipantRepository participantRepository;
     private final ChatRoomRepository chatRoomRepository;
     private final ChatMessageRepository chatMessageRepository;
 
@@ -68,52 +70,31 @@ public class ChatService {
 
     // 채팅방 생성
     @Transactional
-    public ChatRoomResDto createRoom(String name) {
-
-        String roomId = UUID.randomUUID().toString();
-
-        // 현재 로그인한 사용자를 방장으로 지정
-        String ownerUserId = SecurityUtil.currentUserId();
-
-        ChatRoom room = new ChatRoom(roomId, name, ownerUserId);
-
-        chatRoomRepository.save(room);
-
-        ChatRoomResDto dto = ChatRoomResDto.builder()
-                .roomId(roomId)
-                .name(name)
-                .regDate(room.getRegDate())
-                .ownerUserId(ownerUserId)
-                .build();
-
-        chatRooms.put(roomId, dto);
-
-        return dto;
-    }
-    // 방장만 채팅방 종료 가능
-    @Transactional
     public void deleteRoom(String roomId) {
 
-        // 1. 삭제되지 않은 채팅방인지 확인
         ChatRoom room = chatRoomRepository
                 .findByRoomIdAndDeletedFalse(roomId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("존재하지 않는 채팅방입니다."));
+                        new IllegalArgumentException("존재하지 않는 채팅방입니다.")
+                );
 
+        // 방장 확인
+        String currentUserId = SecurityUtil.currentUserId();
 
+        if (!room.getOwnerUserId().equals(currentUserId)) {
+            throw new IllegalStateException("방장만 채팅방을 종료할 수 있습니다.");
+        }
 
-        // 4. 현재 접속 중인 방의 세션 정보 가져오기
+        // 현재 접속 중인 세션에 종료 메시지 전송
         ChatRoomResDto activeRoom = chatRooms.get(roomId);
 
-        // 5. 참여자에게 방 종료 메시지 생성
-        ChatMessageDto closeMessage = new ChatMessageDto();
-        closeMessage.setType(MessageType.ROOM_CLOSED);
-        closeMessage.setRoomId(roomId);
-        closeMessage.setSender("SYSTEM");
-        closeMessage.setMessage("방장이 게임방을 종료했습니다.");
-
-        // 6. 모든 참여자에게 종료 메시지 전송 후 연결 종료
         if (activeRoom != null) {
+            ChatMessageDto closeMessage = new ChatMessageDto();
+            closeMessage.setType(MessageType.ROOM_CLOSED);
+            closeMessage.setRoomId(roomId);
+            closeMessage.setSender("SYSTEM");
+            closeMessage.setMessage("방장이 게임방을 종료했습니다.");
+
             TextMessage text = new TextMessage(
                     jsonMapper.writeValueAsString(closeMessage)
             );
@@ -122,30 +103,25 @@ public class ChatService {
                 try {
                     if (session.isOpen()) {
                         session.sendMessage(text);
+                        session.close();
                     }
                 } catch (IOException e) {
-                    log.error("방 종료 메시지 전송 실패: {}", e.getMessage());
-                } finally {
-                    try {
-                        if (session.isOpen()) {
-                            session.close();
-                        }
-                    } catch (IOException e) {
-                        log.error("WebSocket 종료 실패: {}", e.getMessage());
-                    }
+                    log.error("WebSocket 종료 실패: {}", e.getMessage());
                 }
             }
         }
 
-        // 7. 해당 채팅방의 메시지 전체 삭제
+        // 참가자 기록 삭제
+        participantRepository.deleteByChatRoom_RoomId(roomId);
+
+        // 채팅 기록 삭제
         chatMessageRepository.deleteByChatRoom_RoomId(roomId);
 
-        // 8. DB에서 채팅방 실제 삭제
-        chatRoomRepository.delete(room);
+        // 채팅방 삭제 상태 변경
+        room.setDeleted(true);
 
-        // 9. 서버 메모리에서 방 정보 제거
+        // 메모리에서 방 정보 제거
         chatRooms.remove(roomId);
-
     }
 
 
@@ -233,7 +209,60 @@ public class ChatService {
 
 
         }
+    // 참가자 입장 기록 저장
+    @Transactional
+    public void enterParticipant(String roomId, String userId) {
+
+        ChatRoom room = chatRoomRepository
+                .findByRoomIdAndDeletedFalse(roomId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("존재하지 않는 채팅방입니다.")
+                );
+
+        ChatRoomParticipant participant = participantRepository
+                .findByChatRoom_RoomIdAndUserId(roomId, userId)
+                .orElseGet(() -> new ChatRoomParticipant(room, userId));
+
+        participant.enter();
+
+        participantRepository.save(participant);
     }
+
+    // 참가자 퇴장 상태 변경
+    @Transactional
+    public void leaveParticipant(String roomId, String userId) {
+
+        participantRepository
+                .findByChatRoom_RoomIdAndUserId(roomId, userId)
+                .ifPresent(ChatRoomParticipant::leave);
+    }
+    @Transactional
+    public ChatRoomResDto createRoom(String name) {
+        String roomId = UUID.randomUUID().toString();
+        String ownerUserId = SecurityUtil.currentUserId();
+
+        ChatRoom room = new ChatRoom(roomId, name, ownerUserId);
+        chatRoomRepository.save(room);
+
+        ChatRoomResDto dto = ChatRoomResDto.builder()
+                .roomId(roomId)
+                .name(name)
+                .regDate(room.getRegDate())
+                .ownerUserId(ownerUserId)
+                .build();
+
+        chatRooms.put(roomId, dto);
+
+        return dto;
+    }
+
+    // 현재 참가자와 퇴장한 참가자 전체 조회
+    @Transactional(readOnly = true)
+    public List<ChatRoomParticipant> findParticipants(String roomId) {
+        return participantRepository.findByChatRoom_RoomId(roomId);
+    }
+    }
+
 
 
 
