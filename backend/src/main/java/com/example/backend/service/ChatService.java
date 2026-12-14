@@ -143,13 +143,17 @@ public class ChatService {
             }
         }
 
-        // 7. DB에서 방 삭제 처리 (실제 데이터는 보존)
-        room.setDeleted(true);
-        chatRoomRepository.save(room);
+        // 7. 해당 채팅방의 메시지 전체 삭제
+        chatMessageRepository.deleteByChatRoom_RoomId(roomId);
 
-        // 8. 서버 메모리에서 방 세션 정보 제거
+        // 8. DB에서 채팅방 실제 삭제
+        chatRoomRepository.delete(room);
+
+        // 9. 서버 메모리에서 방 정보 제거
         chatRooms.remove(roomId);
+
     }
+
 
     @Transactional
     public void saveChatMessage(ChatMessageDto chat) {
