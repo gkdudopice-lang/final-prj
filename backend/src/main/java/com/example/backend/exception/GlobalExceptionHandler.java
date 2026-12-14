@@ -4,7 +4,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.ErrorResponse;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -15,10 +14,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     @ExceptionHandler(MissingServletRequestParameterException.class)
-    public ResponseEntity<ErrorResponse> handleMissingParam(MissingServletRequestParameterException ex) {
+    public ResponseEntity<com.example.backend.exception.ErrorResponse> handleMissingParam(MissingServletRequestParameterException ex) {
         return ResponseEntity
                 .badRequest()
-                .body(new ErrorResponse("필수 파라미터가 누락되었습니다: " + ex.getParameterName(), "MISSING_PARAM"));
+                .body(new com.example.backend.exception.ErrorResponse("필수 파라미터가 누락되었습니다: " + ex.getParameterName(), "MISSING_PARAM"));
     }
 
     // GET/POST 등 HTTP 메서드를 잘못 호출한 경우 → 500이 아니라 405

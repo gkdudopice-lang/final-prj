@@ -34,3 +34,18 @@ export const signUp = (data) => {
 export const login = (data) => {
   return AxiosInstance.post("/auth/login", data);
 };
+
+// 로그아웃
+export const logout = () => {
+  return AxiosInstance.post("/auth/logout");
+};
+
+// 토큰 재발급
+export const reissueToken = (refreshToken) => {
+  return AxiosInstance.post("/auth/reissue", { refreshToken });
+};
+
+// 마이페이지 회원 정보 조회
+export const getMyPage = () => {
+  return AxiosInstance.get("/auth/mypage");
+};

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import styled from "styled-components";
 
 import bookIcon from "../assets/icons/book.svg";
@@ -13,12 +13,14 @@ import room_userIcon from "../assets/icons/room-user.svg";
 
 import searchIcon from "../assets/icons/search.svg";
 import Input from "../components/Input";
+import Modal from "../components/Modal";
 import Btn from "../components/Btn";
 import PageShell from "../components/pagedesign/PageShell";
 import Panel from "../components/pagedesign/Panel";
 import SectionTitle from "../components/pagedesign/SectionTitle";
 import Divider from "../components/pagedesign/Divider";
-
+import { useNavigate } from "react-router-dom";
+import { createChatRoom } from "../api/AxiosApi";
 /* ==============================
    디자인
 ============================== */
@@ -729,6 +731,33 @@ export function HomeRoomRow() {
 function Home() {
   const [searchQuery, setSearchQuery] = React.useState("");
 
+  const navigate = useNavigate();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [roomName, setRoomName] = useState("");
+
+  const handleCreateRoom = async () => {
+    if (!roomName.trim()) {
+      alert("채팅방 이름을 입력해주세요.");
+      return;
+    }
+
+    try {
+      const response = await createChatRoom({
+        name: roomName.trim(),
+      });
+
+      const roomId = response.data;
+
+      setIsModalOpen(false);
+      setRoomName("");
+
+      navigate(`/room/${roomId}`);
+    } catch (error) {
+      console.error("채팅방 생성 실패:", error);
+      console.error("서버 응답:", error.response?.data);
+      alert("채팅방 생성에 실패했습니다.");
+    }
+  };
   return (
     <PageShell>
       <HomeContainer className="home-page">
@@ -771,8 +800,8 @@ function Home() {
                   type="button"
                   className="home-create-button"
                   aria-label="게임방 만들기"
-                  title="게임방 만들기 (연동 예정)"
-                  disabled
+                  title="게임방 만들기 "
+                  onClick={() => setIsModalOpen(true)}
                 >
                   <HomeIcon name="plus" size={30} />
                 </button>
@@ -832,6 +861,23 @@ function Home() {
           </Panel>
         </main>
       </HomeContainer>
+
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title="게임방 만들기"
+      >
+        <input
+          type="text"
+          placeholder="채팅방 이름을 입력하세요."
+          value={roomName}
+          onChange={(e) => setRoomName(e.target.value)}
+        />
+
+        <button type="button" onClick={handleCreateRoom}>
+          생성하기
+        </button>
+      </Modal>
     </PageShell>
   );
 }
