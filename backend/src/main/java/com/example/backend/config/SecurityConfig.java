@@ -51,6 +51,7 @@ public class SecurityConfig {
                         // ⭐ 추가: 콘서트 조회 허용 (홈 화면, 목록, 상세)
                         .requestMatchers(HttpMethod.GET, "/concerts", "/concerts/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/seats/*/remaining").permitAll()
+                        .requestMatchers("/api/games/turtle-soup/**").permitAll()
                         .anyRequest().authenticated())
 
                 .addFilterBefore(new JwtFilter(tokenProvider), UsernamePasswordAuthenticationFilter.class);
