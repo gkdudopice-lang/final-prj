@@ -234,29 +234,6 @@ const Participant = styled.div`
   gap: 10px;
   padding: 12px 14px;
   margin-bottom: 8px;
-<<<<<<< HEAD
-  border: 1px solid var(--border-strong);
-  border-radius: 4px;
-  background:
-    var(--texture),
-    linear-gradient(110deg, var(--surface-2), var(--surface), var(--bg));
-  box-shadow:
-    inset 0 0 0 2px var(--bg),
-    0 2px 5px var(--shadow);
-  color: var(--text);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-
-  &::before {
-    content: "";
-    flex-shrink: 0;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--success);
-    box-shadow: 0 0 6px var(--success);
-  }
-=======
   background: #f7f6fa;
   border-radius: 8px;
   overflow-wrap: anywhere;
@@ -266,7 +243,6 @@ const ParticipantStatus = styled.span`
   float: right;
   color: ${({ $joined }) => ($joined ? "#27ae60" : "#999")};
   font-size: 12px;
->>>>>>> origin/main
 `;
 
 const ConnectionStatus = styled.span`
@@ -552,12 +528,12 @@ function Chatting() {
   };
 
   return (
-<<<<<<< HEAD
     <PageShell>
       <Container>
         <Header>
           <div>
-            <Title>AI 미스터리 채팅방</Title>
+            <Title>{room?.name || "AI 미스터리 채팅방"}</Title>
+
             <RoomInfo>
               방 ID: {roomId} |{" "}
               <ConnectionStatus $connected={isConnected}>
@@ -565,63 +541,37 @@ function Chatting() {
               </ConnectionStatus>
             </RoomInfo>
           </div>
-=======
-    <Container>
-      <Header>
-        <div>
-          <Title>{room?.name || "AI 미스터리 채팅방"}</Title>
-
-          <RoomInfo>
-            방 ID: {roomId} |{" "}
-            <ConnectionStatus $connected={isConnected}>
-              {isConnected ? "● 연결됨" : "● 연결 끊김"}
-            </ConnectionStatus>
-          </RoomInfo>
-        </div>
->>>>>>> origin/main
 
           <ExitButton onClick={handleExit}>방 종료</ExitButton>
         </Header>
 
-<<<<<<< HEAD
         <ChatGrid>
           {/* 참가자 목록 */}
-          <ChatPanel forwardedAs="aside">
-            <ChatPanelHeader icon="users" title="참가자 목록" />
+          <ChatPanel>
+            <ChatPanelHeader>
+              👥 참가자 목록 (
+              {participants.filter((p) => p.status === "JOINED").length})
+            </ChatPanelHeader>
 
             <Content>
-              <Participant>{sender || "현재 사용자"}</Participant>
+              {participants.length === 0 ? (
+                <p>참가자가 없습니다.</p>
+              ) : (
+                participants.map((participant) => {
+                  const joined = participant.status === "JOINED";
+
+                  return (
+                    <Participant key={participant.userId}>
+                      {joined ? "🟢" : "⚪"} {participant.userId}
+                      <ParticipantStatus $joined={joined}>
+                        {joined ? "참가 중" : "퇴장"}
+                      </ParticipantStatus>
+                    </Participant>
+                  );
+                })
+              )}
             </Content>
           </ChatPanel>
-=======
-      <ChatGrid>
-        {/* 참가자 목록 */}
-        <Panel>
-          <PanelTitle>
-            👥 참가자 목록 (
-            {participants.filter((p) => p.status === "JOINED").length})
-          </PanelTitle>
-
-          <Content>
-            {participants.length === 0 ? (
-              <p>참가자가 없습니다.</p>
-            ) : (
-              participants.map((participant) => {
-                const joined = participant.status === "JOINED";
-
-                return (
-                  <Participant key={participant.userId}>
-                    {joined ? "🟢" : "⚪"} {participant.userId}
-                    <ParticipantStatus $joined={joined}>
-                      {joined ? "참가 중" : "퇴장"}
-                    </ParticipantStatus>
-                  </Participant>
-                );
-              })
-            )}
-          </Content>
-        </Panel>
->>>>>>> origin/main
 
           {/* 메인 채팅 */}
           <ChatPanel forwardedAs="section">
