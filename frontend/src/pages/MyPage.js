@@ -9,6 +9,12 @@ import Panel from "../components/pagedesign/Panel";
 import Divider from "../components/pagedesign/Divider";
 import SectionTitle from "../components/pagedesign/SectionTitle";
 
+import userIcon from "../assets/icons/user.svg";
+import defaultAvatarIcon from "../assets/icons/default-avatar.svg";
+import pencilIcon from "../assets/icons/pencil.svg";
+import profileIdIcon from "../assets/icons/profile-id.svg";
+import profileNicknameIcon from "../assets/icons/profile-nickname.svg";
+
 /* ========================================
    마이페이지 스타일
 ======================================== */
@@ -141,6 +147,16 @@ const MyPageContainer = styled(PageShell)`
     height: 100%;
     object-fit: cover;
   }
+  /* 외부 SVG 이미지에 테마 색상 적용 */
+  .mypage-icon {
+    display: block;
+    flex-shrink: 0;
+    background-color: currentColor;
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: contain;
+  }
+
   /* 기본 사용자 실루엣 */
   .mypage-default-avatar {
     position: absolute;
@@ -158,7 +174,7 @@ const MyPageContainer = styled(PageShell)`
       );
     pointer-events: none;
   }
-  .mypage-default-avatar svg {
+  .mypage-default-avatar .mypage-icon {
     width: 72%;
     height: 72%;
     filter: drop-shadow(0 3px 4px var(--shadow));
@@ -205,7 +221,7 @@ const MyPageContainer = styled(PageShell)`
     filter: brightness(1.15);
     transform: translateY(-2px);
   }
-  .mypage-edit-button svg {
+  .mypage-edit-button .mypage-icon {
     width: 43%;
     height: 43%;
   }
@@ -291,7 +307,7 @@ const MyPageContainer = styled(PageShell)`
     letter-spacing: 0.3px;
     text-shadow: 0 2px 3px var(--shadow);
   }
-  .mypage-field-title svg {
+  .mypage-field-title .mypage-icon {
     flex-shrink: 0;
     width: 25px;
     height: 25px;
@@ -543,7 +559,7 @@ const MyPageContainer = styled(PageShell)`
     .mypage-field-title {
       font-size: 18px;
     }
-    .mypage-field-title svg {
+    .mypage-field-title .mypage-icon {
       width: 22px;
       height: 22px;
     }
@@ -582,107 +598,26 @@ const MyPageContainer = styled(PageShell)`
   }
 `;
 
-const userIcon = (
-  <>
-    <circle cx="12" cy="7" r="4" />
-    <path d="M4 22v-3a8 8 0 0 1 16 0v3z" />
-  </>
-);
+/* 이미지 아이콘 데이터 */
+const icons = {
+  "user": userIcon,
+  "default-avatar": defaultAvatarIcon,
+  "pencil": pencilIcon,
+  "profile-id": profileIdIcon,
+  "profile-nickname": profileNicknameIcon,
+};
 
-/* ========================================
-   기본 프로필 이미지 아이콘
-======================================== */
+/* 외부 이미지 아이콘 */
+function MyPageIcon({ name, style }) {
+  const source = icons[name];
+  if (!source) return null;
 
-function DefaultAvatarIcon() {
   return (
-    <svg
-      viewBox="0 0 100 100"
-      fill="currentColor"
+    <span
+      className="mypage-icon"
       aria-hidden="true"
-    >
-      <circle cx="50" cy="29" r="19" />
-      <path
-        d="
-          M14 91
-          V77
-          C14 57 30 49 50 49
-          C70 49 86 57 86 77
-          V91
-          Z
-        "
-      />
-    </svg>
-  );
-}
-
-/* ========================================
-   프로필 수정 연필 아이콘
-======================================== */
-
-function PencilIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M15 4l5 5" />
-      <path
-        d="
-          M4 15
-          L16 3
-          A2 2 0 0 1 19 3
-          L21 5
-          A2 2 0 0 1 21 8
-          L9 20
-          L3 21
-          Z
-        "
-      />
-      <path d="M4 15l5 5" />
-    </svg>
-  );
-}
-
-/* ========================================
-   아이디 및 닉네임 아이콘
-======================================== */
-
-function FieldIcon({ type }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {type === "id" ? (
-        <>
-          <circle cx="12" cy="7" r="4" />
-          <path d="M4 21v-3a8 8 0 0 1 16 0v3z" />
-        </>
-      ) : (
-        <>
-          <rect
-            x="2"
-            y="4"
-            width="20"
-            height="16"
-            rx="2"
-          />
-          <circle cx="8" cy="10" r="2.5" />
-          <path d="M4.5 16c0-4 7-4 7 0" />
-          <path d="M14 9h5M14 13h5M14 17h3" />
-        </>
-      )}
-    </svg>
+      style={{ ...style, maskImage: `url("${source}")` }}
+    />
   );
 }
 
@@ -694,12 +629,12 @@ function ProfileField({
   title,
   name,
   value,
-  iconType,
+  icon,
 }) {
   return (
     <label className="mypage-field">
       <span className="mypage-field-title">
-        <FieldIcon type={iconType} />
+        <MyPageIcon name={icon} />
         {title}
       </span>
       <span className="mypage-input-frame">
@@ -731,7 +666,17 @@ function MyPage({
       <div className="mypage-main">
         {/* 페이지 제목 */}
         <div className="mypage-title-area">
-          <SectionTitle icon={userIcon} title="마이페이지" />
+          <SectionTitle
+            icon={
+              <foreignObject width="24" height="24">
+                <MyPageIcon
+                  name="user"
+                  style={{ width: "100%", height: "100%" }}
+                />
+              </foreignObject>
+            }
+            title="마이페이지"
+          />
           <div className="mypage-divider"><Divider /></div>
         </div>
         {/* 프로필 영역 */}
@@ -753,14 +698,14 @@ function MyPage({
                   />
                   {!profileImage && (
                     <div className="mypage-default-avatar">
-                      <DefaultAvatarIcon />
+                      <MyPageIcon name="default-avatar" />
                     </div>
                   )}
                 </div>
                 {/* 프로필 수정 버튼 */}
                 <div className="mypage-edit-button">
                   <Btn disabled>
-                    <PencilIcon />
+                    <MyPageIcon name="pencil" />
                     <span className="mypage-sr-only">
                       프로필 이미지 수정
                     </span>
@@ -774,13 +719,13 @@ function MyPage({
                 title="아이디"
                 name="userId"
                 value={userId}
-                iconType="id"
+                icon="profile-id"
               />
               <ProfileField
                 title="닉네임"
                 name="nickname"
                 value={nickname}
-                iconType="nickname"
+                icon="profile-nickname"
               />
             </div>
           </Panel>

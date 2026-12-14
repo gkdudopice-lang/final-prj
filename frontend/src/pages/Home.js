@@ -1,6 +1,18 @@
 import React from "react";
 import styled from "styled-components";
 
+import bookIcon from "../assets/icons/book.svg";
+import usersIcon from "../assets/icons/users.svg";
+import userIcon from "../assets/icons/user.svg";
+import chatIcon from "../assets/icons/chat.svg";
+import alertIcon from "../assets/icons/alert.svg";
+import megaphoneIcon from "../assets/icons/megaphone.svg";
+import plusIcon from "../assets/icons/plus.svg";
+import room_usersIcon from "../assets/icons/room-users.svg";
+import room_userIcon from "../assets/icons/room-user.svg";
+
+import searchIcon from "../assets/icons/search.svg";
+import Input from "../components/Input";
 import Btn from "../components/Btn";
 import PageShell from "../components/pagedesign/PageShell";
 import Panel from "../components/pagedesign/Panel";
@@ -44,17 +56,6 @@ const HomeContainer = styled.div`
     gap: 14px;
   }
 
-  /* 상단 배너 */
-
-  .home-banner {
-    flex: 0 0 24%;
-    min-height: 130px;
-
-    background:
-      radial-gradient(ellipse at center, var(--surface-2), transparent 75%),
-      var(--texture), var(--bg);
-  }
-
   /* 공통 제목 */
 
   .home-section-title {
@@ -85,6 +86,16 @@ const HomeContainer = styled.div`
     flex-shrink: 0;
     color: var(--text);
     filter: drop-shadow(0 2px 2px var(--shadow));
+  }
+
+  .home-icon-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-color: currentColor;
+    mask-size: contain;
+    mask-position: center;
+    mask-repeat: no-repeat;
   }
 
   /* 제목 아래 장식 구분선 */
@@ -198,13 +209,48 @@ const HomeContainer = styled.div`
     padding: 0 6px 14px;
   }
 
+  .home-room-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    min-width: 0;
+    margin-top: 28px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 2px var(--bg);
+  }
+
+  .home-room-search:focus-within {
+    border-color: var(--text-2);
+  }
+
+  .home-room-search input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    box-shadow: none;
+  }
+
+  .home-room-search input::placeholder {
+    color: var(--text-2);
+  }
+
   .home-room-list {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 24px 8px 12px 0;
+    padding: 14px 8px 12px 0;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-gutter: stable;
@@ -441,9 +487,6 @@ const HomeContainer = styled.div`
       grid-template-rows: minmax(0, 1fr);
     }
 
-    .home-banner {
-      min-height: 0;
-    }
   }
 
   /* 중간 화면 */
@@ -479,13 +522,8 @@ const HomeContainer = styled.div`
       grid-column: 1 / -1;
     }
 
-    .home-banner {
-      flex: none;
-      height: 150px;
-    }
-
     .home-rooms {
-      min-height: 340px;
+      min-height: 490px;
     }
   }
 
@@ -503,12 +541,7 @@ const HomeContainer = styled.div`
 
     .home-center {
       order: -1;
-      gap: 10px;
-    }
-
-    .home-banner {
-      height: 110px;
-      min-height: 110px;
+      gap: 0;
     }
 
     .home-rooms {
@@ -621,126 +654,50 @@ const rules = [
   },
 ];
 
-/* SVG 아이콘 데이터 */
-
+/* 이미지 아이콘 데이터 */
 const icons = {
-  book: (
-    <>
-      <path d="M12 5C9 2 5 2 2 4v16c4-2 7-2 10 1" />
-      <path d="M12 5c3-3 7-3 10-1v16c-4-2-7-2-10 1z" />
-      <path d="M12 5v16" />
-    </>
-  ),
-
-  users: (
-    <>
-      <circle cx="12" cy="7" r="3" />
-      <path d="M6 21v-3a6 6 0 0 1 12 0v3z" />
-      <circle cx="4" cy="10" r="2" />
-      <circle cx="20" cy="10" r="2" />
-      <path d="M4 14a4 4 0 0 0-3 4v2h3" />
-      <path d="M20 14a4 4 0 0 1 3 4v2h-3" />
-    </>
-  ),
-
-  user: (
-    <>
-      <circle cx="12" cy="7" r="4" />
-      <path d="M4 22v-3a8 8 0 0 1 16 0v3z" />
-    </>
-  ),
-
-  chat: (
-    <>
-      <path d="M4 3h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9l-6 4v-4a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2z" />
-      <circle cx="7" cy="9" r="0.8" />
-      <circle cx="12" cy="9" r="0.8" />
-      <circle cx="17" cy="9" r="0.8" />
-      <circle cx="7" cy="14" r="0.8" />
-      <circle cx="12" cy="14" r="0.8" />
-      <circle cx="17" cy="14" r="0.8" />
-    </>
-  ),
-
-  alert: (
-    <>
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 6v8" />
-      <circle cx="12" cy="18" r="0.7" />
-    </>
-  ),
-
-  megaphone: (
-    <>
-      <path d="M3 9h6l12-6v18L9 15H3z" />
-      <path d="M6 15l2 7h4l-2-7" />
-    </>
-  ),
-
-  plus: <path d="M12 3v18M3 12h18" />,
+  "search": searchIcon,
+  "book": bookIcon,
+  "users": usersIcon,
+  "user": userIcon,
+  "chat": chatIcon,
+  "alert": alertIcon,
+  "megaphone": megaphoneIcon,
+  "plus": plusIcon,
+  "room-users": room_usersIcon,
+  "room-user": room_userIcon,
 };
 
-/* ==============================
-   함수 및 컴포넌트
-============================== */
+/* 외부 SVG 이미지에 현재 테마 색상 적용 */
+function IconImage({ name }) {
+  const source = icons[name];
+  if (!source) return null;
 
-/* 공통 아이콘 */
-
-export function HomeIcon({ name, size = 30 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="home-icon"
-      aria-hidden="true"
-    >
-      {icons[name]}
-    </svg>
+    <foreignObject width="24" height="24">
+      <span
+        className="home-icon-image"
+        style={{ maskImage: `url("${source}")` }}
+      />
+    </foreignObject>
   );
 }
 
-/* 게임방 아이콘 */
+export function HomeIcon({ name, size = 30, className = "home-icon" }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24"
+      className={className} aria-hidden="true">
+      <IconImage name={name} />
+    </svg>
+  );
+}
 
 function RoomUsersIcon() {
-  return (
-    <svg
-      width="36"
-      height="36"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="6" r="3" />
-      <circle cx="4.5" cy="9" r="2.3" />
-      <circle cx="19.5" cy="9" r="2.3" />
-      <path d="M6 21v-4a6 6 0 0 1 12 0v4z" />
-      <path d="M1 21v-4a4 4 0 0 1 5-4v8z" />
-      <path d="M23 21v-4a4 4 0 0 0-5-4v8z" />
-    </svg>
-  );
+  return <HomeIcon name="room-users" size={36} className="" />;
 }
 
-/* 참여 인원 아이콘 */
-
 function RoomUserIcon() {
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="7" r="5" />
-      <path d="M3 23v-3a9 9 0 0 1 18 0v3z" />
-    </svg>
-  );
+  return <HomeIcon name="room-user" size={22} className="" />;
 }
 
 /* 게임방 카드 컴포넌트 */
@@ -770,6 +727,8 @@ export function HomeRoomRow() {
 ============================== */
 
 function Home() {
+  const [searchQuery, setSearchQuery] = React.useState("");
+
   return (
     <PageShell>
       <HomeContainer className="home-page">
@@ -779,7 +738,7 @@ function Home() {
           <Panel as="aside" className="home-rules">
             <div className="home-rules-header">
               <div className="home-section-title">
-                <SectionTitle icon={icons.book} title="게임 룰" />
+                <SectionTitle icon={<IconImage name="book" />} title="게임 룰" />
               </div>
 
               <div className="home-divider">
@@ -800,16 +759,12 @@ function Home() {
           {/* 중앙 영역 */}
 
           <section className="home-center">
-            {/* 상단 배너 */}
-
-            <Panel className="home-banner" />
-
             {/* 게임방 목록 */}
 
             <Panel as="section" className="home-rooms">
               <div className="home-room-header">
                 <div className="home-section-title">
-                  <SectionTitle icon={icons.users} title="게임 방 목록" />
+                  <SectionTitle icon={<IconImage name="users" />} title="게임 방 목록" />
                 </div>
 
                 <button
@@ -827,6 +782,19 @@ function Home() {
                 </div>
               </div>
 
+              {/* 게임방 제목 검색 (목록 연동 예정) */}
+              <div className="home-room-search" role="search">
+                <HomeIcon name="search" size={24} />
+                <Input
+                  type="search"
+                  name="roomSearch"
+                  aria-label="게임방 제목 검색"
+                  placeholder="검색어를 입력하세요"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                />
+              </div>
+
               {/* 추후 AI 실시간 채팅방 목록 연동 */}
 
               <div className="home-room-list" />
@@ -839,7 +807,7 @@ function Home() {
             <div className="home-notice-header">
               <div className="home-section-title">
                 <SectionTitle
-                  icon={icons.megaphone}
+                  icon={<IconImage name="megaphone" />}
                   title="공지사항"
                   size={34}
                 />
