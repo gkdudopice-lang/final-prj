@@ -19,3 +19,18 @@ export const getChatRoom = (roomId) => {
 export const deleteChatRoom = (roomId) => {
   return AxiosInstance.delete(`/chat/room/${roomId}`);
 };
+
+// 아이디 중복 확인 (true면 이미 사용 중)
+export const existsUserId = (userId) => {
+  return AxiosInstance.get(`/auth/exists/id/${userId}`);
+};
+
+// 회원가입 { userId, pwd, nickname }
+export const signUp = (data) => {
+  return AxiosInstance.post("/auth/signup", data);
+};
+
+// 로그인 { userId, pwd } → 토큰(TokenDto)
+export const login = (data) => {
+  return AxiosInstance.post("/auth/login", data);
+};
