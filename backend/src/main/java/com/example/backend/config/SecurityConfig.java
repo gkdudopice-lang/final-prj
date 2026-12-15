@@ -50,11 +50,9 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/board/**", "/comment/**").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN") // * 추가
-                        // ⭐ 추가: 콘서트 조회 허용 (홈 화면, 목록, 상세)
-                        .requestMatchers(HttpMethod.GET, "/concerts", "/concerts/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/seats/*/remaining").permitAll()
-                        .requestMatchers("/api/games/turtle-soup/**").permitAll()
-                        .anyRequest().authenticated())
+                        .requestMatchers("/ws").permitAll()
+                        .anyRequest().authenticated()
+                )
 
                 .addFilterBefore(new JwtFilter(tokenProvider), UsernamePasswordAuthenticationFilter.class);
         return http.build();
