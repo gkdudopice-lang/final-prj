@@ -748,18 +748,27 @@ function Home() {
         name: roomName.trim(),
       });
 
+      // 백엔드가 반환한 UUID 문자열
+      const roomId = String(response.data).trim().replace(/^"|"$/g, "");
+
+      console.log("생성된 roomId:", roomId);
+
+      if (!roomId) {
+        throw new Error("roomId가 비어 있습니다.");
+      }
+
       setIsModalOpen(false);
       setRoomName("");
 
-      // 생성된 방을 홈 목록에 즉시 반영
-      await fetchChatRooms();
+      console.log("navigate 실행:", `/room/${roomId}`);
+
+      navigate(`/room/${roomId}`);
     } catch (error) {
-      console.error("채팅방 생성 실패:", error);
+      console.error("채팅방 생성 또는 이동 실패:", error);
       console.error("서버 응답:", error.response?.data);
       alert("채팅방 생성에 실패했습니다.");
     }
   };
-
   return (
     <PageShell>
       <HomeContainer className="home-page">
