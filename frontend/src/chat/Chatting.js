@@ -1,11 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import styled from "styled-components";
-import {
-  getChatRoom,
-  getChatParticipants,
-  deleteChatRoom,
-} from "../api/AxiosApi";
+import AxiosApi from "../api/AxiosApi";
 import { WS_URL } from "../api/AxiosInstance";
 
 import PageShell from "../components/pagedesign/PageShell";
@@ -42,13 +38,26 @@ const Header = styled(Panel)`
 
   @media (max-width: 700px) {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     padding: 22px 28px;
+
+    > button {
+      align-self: flex-end;
+    }
   }
+`;
+
+/* 제목 영역은 남는 너비를 모두 쓰고, 버튼은 오른쪽에 고정 */
+const HeaderText = styled.div`
+  flex: 1;
+  min-width: 0;
 `;
 
 const Title = styled.h2`
   margin: 0 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--text);
   font-family: "Noto Serif KR", "Batang", serif;
   font-size: clamp(24px, 2.1vw, 32px);
@@ -57,15 +66,24 @@ const Title = styled.h2`
   text-shadow: 0 2px 3px var(--shadow);
 `;
 
+/* 방 ID와 연결 상태: 좁아지면 연결 상태가 통째로 다음 줄로 */
 const RoomInfo = styled.p`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
   margin: 0;
   color: var(--text-2);
   font-size: 13px;
-  overflow-wrap: anywhere;
+
+  > span:first-child {
+    overflow-wrap: anywhere;
+  }
 `;
 
 const ExitButton = styled.button`
   flex-shrink: 0;
+  white-space: nowrap;
   padding: 10px 20px;
   border: 1px solid var(--danger);
   border-radius: 6px;
@@ -80,15 +98,40 @@ const ExitButton = styled.button`
   }
 `;
 
+/*
+  - 왼쪽 열: 제목("참가자 목록" + 인원 배지)이 다 들어가는 너비(max-content)보다 좁아지지 않음
+  - 가운데/오른쪽: 남은 너비를 1.5 : 1.5로 나눔
+  - 높이: 창 높이에 맞춤 (상단 메뉴 80 + 본문 여백 60 + 방 헤더 등 ≈ 290px 제외)
+*/
 const ChatGrid = styled.div`
   display: grid;
-  grid-template-columns: minmax(200px, 0.8fr) minmax(0, 1.5fr) minmax(0, 1.5fr);
+  grid-template-columns:
+    minmax(max-content, 0.8fr)
+    minmax(280px, 1.5fr)
+    minmax(280px, 1.5fr);
   gap: 14px;
-  height: 620px;
+  height: max(460px, calc(100vh - 290px));
+  height: max(460px, calc(100dvh - 290px));
 
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
+  /* 중간 너비: 참가자 | 메인 채팅, 아래 줄에 AI Agent 전체 너비 */
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(max-content, 1fr) minmax(280px, 2fr);
+    grid-template-rows: max(460px, calc(100dvh - 290px)) 420px;
     height: auto;
+
+    > :nth-child(3) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* 좁은 화면: 한 줄에 하나씩 */
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(160px, auto) 460px 420px;
+
+    > :first-child {
+      max-height: 300px;
+    }
   }
 `;
 
@@ -98,10 +141,6 @@ const ChatPanel = styled(Panel)`
   min-height: 0;
   padding: 26px 20px 20px;
   overflow: hidden;
-
-  @media (max-width: 900px) {
-    height: 480px;
-  }
 `;
 
 const PanelHeader = styled.div`
@@ -110,7 +149,8 @@ const PanelHeader = styled.div`
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 8px 22px 30px;
+  /* 좌우 모두 모서리 장식(48px)과 겹치지 않도록 여백 확보 */
+  padding: 0 30px 22px;
   background: linear-gradient(
       90deg,
       transparent,
@@ -219,6 +259,7 @@ const Input = styled.input`
 
 const SendButton = styled.button`
   flex-shrink: 0;
+  white-space: nowrap;
   padding: 10px 18px;
   border: 1px solid var(--border-strong);
   border-radius: 4px;
@@ -236,9 +277,14 @@ const Participant = styled.div`
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   padding: 12px 14px;
   margin-bottom: 8px;
 <<<<<<< HEAD
+  background: #f7f6fa;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+=======
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   background:
@@ -249,27 +295,68 @@ const Participant = styled.div`
     0 2px 5px var(--shadow);
   color: var(--text);
   font-weight: 600;
-  overflow-wrap: anywhere;
+  opacity: ${({ $joined }) => ($joined ? 1 : 0.6)};
 
+  /* 접속 상태 점 */
   &::before {
     content: "";
     flex-shrink: 0;
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    background: var(--success);
-    box-shadow: 0 0 6px var(--success);
+    background: ${({ $joined }) =>
+      $joined ? "var(--success)" : "var(--text-3)"};
+    box-shadow: ${({ $joined }) =>
+      $joined ? "0 0 6px var(--success)" : "none"};
   }
-=======
-  background: #f7f6fa;
-  border-radius: 8px;
-  overflow-wrap: anywhere;
+`;
+
+/* 아이디가 길면 말줄임 (마우스를 올리면 전체 표시) */
+const ParticipantName = styled.span`
+  flex: 1;
+  /* width: 0 → 긴 아이디가 열 너비를 늘리지 않음 (열 최소 너비 = 제목 너비) */
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+>>>>>>> origin/main
 `;
 
 const ParticipantStatus = styled.span`
-  float: right;
-  color: ${({ $joined }) => ($joined ? "#27ae60" : "#999")};
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border: 1px solid
+    ${({ $joined }) => ($joined ? "var(--success)" : "var(--border-soft)")};
+  border-radius: 999px;
+  color: ${({ $joined }) => ($joined ? "var(--success)" : "var(--text-3)")};
   font-size: 12px;
+<<<<<<< HEAD
+=======
+  font-weight: 600;
+  white-space: nowrap;
+`;
+
+const EmptyText = styled.p`
+  margin: 18px 0 0;
+  color: var(--text-2);
+  text-align: center;
+  line-height: 1.6;
+`;
+
+/* 패널 제목 옆 인원 수 배지 */
+const CountBadge = styled.span`
+  flex-shrink: 0;
+  min-width: 28px;
+  padding: 2px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 >>>>>>> origin/main
 `;
 
@@ -281,11 +368,14 @@ const ConnectionStatus = styled.span`
 `;
 
 /* 패널 제목 + 장식 구분선 */
-function ChatPanelHeader({ icon, title }) {
+function ChatPanelHeader({ icon, title, count }) {
   return (
     <PanelHeader>
       <HomeIcon name={icon} size={30} />
       <h3>{title}</h3>
+      {count != null && (
+        <CountBadge aria-label={`참가 중 ${count}명`}>{count}</CountBadge>
+      )}
       <DividerWrap>
         <Divider />
       </DividerWrap>
@@ -320,7 +410,7 @@ function Chatting() {
 
     const fetchRoom = async () => {
       try {
-        const response = await getChatRoom(roomId);
+        const response = await AxiosApi.chatRoom(roomId);
 
         if (!cancelled) {
           setRoom(response.data);
@@ -349,7 +439,7 @@ function Chatting() {
     if (!roomId) return;
 
     try {
-      const response = await getChatParticipants(roomId);
+      const response = await AxiosApi.chatParticipants(roomId);
       setParticipants(response.data || []);
     } catch (error) {
       console.error("참가자 목록 조회 실패:", error);
@@ -508,7 +598,7 @@ function Chatting() {
     if (!confirmDelete) return;
 
     try {
-      await deleteChatRoom(roomId);
+      await AxiosApi.chatDelete(roomId);
       alert("채팅방이 삭제되었습니다.");
       navigate("/", { replace: true });
     } catch (error) {
@@ -556,76 +646,81 @@ function Chatting() {
   };
 
   return (
-<<<<<<< HEAD
     <PageShell>
       <Container>
         <Header>
+<<<<<<< HEAD
           <div>
-            <Title>AI 미스터리 채팅방</Title>
+            <Title>{room?.name || "AI 미스터리 채팅방"}</Title>
+=======
+          <HeaderText>
+            <Title title={room?.name}>
+              {room?.name || "AI 미스터리 채팅방"}
+            </Title>
+>>>>>>> origin/main
+
             <RoomInfo>
-              방 ID: {roomId} |{" "}
+              <span>방 ID: {roomId}</span>
               <ConnectionStatus $connected={isConnected}>
                 {isConnected ? "● 연결됨" : "● 연결 끊김"}
               </ConnectionStatus>
             </RoomInfo>
+<<<<<<< HEAD
           </div>
 =======
-    <Container>
-      <Header>
-        <div>
-          <Title>{room?.name || "AI 미스터리 채팅방"}</Title>
-
-          <RoomInfo>
-            방 ID: {roomId} |{" "}
-            <ConnectionStatus $connected={isConnected}>
-              {isConnected ? "● 연결됨" : "● 연결 끊김"}
-            </ConnectionStatus>
-          </RoomInfo>
-        </div>
+          </HeaderText>
 >>>>>>> origin/main
 
           <ExitButton onClick={handleExit}>방 종료</ExitButton>
         </Header>
 
-<<<<<<< HEAD
         <ChatGrid>
           {/* 참가자 목록 */}
-          <ChatPanel forwardedAs="aside">
-            <ChatPanelHeader icon="users" title="참가자 목록" />
+<<<<<<< HEAD
+          <ChatPanel>
+            <ChatPanelHeader>
+              👥 참가자 목록 (
+              {participants.filter((p) => p.status === "JOINED").length})
+            </ChatPanelHeader>
 
             <Content>
-              <Participant>{sender || "현재 사용자"}</Participant>
+              {participants.length === 0 ? (
+                <p>참가자가 없습니다.</p>
+=======
+          <ChatPanel forwardedAs="aside">
+            <ChatPanelHeader
+              icon="users"
+              title="참가자 목록"
+              count={participants.filter((p) => p.status === "JOINED").length}
+            />
+
+            <Content>
+              {participants.length === 0 ? (
+                <EmptyText>참가자가 없습니다.</EmptyText>
+>>>>>>> origin/main
+              ) : (
+                participants.map((participant) => {
+                  const joined = participant.status === "JOINED";
+
+                  return (
+<<<<<<< HEAD
+                    <Participant key={participant.userId}>
+                      {joined ? "🟢" : "⚪"} {participant.userId}
+=======
+                    <Participant key={participant.userId} $joined={joined}>
+                      <ParticipantName title={participant.userId}>
+                        {participant.userId}
+                      </ParticipantName>
+>>>>>>> origin/main
+                      <ParticipantStatus $joined={joined}>
+                        {joined ? "참가 중" : "퇴장"}
+                      </ParticipantStatus>
+                    </Participant>
+                  );
+                })
+              )}
             </Content>
           </ChatPanel>
-=======
-      <ChatGrid>
-        {/* 참가자 목록 */}
-        <Panel>
-          <PanelTitle>
-            👥 참가자 목록 (
-            {participants.filter((p) => p.status === "JOINED").length})
-          </PanelTitle>
-
-          <Content>
-            {participants.length === 0 ? (
-              <p>참가자가 없습니다.</p>
-            ) : (
-              participants.map((participant) => {
-                const joined = participant.status === "JOINED";
-
-                return (
-                  <Participant key={participant.userId}>
-                    {joined ? "🟢" : "⚪"} {participant.userId}
-                    <ParticipantStatus $joined={joined}>
-                      {joined ? "참가 중" : "퇴장"}
-                    </ParticipantStatus>
-                  </Participant>
-                );
-              })
-            )}
-          </Content>
-        </Panel>
->>>>>>> origin/main
 
           {/* 메인 채팅 */}
           <ChatPanel forwardedAs="section">

@@ -1,4 +1,3 @@
-
 package com.example.backend.config;
 
 import com.example.backend.handler.WebSocketHandler;
@@ -19,7 +18,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(webSocketHandler, "/ws")
-                .addInterceptors(webSocketAuthInterceptor)
-                .setAllowedOrigins("http://localhost:3000");
+                .addInterceptors(webSocketAuthInterceptor)          // 연결 시 JWT 검증
+                .setAllowedOriginPatterns("http://localhost:3000", "http://localhost:5173");
     }
 }

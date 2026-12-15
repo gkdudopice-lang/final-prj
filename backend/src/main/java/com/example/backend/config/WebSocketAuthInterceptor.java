@@ -1,4 +1,3 @@
-
 package com.example.backend.config;
 
 import com.example.backend.security.TokenProvider;
@@ -68,5 +67,17 @@ public class WebSocketAuthInterceptor implements HandshakeInterceptor {
             WebSocketHandler wsHandler,
             Exception exception
     ) {
+    }
+}
+
+        attributes.put(USER_ID_ATTR, tokenProvider.getUserId(token));
+        return true;
+    }
+
+    @Override
+    public void afterHandshake(ServerHttpRequest request,
+                               ServerHttpResponse response,
+                               WebSocketHandler wsHandler,
+                               Exception exception) {
     }
 }

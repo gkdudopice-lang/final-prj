@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
+import AxiosApi from "../api/AxiosApi";
 import AuthLayout from "../components/AuthLayout";
 import Field from "../components/Field";
-import { existsUserId, signUp } from "../api/AxiosApi";
 
 /* 입력값 검사: 에러가 없으면 빈 객체 {} */
 const validate = ({ userId, nickname, pwd, pwdConfirm }) => {
@@ -62,14 +61,14 @@ function Signup() {
       setLoading(true);
 
       // 아이디 중복 확인
-      const exists = await existsUserId(form.userId.trim());
+      const exists = await AxiosApi.memberExist(form.userId.trim());
       if (exists.data) {
         setErrors({ userId: "이미 사용 중인 아이디예요." });
         return;
       }
 
       // 비밀번호 확인(pwdConfirm)은 서버로 보내지 않는다
-      await signUp({
+      await AxiosApi.memberSignup({
         userId: form.userId.trim(),
         pwd: form.pwd,
         nickname: form.nickname.trim(),

@@ -42,6 +42,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
+                        // 채팅 WebSocket: 인증은 WebSocketAuthInterceptor에서 토큰으로 처리
+                        .requestMatchers("/ws", "/ws/**").permitAll()
                         .requestMatchers("/auth/logout").authenticated()    // * 먼저
                         .requestMatchers("/auth/mypage").authenticated()
                         .requestMatchers("/auth/**").permitAll()            // reissue 포함
