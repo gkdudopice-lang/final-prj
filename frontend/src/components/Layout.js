@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { clearAuth } from "../api/AxiosInstance";
 import AxiosApi from "../api/AxiosApi";
+import LogoImg from "../img/Logo.png";
 
 /* ==============================
    공통 스타일
@@ -19,7 +20,7 @@ const Container = styled.div`
 
 const Header = styled.header`
   width: 100%;
-  min-height: 80px;
+  height: 100px;
   padding: 0 40px;
   display: flex;
   align-items: center;
@@ -30,10 +31,17 @@ const Header = styled.header`
 `;
 
 const Logo = styled(Link)`
-  width: 125px;
-  height: 40px;
+  width: 80px;
+  height: 80px;
   flex-shrink: 0;
-  background-color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background-image: url(${LogoImg});
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
 `;
 
 const Menu = styled.nav`
@@ -163,8 +171,7 @@ export default function Layout() {
   return (
     <Container>
       <Header>
-        <Logo to="/" />
-
+        <Logo to="/" aria-label="RAG PLAY 홈으로 이동" />{" "}
         <Menu>
           {isLogIn ? (
             <>
