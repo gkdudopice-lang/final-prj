@@ -207,25 +207,45 @@ const Content = styled.div`
   overscroll-behavior: contain;
 `;
 
+const MessageRow = styled.div`
+  display: flex;
+  width: 100%;
+  justify-content: ${({ $isMine, $isSystem }) =>
+    $isSystem ? "center" : $isMine ? "flex-end" : "flex-start"};
+  margin-bottom: 12px;
+`;
+
 const Message = styled.div`
   width: fit-content;
   max-width: 85%;
-  padding: 10px 14px;
-  margin-bottom: 10px;
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  background: var(--surface-2);
+  padding: 11px 15px;
+  border: 1px solid
+    ${({ $isMine }) => ($isMine ? "var(--primary)" : "var(--border-soft)")};
+  border-radius: 10px;
+
+  background: ${({ $isMine, $isSystem }) =>
+    $isSystem
+      ? "transparent"
+      : $isMine
+        ? "var(--primary)"
+        : "var(--surface-2)"};
+
   color: var(--text);
   line-height: 1.55;
   overflow-wrap: anywhere;
+
   box-shadow: 0 2px 4px var(--shadow);
 
   strong {
     display: block;
-    margin-bottom: 2px;
+    margin-bottom: 4px;
     color: var(--text-2);
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
+  }
+
+  > div {
+    white-space: pre-wrap;
   }
 `;
 
@@ -373,6 +393,30 @@ function ChatPanelHeader({ icon, title, count }) {
     </PanelHeader>
   );
 }
+// JWT 토큰에서 로그인한 사용자 ID 추출
+const getUserIdFromToken = () => {
+  try {
+    const token = localStorage.getItem("accessToken");
+
+    if (!token) return "";
+
+    const payload = token.split(".")[1];
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const decoded = decodeURIComponent(
+      atob(base64)
+        .split("")
+        .map((char) => "%" + ("00" + char.charCodeAt(0).toString(16)).slice(-2))
+        .join(""),
+    );
+
+    const parsed = JSON.parse(decoded);
+
+    return parsed.sub || "";
+  } catch (error) {
+    console.error("JWT 사용자 ID 확인 실패:", error);
+    return "";
+  }
+};
 
 function Chatting() {
   const { roomId } = useParams();
@@ -385,7 +429,7 @@ function Chatting() {
   const [isConnected, setIsConnected] = useState(false);
 
   const [participants, setParticipants] = useState([]);
-
+  const [userId, setUserId] = useState(getUserIdFromToken);
   const [mainMessage, setMainMessage] = useState("");
   const [mainMessages, setMainMessages] = useState([]);
 
@@ -692,12 +736,26 @@ function Chatting() {
             <ChatPanelHeader icon="chat" title="메인 채팅" />
 
             <Content ref={mainContentRef}>
-              {mainMessages.map((msg, index) => (
-                <Message key={index}>
-                  <strong>{msg.sender || "시스템"}</strong>
-                  <div>{msg.message}</div>
-                </Message>
-              ))}
+              {mainMessages.map((msg, index) => {
+                const isSystem = !msg.sender;
+                const isMine = msg.sender === userId;
+
+                return (
+                  <MessageRow key={index} $isMine={isMine} $isSystem={isSystem}>
+                    <Message $isMine={isMine} $isSystem={isSystem}>
+                      <strong>
+                        {isSystem
+                          ? "시스템"
+                          : isMine
+                            ? `${msg.sender} (나)`
+                            : msg.sender}
+                      </strong>
+
+                      <div>{msg.message}</div>
+                    </Message>
+                  </MessageRow>
+                );
+              })}
             </Content>
 
             <InputArea>
