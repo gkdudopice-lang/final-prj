@@ -14,6 +14,7 @@ const Container = styled.div`
   flex-direction: column;
   background-color: var(--bg);
   color: var(--text);
+  font-family: "Noto Serif KR", "Batang", serif;
 `;
 
 const Header = styled.header`
@@ -73,7 +74,7 @@ const Main = styled.main`
 
 const Footer = styled.footer`
   width: 100%;
-  min-height: 110px;
+  min-height: 90px;
   padding: 24px 40px;
   display: flex;
   flex-direction: column;
@@ -82,7 +83,9 @@ const Footer = styled.footer`
   background-color: var(--surface);
   border-top: 1px solid var(--border);
   color: var(--text-2);
-  font-size: 13px;
+  font-size: 12px;
+  align-items: center;
+  text-align: center;
 `;
 
 /* ==============================
@@ -194,11 +197,11 @@ export default function Layout() {
       </Main>
 
       <Footer>
-        <div>회사명 | 주식회사 래그플레이 (RAG PLAY)</div>
-        <div>대표자 | 김민준</div>
-        <div>문의전화 | 02-555-8271</div>
-        <div>주소 | 서울특별시 강남구 테헤란로 152, 8층</div>
-        <div>Copyright © RAG PLAY. All rights reserved.</div>
+        <div>
+          회사명 | 주식회사 래그플레이 (RAG PLAY) &nbsp; 대표자 | 김민준 &nbsp;
+          문의전화 | 02-555-8271 &nbsp; 주소 | 서울특별시 강남구 테헤란로 152,
+          8층 &nbsp; Copyright © RAG PLAY. All rights reserved.
+        </div>
       </Footer>
     </Container>
   );
