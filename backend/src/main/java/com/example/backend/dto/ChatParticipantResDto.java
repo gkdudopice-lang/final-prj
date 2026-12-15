@@ -1,4 +1,11 @@
+
 package com.example.backend.dto;
 
-public class ChatParticipantResDto {
+import java.time.LocalDateTime;
+
+public record ChatParticipantResDto(
+        String userId,
+        LocalDateTime joinedAt,
+        String status
+) {
 }

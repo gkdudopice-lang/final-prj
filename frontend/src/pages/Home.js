@@ -716,7 +716,7 @@ function Home() {
   // 게임방 목록 조회
   const fetchChatRooms = async () => {
     try {
-      const response = await AxiosApi.chatParticipants();
+      const response = await AxiosApi.chatList();
       console.log("게임방 목록 응답:", response.data);
 
       const data = response.data;
