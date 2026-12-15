@@ -33,7 +33,7 @@ function Login() {
 
     try {
       setLoading(true);
-      const res = await AxiosApi.memberLogin;
+      const res = await AxiosApi.memberLogin(form);
       // 토큰 저장 및 자동 재발급 예약
       saveAuth(res.data);
 

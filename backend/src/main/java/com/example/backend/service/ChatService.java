@@ -141,7 +141,9 @@ public class ChatService {
 
         chatMessageRepository.save(message);
     }
-    // 입장: 세션 등록 + 입장 메시지
+
+    // 입장: 세션 등록 + DB 참가자 기록 + 입장 메시지
+    @Transactional
     public void addSessionAndHandleEnter(
             String roomId,
             WebSocketSession session,
@@ -153,16 +155,23 @@ public class ChatService {
         if (room == null) return;
 
         room.getSessions().add(
-                new ConcurrentWebSocketSessionDecorator(session, 5000, 64 * 1024)
+                new ConcurrentWebSocketSessionDecorator(
+                        session, 5000, 64 * 1024
+                )
         );
 
+        // DB에 참가자 입장 상태 저장
         if (chat.getSender() != null) {
+            enterParticipant(roomId, chat.getSender());
+
             chat.setMessage(chat.getSender() + "님이 입장했습니다.");
             sendMessageToAll(roomId, chat);
         }
     }
 
-    // 퇴장: 세션 제거 + 퇴장 메시지
+
+    // 퇴장: 세션 제거 + DB 참가자 퇴장 상태 변경
+    @Transactional
     public void removeSessionAndHandleExit(
             String roomId,
             WebSocketSession session,
@@ -178,12 +187,17 @@ public class ChatService {
         );
 
         if (chat.getSender() != null) {
+
+            // DB에 참가자 퇴장 상태 반영
+            leaveParticipant(roomId, chat.getSender());
+
             chat.setMessage(chat.getSender() + "님이 퇴장했습니다.");
             sendMessageToAll(roomId, chat);
         }
 
         // 마지막 사용자가 나가도 채팅방은 삭제하지 않음
     }
+
 
     // 같은 방 세션 전체에 전송
     public void sendMessageToAll(String roomId, ChatMessageDto chat) {
