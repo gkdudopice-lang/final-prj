@@ -1,14 +1,16 @@
 package com.example.backend.controller;
-import com.example.backend.dto.SignUpReqDto;
 import com.example.backend.dto.*;
 import com.example.backend.security.SecurityUtil;
 import com.example.backend.service.AuthService;
+import com.example.backend.service.MemberService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.example.backend.dto.ReissueReqDto;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @RestController
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final MemberService memberService;
 
     // 아이디 중복 확인
     @GetMapping("/exists/id/{userId}")
@@ -33,7 +36,29 @@ public class AuthController {
     // 마이페이지 회원 정보 조회
     @GetMapping("/mypage")
     public ResponseEntity<MemberResDto> getMyPage() {
-        return ResponseEntity.ok(authService.getMemberInfo());
+        return ResponseEntity.ok(memberService.getMemberInfo());
+    }
+
+    @GetMapping("/mypage/photo")
+    public ResponseEntity<byte[]> getMyPhoto() {
+        return memberService.getPhoto()
+                .map(photo -> ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                        .contentType(MediaType.IMAGE_PNG).body(photo))
+                .orElseGet(() -> ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build());
+    }
+
+    @PutMapping(value = "/mypage", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<MemberResDto> updateMyPage(@RequestBody UpdateProfileReqDto dto) {
+        return ResponseEntity.ok(memberService.updateMemberInfo(dto, null, false));
+    }
+
+    @PutMapping(value = "/mypage", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<MemberResDto> updateMyPageWithPhoto(
+            @RequestParam String userId, @RequestParam String nickname,
+            @RequestParam(required = false) MultipartFile photo,
+            @RequestParam(defaultValue = "false") boolean removePhoto) {
+        return ResponseEntity.ok(memberService.updateMemberInfo(
+                new UpdateProfileReqDto(userId, nickname), photo, removePhoto));
     }
 
     // 로그인
@@ -50,7 +75,7 @@ public class AuthController {
     // 로그아웃
     @PostMapping("/logout")
     public ResponseEntity<Void> logout() {
-        authService.logout(SecurityUtil.currentUserId());
+        authService.logout(SecurityUtil.currentMemberId());
         return ResponseEntity.noContent().build();
     }
 //    // 카카오 로그인: 인가 코드 -> 우리 서비스 토큰 발행

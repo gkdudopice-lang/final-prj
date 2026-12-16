@@ -20,7 +20,7 @@ import PageShell from "../components/pagedesign/PageShell";
 import Panel from "../components/pagedesign/Panel";
 import SectionTitle from "../components/pagedesign/SectionTitle";
 import Divider from "../components/pagedesign/Divider";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 
 /* ==============================
    디자인
@@ -36,7 +36,6 @@ const HomeContainer = styled.div`
   gap: 14px;
   padding: 10px;
   color: var(--text);
-  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
 
   .home-layout {
     flex: 1;
@@ -70,7 +69,6 @@ const HomeContainer = styled.div`
   .home-section-title h2 {
     margin: 0;
     color: var(--text);
-    font-family: "Noto Serif KR", "Batang", serif;
     font-size: clamp(25px, 2.15vw, 34px);
     font-weight: 700;
     letter-spacing: -0.8px;
@@ -702,36 +700,61 @@ function Home() {
   const [searchQuery, setSearchQuery] = React.useState("");
 
   const navigate = useNavigate();
+  const { status, reload } = useOutletContext();
+  const isLoggedIn = status === "ready";
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [rooms, setRooms] = useState([]);
 
-  // 게임방 목록 조회
-  const fetchChatRooms = async () => {
-    try {
-      const response = await AxiosApi.chatList();
-      console.log("게임방 목록 응답:", response.data);
-
-      const data = response.data;
-      const roomList = Array.isArray(data)
-        ? data
-        : (data?.rooms ?? data?.content ?? data?.data ?? []);
-
-      setRooms(Array.isArray(roomList) ? roomList : []);
-    } catch (error) {
-      console.error("게임방 목록 조회 실패:", error);
-      console.error("서버 응답:", error.response?.data);
+  // 방 목록도 인증이 필요하다. 로그아웃 후에는 이전 요청의 응답을 무시한다.
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setRooms([]);
+      setIsModalOpen(false);
+      setRoomName("");
+      return;
     }
+
+    let active = true;
+    const fetchChatRooms = async () => {
+      try {
+        const { data } = await AxiosApi.chatList();
+        const roomList = Array.isArray(data)
+          ? data
+          : (data?.rooms ?? data?.content ?? data?.data ?? []);
+        if (active) setRooms(Array.isArray(roomList) ? roomList : []);
+      } catch (error) {
+        if (active) console.error("게임방 목록 조회 실패:", error);
+      }
+    };
+    fetchChatRooms();
+    return () => {
+      active = false;
+    };
+  }, [isLoggedIn]);
+
+  const requireLogin = () => {
+    if (isLoggedIn && localStorage.getItem("accessToken")) return true;
+
+    setIsModalOpen(false);
+    if (status === "error") {
+      alert("로그인 상태를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.");
+      reload();
+    } else {
+      alert("로그인이 필요합니다");
+    }
+    return false;
   };
 
-  // 홈 화면 진입 시 목록 조회
-  useEffect(() => {
-    fetchChatRooms();
-  }, []);
+  const openCreateRoom = () => {
+    if (requireLogin()) setIsModalOpen(true);
+  };
 
   // 게임방 생성
   const handleCreateRoom = async () => {
+    if (!requireLogin()) return;
+
     if (!roomName.trim()) {
       alert("채팅방 이름을 입력해주세요.");
       return;
@@ -808,7 +831,8 @@ function Home() {
                   className="home-create-button"
                   aria-label="게임방 만들기"
                   title="게임방 만들기"
-                  onClick={() => setIsModalOpen(true)}
+                  disabled={status === "loading"}
+                  onClick={openCreateRoom}
                 >
                   <HomeIcon name="plus" size={30} />
                 </button>
@@ -819,7 +843,11 @@ function Home() {
               </div>
 
               <div className="home-room-list">
-                {rooms.length === 0 ? (
+                {status === "guest" ? (
+                  <p>로그인하면 게임방 목록을 볼 수 있습니다.</p>
+                ) : status === "error" ? (
+                  <p>로그인 상태를 확인할 수 없습니다.</p>
+                ) : status === "loading" ? null : rooms.length === 0 ? (
                   <p>생성된 게임방이 없습니다.</p>
                 ) : (
                   rooms.map((room) => {
@@ -885,7 +913,7 @@ function Home() {
       </HomeContainer>
 
       <Modal
-        isOpen={isModalOpen}
+        isOpen={isLoggedIn && isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title="게임방 만들기"
       >

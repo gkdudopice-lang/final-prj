@@ -3,17 +3,11 @@ import { Link, useNavigate } from "react-router-dom";
 import AxiosApi from "../api/AxiosApi";
 import AuthLayout from "../components/AuthLayout";
 import Field from "../components/Field";
+import { profileFieldError, validateProfile } from "../utils/profile";
 
 /* 입력값 검사: 에러가 없으면 빈 객체 {} */
 const validate = ({ userId, nickname, pwd, pwdConfirm }) => {
-  const errors = {};
-  const nick = nickname.trim();
-
-  if (!userId.trim()) errors.userId = "아이디를 입력해 주세요.";
-
-  if (!nick) errors.nickname = "닉네임을 입력해 주세요.";
-  else if (nick.length < 2 || nick.length > 10)
-    errors.nickname = "닉네임은 2~10자로 입력해 주세요.";
+  const errors = validateProfile({ userId, nickname });
 
   if (!pwd) errors.pwd = "비밀번호를 입력해 주세요.";
   else if (pwd.length < 8) errors.pwd = "비밀번호는 8자 이상이어야 해요.";
@@ -60,13 +54,6 @@ function Signup() {
     try {
       setLoading(true);
 
-      // 아이디 중복 확인
-      const exists = await AxiosApi.memberExist(form.userId.trim());
-      if (exists.data) {
-        setErrors({ userId: "이미 사용 중인 아이디예요." });
-        return;
-      }
-
       // 비밀번호 확인(pwdConfirm)은 서버로 보내지 않는다
       await AxiosApi.memberSignup({
         userId: form.userId.trim(),
@@ -75,8 +62,10 @@ function Signup() {
       });
       alert("회원가입이 완료되었어요. 로그인해 주세요.");
       navigate("/login");
-    } catch {
-      setSubmitError("회원가입에 실패했어요. 잠시 후 다시 시도해 주세요.");
+    } catch (error) {
+      const fieldError = profileFieldError(error);
+      if (fieldError) setErrors(fieldError);
+      else setSubmitError("회원가입에 실패했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
       setLoading(false);
     }

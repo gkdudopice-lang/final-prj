@@ -37,6 +37,23 @@ const AxiosApi = {
     return await AxiosInstance.get("/auth/mypage");
   },
 
+  accountPhoto: async () => {
+    const res = await AxiosInstance.get("/auth/mypage/photo", { responseType: "blob" });
+    return res.status === 204 ? null : res.data;
+  },
+
+  updateAccountInfo: ({ userId, nickname, photo, removePhoto }) => {
+    if (!photo && !removePhoto) {
+      return AxiosInstance.put("/auth/mypage", { userId, nickname });
+    }
+    const form = new FormData();
+    form.append("userId", userId);
+    form.append("nickname", nickname);
+    if (photo) form.append("photo", photo, "profile.png");
+    if (removePhoto) form.append("removePhoto", "true");
+    return AxiosInstance.put("/auth/mypage", form);
+  },
+
   // ==============================
   // 채팅방 관련
   // ==============================

@@ -1,8 +1,105 @@
-import { render, screen } from '@testing-library/react';
-import App from './App';
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import AxiosApi from "./api/AxiosApi";
+import App from "./App";
 
-test('renders learn react link', () => {
+// CRA의 Jest는 react-router/dom 경로를 해석하지 못하므로 동일한 라우터의 기본 진입점을 사용한다.
+jest.mock("react-router-dom", () => {
+  global.TextEncoder = require("util").TextEncoder;
+  return jest.requireActual("react-router");
+});
+jest.mock("./api/AxiosApi", () => ({
+  accountInfo: jest.fn(),
+  accountPhoto: jest.fn(),
+  updateAccountInfo: jest.fn(),
+  chatList: jest.fn(),
+  chatCreate: jest.fn(),
+}));
+jest.mock("./api/AxiosInstance", () => ({}));
+jest.mock("./chat/Chatting", () => () => null);
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.clearAllMocks();
+  localStorage.clear();
+  window.history.replaceState({}, "", "/");
+});
+
+test("마이페이지에서 저장한 닉네임을 상단 메뉴에도 즉시 표시한다", async () => {
+  window.history.replaceState({}, "", "/profile");
+  localStorage.setItem("accessToken", "test-only");
+  const member = { id: 1, userId: "reader", nickname: "독자" };
+  AxiosApi.accountInfo.mockResolvedValueOnce({ data: member });
+  AxiosApi.accountPhoto.mockResolvedValueOnce(null);
+  AxiosApi.updateAccountInfo.mockResolvedValueOnce({
+    data: { ...member, nickname: "명탐정" },
+  });
+
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(await screen.findByText("독자님")).toBeInTheDocument();
+  expect(screen.getByDisplayValue("reader")).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "정보 수정" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "닉네임" }), {
+    target: { value: "명탐정" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+  expect(await screen.findByText("명탐정님")).toBeInTheDocument();
+  expect(screen.getByDisplayValue("명탐정")).toBeDisabled();
+  expect(AxiosApi.accountInfo).toHaveBeenCalledTimes(1);
+  expect(AxiosApi.updateAccountInfo).toHaveBeenCalledWith({
+    userId: "reader",
+    nickname: "명탐정",
+  });
+});
+
+const clickCreate = () => fireEvent.click(screen.getByLabelText("게임방 만들기"));
+const roomInput = () => screen.queryByPlaceholderText("채팅방 이름을 입력하세요.");
+
+async function renderMemberHome() {
+  localStorage.setItem("accessToken", "test-only");
+  AxiosApi.accountInfo.mockResolvedValueOnce({
+    data: { id: 1, userId: "reader", nickname: "독자" },
+  });
+  AxiosApi.chatList.mockResolvedValueOnce({ data: [] });
+  render(<App />);
+  await screen.findByText("독자님");
+}
+
+test("비회원은 방 생성 버튼을 누르는 즉시 로그인 안내만 본다", () => {
+  const notify = jest.spyOn(window, "alert").mockImplementation(() => {});
+  render(<App />);
+  expect(notify).not.toHaveBeenCalled();
+  clickCreate();
+
+  expect(notify).toHaveBeenCalledTimes(1);
+  expect(notify).toHaveBeenCalledWith("로그인이 필요합니다");
+  expect(roomInput()).not.toBeInTheDocument();
+  expect(AxiosApi.chatList).not.toHaveBeenCalled();
+  expect(AxiosApi.chatCreate).not.toHaveBeenCalled();
+  expect(window.location.pathname).toBe("/");
+});
+
+test("로그인하면 방을 만들고 생성된 방으로 이동한다", async () => {
+  AxiosApi.chatCreate.mockResolvedValueOnce({ data: "room-1" });
+  await renderMemberHome();
+  clickCreate();
+  fireEvent.change(roomInput(), { target: { value: " 탐정 모임 " } });
+  fireEvent.click(screen.getByText("생성하기"));
+
+  await waitFor(() => expect(window.location.pathname).toBe("/room/room-1"));
+  expect(AxiosApi.chatCreate).toHaveBeenCalledWith({ name: "탐정 모임" });
+});
+
+test("방 생성창을 연 뒤 다른 탭에서 로그아웃하면 창을 닫고 생성을 차단한다", async () => {
+  const notify = jest.spyOn(window, "alert").mockImplementation(() => {});
+  await renderMemberHome();
+  clickCreate();
+  expect(roomInput()).toBeInTheDocument();
+  localStorage.removeItem("accessToken");
+  fireEvent(window, new StorageEvent("storage", { key: "accessToken", oldValue: "test-only" }));
+
+  expect(roomInput()).not.toBeInTheDocument();
+  clickCreate();
+  expect(notify).toHaveBeenCalledWith("로그인이 필요합니다");
+  expect(AxiosApi.chatCreate).not.toHaveBeenCalled();
 });

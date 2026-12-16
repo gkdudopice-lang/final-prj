@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useOutletContext } from "react-router-dom";
 import styled from "styled-components";
 import AxiosApi from "../api/AxiosApi";
 import { WS_URL } from "../api/AxiosInstance";
@@ -380,30 +380,6 @@ function ChatPanelHeader({ icon, title, count }) {
     </PanelHeader>
   );
 }
-// JWT 토큰에서 로그인한 사용자 ID 추출
-const getUserIdFromToken = () => {
-  try {
-    const token = localStorage.getItem("accessToken");
-
-    if (!token) return "";
-
-    const payload = token.split(".")[1];
-    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const decoded = decodeURIComponent(
-      atob(base64)
-        .split("")
-        .map((char) => "%" + ("00" + char.charCodeAt(0).toString(16)).slice(-2))
-        .join(""),
-    );
-
-    const parsed = JSON.parse(decoded);
-
-    return parsed.sub || "";
-  } catch (error) {
-    console.error("JWT 사용자 ID 확인 실패:", error);
-    return "";
-  }
-};
 
 function Chatting() {
   const { roomId } = useParams();
@@ -416,7 +392,8 @@ function Chatting() {
   const [isConnected, setIsConnected] = useState(false);
 
   const [participants, setParticipants] = useState([]);
-  const [userId, setUserId] = useState(getUserIdFromToken);
+  const { profile } = useOutletContext();
+  const userId = profile?.userId;
   const [mainMessage, setMainMessage] = useState("");
   const [mainMessages, setMainMessages] = useState([]);
 

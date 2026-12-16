@@ -1,6 +1,7 @@
 package com.example.backend.service;
 
 import com.example.backend.dto.ChatMessageDto;
+import com.example.backend.config.WebSocketAuthInterceptor;
 import com.example.backend.dto.ChatRoomResDto;
 import com.example.backend.entity.ChatMessage;
 import com.example.backend.entity.ChatRoom;
@@ -9,6 +10,7 @@ import com.example.backend.entity.MessageType;
 import com.example.backend.repository.ChatMessageRepository;
 import com.example.backend.repository.ChatRoomParticipantRepository;
 import com.example.backend.repository.ChatRoomRepository;
+import com.example.backend.repository.MemberRepository;
 import com.example.backend.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +37,7 @@ public class ChatService {
     private final ChatRoomParticipantRepository participantRepository;
     private final ChatRoomRepository chatRoomRepository;
     private final ChatMessageRepository chatMessageRepository;
+    private final MemberRepository memberRepository;
 
     // 현재 접속한 WebSocket 세션 관리
     private final Map<String, ChatRoomResDto> chatRooms = new ConcurrentHashMap<>();
@@ -65,12 +68,25 @@ public class ChatService {
                 .ownerUserId(room.getOwnerUserId())
                 .build();
 
-        return chatRooms.computeIfAbsent(room.getRoomId(), id -> dto);
+        // 방장의 아이디가 변경돼도 기존 WebSocket 세션은 그대로 유지한다.
+        ChatRoomResDto active = chatRooms.computeIfAbsent(room.getRoomId(), id -> dto);
+        active.setOwnerUserId(room.getOwnerUserId());
+        return active;
+    }
+
+    // 방장과 참가자 변경 중에는 아이디가 동시에 변경되지 않도록 공유 잠금을 사용한다.
+    private String loginId(Long memberId) {
+        return memberRepository.findForShareById(memberId).orElseThrow().getUserId();
+    }
+
+    private String senderId(WebSocketSession session) {
+        return loginId((Long) session.getAttributes().get(WebSocketAuthInterceptor.MEMBER_ID_ATTR));
     }
 
     // 채팅방 생성
     @Transactional
     public void deleteRoom(String roomId) {
+        String currentUserId = loginId(SecurityUtil.currentMemberId());
 
         ChatRoom room = chatRoomRepository
                 .findByRoomIdAndDeletedFalse(roomId)
@@ -79,8 +95,6 @@ public class ChatService {
                 );
 
         // 방장 확인
-        String currentUserId = SecurityUtil.currentUserId();
-
         if (!room.getOwnerUserId().equals(currentUserId)) {
             throw new IllegalStateException("방장만 채팅방을 종료할 수 있습니다.");
         }
@@ -126,8 +140,12 @@ public class ChatService {
 
 
     @Transactional
-    public void saveChatMessage(ChatMessageDto chat) {
+    public void saveChatMessage(WebSocketSession session, ChatMessageDto chat) {
+        chat.setSender(senderId(session));
+        saveChatMessage(chat);
+    }
 
+    private void saveChatMessage(ChatMessageDto chat) {
         ChatRoom room = chatRoomRepository
                 .findByRoomIdAndDeletedFalse(chat.getRoomId())
                 .orElseThrow(() ->
@@ -150,6 +168,7 @@ public class ChatService {
             ChatMessageDto chat
     ) {
 
+        chat.setSender(senderId(session));
         ChatRoomResDto room = findRoomById(roomId);
 
         if (room == null) return;
@@ -165,6 +184,7 @@ public class ChatService {
             enterParticipant(roomId, chat.getSender());
 
             chat.setMessage(chat.getSender() + "님이 입장했습니다.");
+            saveChatMessage(chat);
             sendMessageToAll(roomId, chat);
         }
     }
@@ -178,6 +198,7 @@ public class ChatService {
             ChatMessageDto chat
     ) {
 
+        chat.setSender(senderId(session));
         ChatRoomResDto room = findRoomById(roomId);
 
         if (room == null) return;
@@ -192,6 +213,8 @@ public class ChatService {
             leaveParticipant(roomId, chat.getSender());
 
             chat.setMessage(chat.getSender() + "님이 퇴장했습니다.");
+            chat.setRoomId(roomId);
+            saveChatMessage(chat);
             sendMessageToAll(roomId, chat);
         }
 
@@ -253,7 +276,7 @@ public class ChatService {
     @Transactional
     public ChatRoomResDto createRoom(String name) {
         String roomId = UUID.randomUUID().toString();
-        String ownerUserId = SecurityUtil.currentUserId();
+        String ownerUserId = loginId(SecurityUtil.currentMemberId());
 
         ChatRoom room = new ChatRoom(roomId, name, ownerUserId);
         chatRoomRepository.save(room);

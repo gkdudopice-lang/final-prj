@@ -5,7 +5,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "member")
+@Table(name = "member", uniqueConstraints =
+        @UniqueConstraint(name = "uk_member_nickname", columnNames = "nickname"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -30,7 +31,8 @@ public class Member {
     @Column(nullable = false, length = 20)
     private Authority authority;
 
-    public void updateNickname(String nickname) {
+    public void updateProfile(String userId, String nickname) {
+        this.userId = userId;
         this.nickname = nickname;
     }
 

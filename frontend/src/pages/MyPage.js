@@ -1,7 +1,10 @@
 import React from "react";
 import styled from "styled-components";
 
+import Achievements from "./Achievements";
+import { profileFieldError, validateProfile } from "../utils/profile";
 import Avatar from "../components/Avatar";
+import { preparePhoto } from "../utils/profilePhoto";
 import Btn from "../components/Btn";
 import Input from "../components/Input";
 import PageShell from "../components/pagedesign/PageShell";
@@ -24,7 +27,6 @@ const MyPageContainer = styled(PageShell)`
   --page-padding: 10px;
   --page-gap: 14px;
   --avatar-size: 244px;
-  --edit-size: 58px;
   --panel-padding: 40px;
 
   width: 100%;
@@ -36,11 +38,13 @@ const MyPageContainer = styled(PageShell)`
   padding: var(--page-padding);
   box-sizing: border-box;
   color: var(--text);
-  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
   .mypage-main {
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
+    width: 100%;
+    max-width: 1180px;
+    margin-inline: auto;
     min-width: 0;
     padding: clamp(16px, 2.8vh, 30px) clamp(16px, 2.8vw, 40px);
   }
@@ -48,8 +52,10 @@ const MyPageContainer = styled(PageShell)`
   .mypage-title-area {
     flex-shrink: 0;
   }
-  .mypage-divider {
+  .mypage-title-area .mypage-divider {
     margin-top: 10px;
+  }
+  .mypage-divider {
     background: linear-gradient(
         90deg,
         transparent,
@@ -61,10 +67,6 @@ const MyPageContainer = styled(PageShell)`
       center / 100% 1px no-repeat;
   }
   .mypage-content {
-    flex: 1 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     min-width: 0;
     padding: clamp(24px, 4vh, 48px) 0;
   }
@@ -75,8 +77,6 @@ const MyPageContainer = styled(PageShell)`
   }
 
   .mypage-panel {
-    width: 76%;
-    max-width: 1100px;
     min-width: 0;
     min-height: 340px;
     display: grid;
@@ -91,6 +91,8 @@ const MyPageContainer = styled(PageShell)`
   ======================================== */
   .mypage-avatar-area {
     display: flex;
+    flex-direction: column;
+    gap: 10px;
     align-items: center;
     justify-content: center;
     min-width: 0;
@@ -176,61 +178,114 @@ const MyPageContainer = styled(PageShell)`
     height: 72%;
     filter: drop-shadow(0 3px 4px var(--shadow));
   }
-  /* ========================================
-     프로필 수정 버튼
-  ======================================== */
-  .mypage-edit-button {
+  .mypage-photo-picker {
     position: absolute;
-    right: 0;
-    bottom: 0;
-    z-index: 3;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    cursor: pointer;
+    border-radius: 50%;
+    overflow: hidden;
   }
-  .mypage-edit-button button {
+  .mypage-photo-picker input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: inherit;
+  }
+  .mypage-photo-picker span {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: var(--edit-size);
-    height: var(--edit-size);
+    gap: 7px;
+    width: 100%;
+    padding: 10px 0 12%;
+    font-size: 15px;
+    font-weight: 600;
+    color: #eee4cd;
+    background: rgba(25, 29, 21, 0.83);
+  }
+  .mypage-photo-picker .mypage-icon {
+    width: 15px;
+    height: 15px;
     padding: 0;
-    border: 2px solid var(--text-2);
-    border-radius: 50%;
+    background: currentColor;
+  }
+  .mypage-photo-picker input:focus-visible + span,
+  .mypage-photo-picker:hover > span {
+    background: #515b3d;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .mypage-photo-note, .mypage-photo-reset {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+  .mypage-photo-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+  }
+  .mypage-photo-reset input {
+    accent-color: var(--primary);
+  }
+  .mypage-avatar-area .mypage-error {
+    text-align: center;
+  }
+  .mypage-field input:focus {
+    outline: 2px solid var(--text-2);
+    outline-offset: 1px;
+  }
+  .mypage-input-frame[data-error="true"] {
+    background: var(--danger);
+  }
+  .mypage-error, .mypage-status {
+    font-size: 14px;
+    line-height: 1.6;
+    word-break: keep-all;
+  }
+  .mypage-error {
+    color: var(--danger);
+  }
+  .mypage-status {
+    color: var(--text-2);
+    margin-right: auto;
+  }
+  .mypage-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .mypage-actions button, .mypage-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 18px;
+    min-height: 42px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 2px var(--surface);
+    font-size: 15px;
+    font-weight: 600;
+    background-color: var(--primary);
     color: var(--text);
-    background: radial-gradient(
-      circle at 35% 20%,
-      var(--primary-hover),
-      var(--primary),
-      var(--primary-soft)
-    );
-    box-shadow:
-      inset 0 0 0 3px var(--bg),
-      inset 0 0 0 4px var(--border-strong),
-      0 4px 10px var(--shadow);
-    transition:
-      transform 0.2s ease,
-      filter 0.2s ease;
   }
-  .mypage-edit-button button:disabled {
-    opacity: 1;
-    cursor: not-allowed;
+  .mypage-actions button:not(:disabled):hover, .mypage-actions a:hover {
+    background-color: var(--primary-hover);
   }
-  .mypage-edit-button button:not(:disabled):hover {
-    filter: brightness(1.15);
-    transform: translateY(-2px);
+  .mypage-actions[data-editing="true"] button[type="button"] {
+    background-color: var(--surface);
   }
-  .mypage-edit-button .mypage-icon {
-    width: 43%;
-    height: 43%;
-  }
-  .mypage-sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
+  .mypage-actions .mypage-icon {
+    width: 16px;
+    height: 16px;
   }
   /* ========================================
      사용자 정보 영역
@@ -241,7 +296,7 @@ const MyPageContainer = styled(PageShell)`
     flex-direction: column;
     justify-content: center;
     min-width: 0;
-    gap: 34px;
+    gap: 24px;
     padding: 20px clamp(20px, 2.8vw, 40px);
     border-left: 1px solid var(--border-strong);
   }
@@ -292,7 +347,6 @@ const MyPageContainer = styled(PageShell)`
     gap: 10px;
     margin: 0;
     color: var(--text);
-    font-family: "Noto Serif KR", "Batang", serif;
     font-size: clamp(18px, 1.5vw, 23px);
     font-weight: 700;
     letter-spacing: 0.3px;
@@ -374,7 +428,6 @@ const MyPageContainer = styled(PageShell)`
     outline: none;
     background: transparent;
     color: var(--text);
-    font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
     font-size: clamp(15px, 1.2vw, 18px);
     font-weight: 500;
     letter-spacing: 0.5px;
@@ -404,19 +457,17 @@ const MyPageContainer = styled(PageShell)`
   @media (min-width: 1600px) {
     --avatar-size: 260px;
     --panel-padding: 48px;
+    .mypage-main {
+      max-width: 1280px;
+    }
     .mypage-panel {
-      max-width: 1200px;
       min-height: 380px;
     }
   }
   /* 일반 노트북 */
   @media (max-width: 1250px) {
     --avatar-size: 210px;
-    --edit-size: 52px;
     --panel-padding: 32px;
-    .mypage-panel {
-      width: 86%;
-    }
     .mypage-avatar-area {
       padding: 16px;
     }
@@ -424,11 +475,7 @@ const MyPageContainer = styled(PageShell)`
   /* 작은 노트북 및 가로형 태블릿 */
   @media (max-width: 1099px) {
     --avatar-size: 190px;
-    --edit-size: 48px;
     --panel-padding: 28px;
-    .mypage-panel {
-      width: 95%;
-    }
     .mypage-info {
       gap: 28px;
       padding: 20px 24px;
@@ -465,11 +512,11 @@ const MyPageContainer = styled(PageShell)`
   /* 세로형 태블릿 */
   @media (max-width: 900px) {
     --avatar-size: 210px;
-    --edit-size: 52px;
     --panel-padding: 30px;
+    .mypage-main {
+      max-width: 670px;
+    }
     .mypage-panel {
-      width: 90%;
-      max-width: 620px;
       min-height: 0;
       grid-template-columns: minmax(0, 1fr);
     }
@@ -509,10 +556,9 @@ const MyPageContainer = styled(PageShell)`
     --page-gap: 10px;
 
     --avatar-size: 200px;
-    --edit-size: 48px;
     --panel-padding: 20px;
     .mypage-main {
-      padding: 20px 12px;
+      padding: 20px 6px;
     }
     .mypage-title-area h2 {
       font-size: 22px;
@@ -523,9 +569,6 @@ const MyPageContainer = styled(PageShell)`
     }
     .mypage-content {
       padding: 24px 0;
-    }
-    .mypage-panel {
-      width: 100%;
     }
     .mypage-panel .corner {
       width: 36px;
@@ -557,10 +600,9 @@ const MyPageContainer = styled(PageShell)`
   /* 작은 모바일 */
   @media (max-width: 360px) {
     --avatar-size: 170px;
-    --edit-size: 44px;
     --panel-padding: 16px;
     .mypage-main {
-      padding: 16px 8px;
+      padding-block: 16px;
     }
     .mypage-avatar-frame {
       padding: 8px;
@@ -610,24 +652,265 @@ function MyPageIcon({ name, style }) {
    사용자 정보 표시 영역
 ======================================== */
 
-function ProfileField({
-  title,
-  name,
-  value,
-  icon,
-}) {
+function ProfileField({ title, name, value, icon, error, onChange, disabled, inputRef }) {
   return (
     <label className="mypage-field">
       <span className="mypage-field-title">
         <MyPageIcon name={icon} />
         {title}
       </span>
-      <span className="mypage-input-frame">
+      <span className="mypage-input-frame" data-error={!!error}>
         <span className="mypage-input-inner">
-          <Input name={name} value={value} placeholder={title} disabled />
+          <Input
+            ref={inputRef}
+            name={name}
+            value={value}
+            placeholder={title}
+            disabled={disabled}
+            onChange={onChange}
+            aria-label={title}
+            aria-invalid={!!error}
+            aria-describedby={error ? `profile-${name}-error` : undefined}
+          />
         </span>
       </span>
+      {error && (
+        <span className="mypage-error" role="alert" id={`profile-${name}-error`}>
+          {error}
+        </span>
+      )}
     </label>
+  );
+}
+
+function ProfileAvatar({
+  nickname, photo, editing, busy, onPick, canReset, reset, onReset, error,
+}) {
+  const [url, setUrl] = React.useState("");
+
+  React.useEffect(() => {
+    if (!photo || typeof photo === "string") return;
+    const src = URL.createObjectURL(photo);
+    setUrl(src);
+    return () => URL.revokeObjectURL(src);
+  }, [photo]);
+
+  return (
+    <div className="mypage-avatar-area">
+      <div className="mypage-avatar-frame">
+        <div className="mypage-avatar-image">
+          <Avatar
+            src={photo instanceof Blob ? url : photo}
+            name={nickname || "사용자"}
+            size={220}
+          />
+          {!photo && (
+            <div className="mypage-default-avatar">
+              <MyPageIcon name="default-avatar" />
+            </div>
+          )}
+          {editing && (
+            <label className="mypage-photo-picker">
+              <input
+                type="file"
+                aria-label="프로필 사진 변경"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={busy}
+                onChange={onPick}
+              />
+              <span>
+                <MyPageIcon name="pencil" />
+                사진 변경
+              </span>
+            </label>
+          )}
+        </div>
+      </div>
+      {editing && (
+        <span className="mypage-photo-note">JPG · PNG · WebP / 최대 10MB</span>
+      )}
+      {editing && canReset && (
+        <label className="mypage-photo-reset">
+          <input type="checkbox" checked={reset} onChange={onReset} disabled={busy} />
+          기본 이미지 사용
+        </label>
+      )}
+      {error && <span className="mypage-error" role="alert">{error}</span>}
+    </div>
+  );
+}
+
+function ProfileForm({ userId, nickname, status, onSave, onRetry, profileImage, onLoadPhoto }) {
+  const [draft, setDraft] = React.useState(null);
+  const [errors, setErrors] = React.useState({});
+  const [saving, setSaving] = React.useState(false);
+  const [notice, setNotice] = React.useState("");
+  const [savedPhoto, setSavedPhoto] = React.useState();
+  const [preparing, setPreparing] = React.useState(false);
+  const [photoError, setPhotoError] = React.useState("");
+  const busy = saving || preparing;
+  const firstInput = React.useRef(null);
+  const editing = draft !== null;
+  const originalPhoto = savedPhoto === undefined ? profileImage : savedPhoto;
+  const photo = draft?.removePhoto ? null : draft?.photo || originalPhoto;
+  const changed = editing && (
+    draft.userId.trim() !== userId || draft.nickname.trim() !== nickname ||
+    !!draft.photo || !!draft.removePhoto
+  );
+
+  React.useEffect(() => {
+    if (status !== "ready" || !onLoadPhoto || savedPhoto !== undefined) return;
+    let active = true;
+    onLoadPhoto()
+      .then((image) => {
+        if (active) setSavedPhoto(image);
+      })
+      .catch(() => {
+        if (active) setPhotoError("프로필 사진을 불러오지 못했어요.");
+      });
+    return () => { active = false; };
+  }, [status, onLoadPhoto, savedPhoto]);
+
+  const handlePhoto = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    event.target.value = "";
+    setPreparing(true);
+    setPhotoError("");
+    try {
+      const nextPhoto = await preparePhoto(file);
+      setDraft((prev) => ({ ...prev, photo: nextPhoto, removePhoto: false }));
+    } catch (error) {
+      setPhotoError(error.message);
+    } finally {
+      setPreparing(false);
+    }
+  };
+
+  React.useEffect(() => {
+    if (editing) firstInput.current?.focus();
+  }, [editing]);
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setDraft((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: "", form: "" }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (!changed || busy) return;
+
+    const nextErrors = validateProfile(draft);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+
+    const nextId = draft.userId.trim();
+    setSaving(true);
+    try {
+      const changes = { userId: nextId, nickname: draft.nickname.trim() };
+      if (draft.removePhoto) changes.removePhoto = true;
+      else if (draft.photo) changes.photo = draft.photo;
+      await onSave(changes);
+      if (draft.removePhoto || draft.photo) setSavedPhoto(photo);
+      setPhotoError("");
+      setDraft(null);
+      setNotice(nextId === userId
+        ? "회원 정보를 저장했어요."
+        : "저장했어요. 다음 로그인부터 새 아이디를 사용해 주세요.");
+    } catch (error) {
+      if (["PHOTO_TOO_LARGE", "INVALID_PHOTO"].includes(error.response?.data?.code)) {
+        setPhotoError(error.response.data.message);
+        return;
+      }
+      setErrors(profileFieldError(error) || {
+        form: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <>
+      <ProfileAvatar
+        nickname={nickname}
+        photo={photo}
+        editing={editing}
+        busy={busy}
+        onPick={handlePhoto}
+        canReset={!!originalPhoto}
+        reset={!!draft?.removePhoto}
+        onReset={() => {
+          setDraft((prev) => ({ ...prev, removePhoto: !prev.removePhoto }));
+          setPhotoError("");
+        }}
+        error={photoError}
+      />
+      <form className="mypage-info" onSubmit={handleSubmit} aria-busy={busy}>
+        <ProfileField
+          title="아이디"
+          name="userId"
+          value={draft?.userId ?? userId}
+          icon="profile-id"
+          onChange={handleChange}
+          disabled={!editing || busy}
+          error={errors.userId}
+          inputRef={firstInput}
+        />
+        <ProfileField
+          title="닉네임"
+          name="nickname"
+          value={draft?.nickname ?? nickname}
+          icon="profile-nickname"
+          onChange={handleChange}
+          disabled={!editing || busy}
+          error={errors.nickname}
+        />
+        <div className="mypage-actions" data-editing={editing}>
+          {status === "loading" && (
+            <span className="mypage-status">회원 정보를 불러오는 중이에요.</span>
+          )}
+          {status === "guest" && (
+            <>
+              <span className="mypage-status">로그인하면 회원 정보를 확인할 수 있어요.</span>
+              <a href="/login">로그인</a>
+            </>
+          )}
+          {status === "error" && (
+            <>
+              <span className="mypage-error" role="alert">회원 정보를 불러오지 못했어요.</span>
+              <Btn onClick={onRetry}>다시 시도</Btn>
+            </>
+          )}
+          {notice && <span className="mypage-status" role="status">{notice}</span>}
+          {errors.form && <span className="mypage-error" role="alert">{errors.form}</span>}
+          {status === "ready" && !editing && (
+            <Btn onClick={() => {
+              setDraft({ userId, nickname });
+              setNotice("");
+            }}>
+              <MyPageIcon name="pencil" />
+              정보 수정
+            </Btn>
+          )}
+          {editing && (
+            <>
+              <Btn disabled={busy} onClick={() => {
+                setDraft(null);
+                setErrors({});
+                setPhotoError("");
+              }}>
+                취소
+              </Btn>
+              <Btn type="submit" disabled={!changed || busy}>
+                {preparing ? "사진 처리 중…" : saving ? "저장 중…" : "저장"}
+              </Btn>
+            </>
+          )}
+        </div>
+      </form>
+    </>
   );
 }
 
@@ -635,7 +918,23 @@ function ProfileField({
    마이페이지
 ======================================== */
 
-function MyPage({ userId = "", nickname = "", profileImage = "" }) {
+function MyPage({
+  userId = "",
+  nickname = "",
+  profileImage = "",
+  onLoadPhoto,
+  achievements,
+  status = "guest",
+  onSave,
+  onRetry,
+}) {
+  // 기존 업적 주소로 들어온 경우에만 업적 영역으로 이동
+  React.useEffect(() => {
+    if (window.location.hash === "#achievements") {
+      document.getElementById("achievements")?.scrollIntoView();
+    }
+  }, []);
+
   return (
     <MyPageContainer className="mypage">
       {/* 메인 영역 */}
@@ -653,7 +952,9 @@ function MyPage({ userId = "", nickname = "", profileImage = "" }) {
             }
             title="마이페이지"
           />
-          <div className="mypage-divider"><Divider /></div>
+          <div className="mypage-divider">
+            <Divider />
+          </div>
         </div>
         {/* 프로필 영역 */}
         <div className="mypage-content">
@@ -662,49 +963,22 @@ function MyPage({ userId = "", nickname = "", profileImage = "" }) {
             className="mypage-panel"
             aria-label="사용자 프로필"
           >
-            {/* 프로필 이미지 영역 */}
-            <div className="mypage-avatar-area">
-              <div className="mypage-avatar-frame">
-                <div className="mypage-avatar-image">
-                  <Avatar
-                    src={profileImage}
-                    name={nickname || "사용자"}
-                    size={220}
-                  />
-                  {!profileImage && (
-                    <div className="mypage-default-avatar">
-                      <MyPageIcon name="default-avatar" />
-                    </div>
-                  )}
-                </div>
-                {/* 프로필 수정 버튼 */}
-                <div className="mypage-edit-button">
-                  <Btn>
-                    <MyPageIcon name="pencil" />
-                    <span className="mypage-sr-only">
-                      프로필 이미지 수정
-                    </span>
-                  </Btn>
-                </div>
-              </div>
-            </div>
-            {/* 사용자 정보 영역 */}
-            <div className="mypage-info">
-              <ProfileField
-                title="아이디"
-                name="userId"
-                value={userId}
-                icon="profile-id"
-              />
-              <ProfileField
-                title="닉네임"
-                name="nickname"
-                value={nickname}
-                icon="profile-nickname"
-              />
-            </div>
+            <ProfileForm
+              profileImage={profileImage}
+              onLoadPhoto={onLoadPhoto}
+              userId={userId}
+              nickname={nickname}
+              status={status}
+              onSave={onSave}
+              onRetry={onRetry}
+            />
           </Panel>
         </div>
+
+        <div className="mypage-divider" role="separator">
+          <Divider />
+        </div>
+        <Achievements achievements={achievements} />
       </div>
     </MyPageContainer>
   );
