@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import styled from "styled-components";
 import AxiosApi from "../api/AxiosApi";
+import { getAccessToken } from "../api/AxiosInstance";
 
 import bookIcon from "../assets/icons/book.svg";
 import usersIcon from "../assets/icons/users.svg";
@@ -726,7 +727,14 @@ function Home() {
   };
 
   // 홈 화면 진입 시 목록 조회
+  // 목록 API 는 로그인이 필요하므로, 로그아웃 상태에서는 요청하지 않는다
+  // (요청하면 401 → "로그인 만료" 경고가 뜨던 문제)
   useEffect(() => {
+    if (!getAccessToken()) {
+      setRooms([]);
+      return;
+    }
+
     fetchChatRooms();
   }, []);
 

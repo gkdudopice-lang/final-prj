@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import styled from "styled-components";
 import { Link, Outlet, useNavigate } from "react-router-dom";
-import { clearAuth } from "../api/AxiosInstance";
+import { clearAuth, getAccessToken } from "../api/AxiosInstance";
 import AxiosApi from "../api/AxiosApi";
 import LogoImg from "../img/Logo.png";
 
@@ -123,7 +123,7 @@ export default function Layout() {
   // 로그인한 사용자 정보 조회
   useEffect(() => {
     const loadUserInfo = async () => {
-      const accessToken = localStorage.getItem("accessToken");
+      const accessToken = getAccessToken();
 
       if (!accessToken) {
         setIsLogIn(false);
