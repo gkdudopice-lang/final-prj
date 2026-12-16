@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import AxiosApi from "../api/AxiosApi";
-import { WS_URL } from "../api/AxiosInstance";
+import { WS_URL, getAccessToken } from "../api/AxiosInstance";
 
 import PageShell from "../components/pagedesign/PageShell";
 import Panel from "../components/pagedesign/Panel";
@@ -383,7 +383,7 @@ function ChatPanelHeader({ icon, title, count }) {
 // JWT 토큰에서 로그인한 사용자 ID 추출
 const getUserIdFromToken = () => {
   try {
-    const token = localStorage.getItem("accessToken");
+    const token = getAccessToken();
 
     if (!token) return "";
 
@@ -411,12 +411,14 @@ function Chatting() {
 
   const wsRef = useRef(null);
   const mainContentRef = useRef(null);
+  const loginAlertShownRef = useRef(false);
 
   const [room, setRoom] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
 
   const [participants, setParticipants] = useState([]);
-  const [userId, setUserId] = useState(getUserIdFromToken);
+  // 로그인한 내 아이디 (화면에 있는 동안 바뀌지 않으므로 setter 는 쓰지 않는다)
+  const [userId] = useState(getUserIdFromToken);
   const [mainMessage, setMainMessage] = useState("");
   const [mainMessages, setMainMessages] = useState([]);
 
@@ -440,14 +442,16 @@ function Chatting() {
       } catch (error) {
         console.error("채팅방 조회 실패:", error);
 
-        if (!cancelled) {
+        // 401 은 로그인 만료라 AxiosInstance 에서 이미 안내하므로 경고를 또 띄우지 않는다
+        if (!cancelled && error.response?.status !== 401) {
           alert("채팅방 정보를 불러올 수 없습니다.");
           navigate("/chat");
         }
       }
     };
 
-    if (roomId) {
+    // 로그인 안 된 상태는 아래 WebSocket 쪽에서 "로그인이 필요합니다" 로 한 번만 안내
+    if (roomId && getAccessToken()) {
       fetchRoom();
     }
 
@@ -458,7 +462,7 @@ function Chatting() {
 
   // DB 참가자 목록 조회
   const fetchParticipants = useCallback(async () => {
-    if (!roomId) return;
+    if (!roomId || !getAccessToken()) return;
 
     try {
       const response = await AxiosApi.chatParticipants(roomId);
@@ -485,12 +489,17 @@ function Chatting() {
   useEffect(() => {
     if (!roomId) return;
 
-    const accessToken = localStorage.getItem("accessToken");
+    const accessToken = getAccessToken();
 
     if (!accessToken) {
       console.error("로그인 토큰이 없습니다.");
-      alert("로그인이 필요합니다.");
-      navigate("/login");
+
+      // StrictMode 에서 effect 가 두 번 실행돼도 경고는 한 번만
+      if (!loginAlertShownRef.current) {
+        loginAlertShownRef.current = true;
+        alert("로그인이 필요합니다.");
+        navigate("/login");
+      }
       return;
     }
 
