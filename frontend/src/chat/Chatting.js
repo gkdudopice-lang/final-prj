@@ -250,6 +250,36 @@ const Message = styled.div`
   }
 `;
 
+/* 공통 ChatInput 은 그대로 두고, 채팅방 패널 안에서만 모양·크기를 맞춘다 */
+const ChatInputArea = styled.div`
+  flex-shrink: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-soft);
+
+  /* 패널 안이라 ChatInput 의 카드 배경·테두리는 빼서 박스 안의 박스가 되지 않게 */
+  form {
+    align-items: center;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  /* 입력창·전송 버튼 높이 48px */
+  textarea {
+    height: 48px;
+    min-height: 48px;
+    padding: 12px 14px;
+    line-height: 1.5;
+  }
+
+  button {
+    height: 48px;
+    padding: 0 20px;
+    white-space: nowrap;
+  }
+`;
+
 const Participant = styled.div`
   display: flex;
   align-items: center;
@@ -715,12 +745,14 @@ function Chatting() {
               })}
             </Content>
 
-            <ChatInput
-              value={mainMessage}
-              onChange={(e) => setMainMessage(e.target.value)}
-              onSend={handleMainSend}
-              placeholder="메시지를 입력하세요."
-            />
+            <ChatInputArea>
+              <ChatInput
+                value={mainMessage}
+                onChange={(e) => setMainMessage(e.target.value)}
+                onSend={handleMainSend}
+                placeholder="메시지를 입력하세요."
+              />
+            </ChatInputArea>
           </ChatPanel>
 
           {/* AI Agent */}
@@ -733,12 +765,14 @@ function Chatting() {
               ))}
             </Content>
 
-            <ChatInput
-              value={aiMessage}
-              onChange={(e) => setAiMessage(e.target.value)}
-              onSend={handleAiSend}
-              placeholder="AI에게 질문하세요."
-            />
+            <ChatInputArea>
+              <ChatInput
+                value={aiMessage}
+                onChange={(e) => setAiMessage(e.target.value)}
+                onSend={handleAiSend}
+                placeholder="AI에게 질문하세요."
+              />
+            </ChatInputArea>
           </ChatPanel>
         </ChatGrid>
       </Container>
