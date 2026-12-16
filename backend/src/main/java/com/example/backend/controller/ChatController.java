@@ -1,6 +1,7 @@
 package com.example.backend.controller;
 
 import com.example.backend.dto.ChatParticipantResDto;
+import com.example.backend.dto.ChatRoomListDto;
 import com.example.backend.dto.ChatRoomReqDto;
 import com.example.backend.dto.ChatRoomResDto;
 import com.example.backend.entity.ChatRoomParticipant;
@@ -29,7 +30,7 @@ public class ChatController {
 
     // 채팅방 목록
     @GetMapping("/list")
-    public ResponseEntity<List<ChatRoomResDto>> list() {
+    public ResponseEntity<List<ChatRoomListDto>> list() {
         return ResponseEntity.ok(chatService.findAllRoom());
     }
 

@@ -36,6 +36,7 @@ const Input = ({
   placeholder = "",
   name,
   disabled = false,
+  ...inputProps
 }) => {
   return (
     <StyledInput
@@ -45,6 +46,7 @@ const Input = ({
       placeholder={placeholder}
       name={name}
       disabled={disabled}
+      {...inputProps}
     />
   );
 };

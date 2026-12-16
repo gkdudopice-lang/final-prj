@@ -3,33 +3,24 @@ import { Link, useNavigate } from "react-router-dom";
 import AxiosApi from "../api/AxiosApi";
 import AuthLayout from "../components/AuthLayout";
 import Field from "../components/Field";
+import { profileFieldError, validateProfile } from "../utils/profile";
 
 /* 입력을 멈추고 이 시간(ms)이 지나면 중복 확인 요청 */
 const CHECK_DELAY = 400;
 
 /* ───────── 칸별 검사 (에러 문구 또는 "") ───────── */
-/* 아이디 규칙: 영문·숫자만 (백엔드 AuthService 의 규칙과 같게 유지할 것) */
 const USER_ID_PATTERN = /^[A-Za-z0-9]+$/;
 
-const checkUserId = (userId) => {
-  const id = userId.trim();
-  if (!id) return "아이디를 입력해 주세요.";
-  if (!USER_ID_PATTERN.test(id))
-    return "아이디는 영문과 숫자만 사용할 수 있어요.";
-  return "";
-};
-
-const checkNickname = (nickname) => {
-  const nick = nickname.trim();
-  if (!nick) return "닉네임을 입력해 주세요.";
-  if (nick.length < 2 || nick.length > 10)
-    return "닉네임은 2~10자로 입력해 주세요.";
-  return "";
+const checkSignupProfile = (form) => {
+  const errors = validateProfile(form);
+  if (!errors.userId && !USER_ID_PATTERN.test(form.userId.trim())) {
+    errors.userId = "아이디는 영문과 숫자만 사용할 수 있어요.";
+  }
+  return errors;
 };
 
 /* 비밀번호 규칙: 8자 이상 + 영문 + 숫자 + 특수문자
-   특수문자는 아래 목록에 있는 것만 허용 — 한글·공백·그 밖의 기호는 불가
-   (백엔드 AuthService 의 PASSWORD_PATTERN 과 같게 유지할 것) */
+   특수문자는 아래 목록에 있는 것만 허용 — 한글·공백·그 밖의 기호는 불가 */
 // 허용 특수문자: ` ~ ! @ # $ % ^ & * | ' " ; : ₩ \ ?
 const SPECIAL_CHARS = /[`~!@#$%^&*|'";:₩\\?]/;
 const ALLOWED_CHARS = /^[A-Za-z0-9`~!@#$%^&*|'";:₩\\?]+$/; // 영문·숫자·허용 특수문자만
@@ -75,8 +66,7 @@ const checkPwdConfirm = (pwd, pwdConfirm) => {
 /* 가입하기를 눌렀을 때 전체 검사: 에러가 없으면 빈 객체 {} */
 const validate = ({ userId, nickname, pwd, pwdConfirm }) => {
   const errors = {
-    userId: checkUserId(userId),
-    nickname: checkNickname(nickname),
+    ...checkSignupProfile({ userId, nickname }),
     pwd: checkPwd(pwd),
     pwdConfirm: checkPwdConfirm(pwd, pwdConfirm),
   };
@@ -92,7 +82,7 @@ const useDuplicateCheck = (value, request, isValid) => {
   useEffect(() => {
     const target = value.trim();
 
-    if (!target || !isValid(target)) {
+    if (!target || !isValid) {
       setStatus("idle");
       return;
     }
@@ -117,9 +107,6 @@ const useDuplicateCheck = (value, request, isValid) => {
 
   return status;
 };
-
-const isValidUserId = (v) => USER_ID_PATTERN.test(v);
-const isValidNickname = (v) => v.length >= 2 && v.length <= 10;
 
 /* 중복 확인 상태 → 화면 문구
    ending: "예요"(아이디) / "이에요"(닉네임) — 받침에 맞춘 어미 */
@@ -152,15 +139,16 @@ function Signup() {
   const [submitError, setSubmitError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const profileErrors = checkSignupProfile(form);
   const idStatus = useDuplicateCheck(
     form.userId,
     AxiosApi.memberExist,
-    isValidUserId,
+    !profileErrors.userId,
   );
   const nickStatus = useDuplicateCheck(
     form.nickname,
     AxiosApi.nicknameExist,
-    isValidNickname,
+    !profileErrors.nickname,
   );
 
   const handleChange = (e) => {
@@ -177,12 +165,12 @@ function Signup() {
 
   /* ───────── 칸별로 보여줄 문구 ───────── */
   // 규칙에 안 맞으면 바로 안내, 맞으면 중복 확인 결과를 보여줌
-  const idRuleError = form.userId.trim() && checkUserId(form.userId);
+  const idRuleError = form.userId.trim() && profileErrors.userId;
   const idMsg = idRuleError
     ? { error: idRuleError }
     : dupMessage(idStatus, "아이디", "예요");
 
-  const nickLengthError = form.nickname.trim() && checkNickname(form.nickname);
+  const nickLengthError = form.nickname.trim() && profileErrors.nickname;
   const nickMsg = nickLengthError
     ? { error: nickLengthError }
     : dupMessage(nickStatus, "닉네임", "이에요");
@@ -239,8 +227,10 @@ function Signup() {
 
       alert("회원가입이 완료되었어요. 로그인해 주세요.");
       navigate("/login");
-    } catch {
-      setSubmitError("회원가입에 실패했어요. 잠시 후 다시 시도해 주세요.");
+    } catch (error) {
+      const fieldError = profileFieldError(error);
+      if (fieldError) setErrors(fieldError);
+      else setSubmitError("회원가입에 실패했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
       setLoading(false);
     }

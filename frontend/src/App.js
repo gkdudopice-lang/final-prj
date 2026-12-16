@@ -1,7 +1,14 @@
 import React from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Navigate,
+  Routes,
+  Route,
+  useOutletContext,
+} from "react-router-dom";
 
 import Layout from "./components/Layout";
+import AxiosApi from "./api/AxiosApi";
 
 import Home from "./pages/Home";
 import Chatting from "./chat/Chatting";
@@ -9,6 +16,21 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import MyPage from "./pages/MyPage";
 import Terms from "./pages/Terms";
+
+function ProfileRoute() {
+  const { profile, status, saveProfile, reload } = useOutletContext();
+  return (
+    <MyPage
+      key={profile?.id}
+      userId={profile?.userId}
+      nickname={profile?.nickname}
+      status={status}
+      onSave={saveProfile}
+      onLoadPhoto={AxiosApi.accountPhoto}
+      onRetry={reload}
+    />
+  );
+}
 
 /* =========================
    임시 페이지
@@ -36,7 +58,12 @@ function App() {
 
           <Route path="/signup" element={<Signup />} />
 
-          <Route path="/profile" element={<MyPage />} />
+          <Route path="/profile" element={<ProfileRoute />} />
+
+          <Route
+            path="/achievements"
+            element={<Navigate to="/profile#achievements" replace />}
+          />
 
           <Route path="/rooms" element={<RoomList />} />
 

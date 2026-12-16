@@ -13,7 +13,7 @@ import org.springframework.web.client.RestClientException;
 public class RagClient {
     private final RestClient restClient;
 
-    public RagClient(@Value("${rag.api.url}") String ragApiUrl) {
+    public RagClient(@Value("${rag.api.url:http://localhost:8000}") String ragApiUrl) {
         this.restClient = RestClient.builder()
                 .baseUrl(ragApiUrl)
                 .build();

@@ -1,6 +1,8 @@
 package com.example.backend.service;
 
 import com.example.backend.dto.ChatMessageDto;
+import com.example.backend.dto.ChatRoomListDto;
+import com.example.backend.config.WebSocketAuthInterceptor;
 import com.example.backend.dto.ChatRoomResDto;
 import com.example.backend.entity.ChatMessage;
 import com.example.backend.entity.ChatRoom;
@@ -10,6 +12,7 @@ import com.example.backend.rag.dto.ChatIndexReqDto;
 import com.example.backend.repository.ChatMessageRepository;
 import com.example.backend.repository.ChatRoomParticipantRepository;
 import com.example.backend.repository.ChatRoomRepository;
+import com.example.backend.repository.MemberRepository;
 import com.example.backend.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,15 +41,14 @@ public class ChatService {
     private final ChatRoomRepository chatRoomRepository;
     private final ChatMessageRepository chatMessageRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final MemberRepository memberRepository;
+
     // 현재 접속한 WebSocket 세션 관리
     private final Map<String, ChatRoomResDto> chatRooms = new ConcurrentHashMap<>();
 
     @Transactional(readOnly = true)
-    public List<ChatRoomResDto> findAllRoom() {
-        return chatRoomRepository.findAllByDeletedFalse()
-                .stream()
-                .map(this::toDto)
-                .toList();
+    public List<ChatRoomListDto> findAllRoom() {
+        return chatRoomRepository.findRoomsWithParticipantCount();
     }
 
 
@@ -68,12 +70,30 @@ public class ChatService {
                 .roomType(room.getRoomType())
                 .build();
 
-        return chatRooms.computeIfAbsent(room.getRoomId(), id -> dto);
+        // 방장의 아이디가 변경돼도 기존 WebSocket 세션은 그대로 유지한다.
+        ChatRoomResDto active = chatRooms.computeIfAbsent(room.getRoomId(), id -> dto);
+        active.setOwnerUserId(room.getOwnerUserId());
+        return active;
+    }
+
+    // 방장과 참가자 변경 중에는 아이디가 동시에 변경되지 않도록 공유 잠금을 사용한다.
+    private String loginId(Long memberId) {
+        return memberRepository.findForShareById(memberId).orElseThrow().getUserId();
+    }
+
+    private Long sessionMemberId(WebSocketSession session) {
+        return (Long) session.getAttributes().get(WebSocketAuthInterceptor.MEMBER_ID_ATTR);
+    }
+
+    // 같은 회원의 재접속과 이전 연결 종료가 겹쳐도 참가 상태는 순서대로 변경한다.
+    private String participantLoginId(Long memberId) {
+        return memberRepository.findForUpdateById(memberId).orElseThrow().getUserId();
     }
 
     // 채팅방 생성
     @Transactional
     public void deleteRoom(String roomId) {
+        String currentUserId = loginId(SecurityUtil.currentMemberId());
 
         ChatRoom room = chatRoomRepository
                 .findByRoomIdAndDeletedFalse(roomId)
@@ -82,8 +102,6 @@ public class ChatService {
                 );
 
         // 방장 확인
-        String currentUserId = SecurityUtil.currentUserId();
-
         if (!room.getOwnerUserId().equals(currentUserId)) {
             throw new IllegalStateException("방장만 채팅방을 종료할 수 있습니다.");
         }
@@ -129,8 +147,12 @@ public class ChatService {
 
 
     @Transactional
-    public void saveChatMessage(ChatMessageDto chat) {
+    public void saveChatMessage(WebSocketSession session, ChatMessageDto chat) {
+        chat.setSender(loginId(sessionMemberId(session)));
+        saveChatMessage(chat);
+    }
 
+    private void saveChatMessage(ChatMessageDto chat) {
         ChatRoom room = chatRoomRepository
                 .findByRoomIdAndDeletedFalse(chat.getRoomId())
                 .orElseThrow(() ->
@@ -164,6 +186,7 @@ public class ChatService {
             ChatMessageDto chat
     ) {
 
+        chat.setSender(participantLoginId(sessionMemberId(session)));
         ChatRoomResDto room = findRoomById(roomId);
 
         if (room == null) return;
@@ -179,6 +202,7 @@ public class ChatService {
             enterParticipant(roomId, chat.getSender());
 
             chat.setMessage(chat.getSender() + "님이 입장했습니다.");
+            saveChatMessage(chat);
             sendMessageToAll(roomId, chat);
         }
     }
@@ -192,6 +216,8 @@ public class ChatService {
             ChatMessageDto chat
     ) {
 
+        Long memberId = sessionMemberId(session);
+        chat.setSender(participantLoginId(memberId));
         ChatRoomResDto room = findRoomById(roomId);
 
         if (room == null) return;
@@ -200,12 +226,20 @@ public class ChatService {
                 s -> s.getId().equals(session.getId())
         );
 
+        // 같은 회원의 다른 탭이 남아 있으면 마지막 연결이 닫힐 때만 퇴장 처리한다.
+        if (room.getSessions().stream()
+                .anyMatch(s -> s.isOpen() && memberId.equals(sessionMemberId(s)))) {
+            return;
+        }
+
         if (chat.getSender() != null) {
 
             // DB에 참가자 퇴장 상태 반영
             leaveParticipant(roomId, chat.getSender());
 
             chat.setMessage(chat.getSender() + "님이 퇴장했습니다.");
+            chat.setRoomId(roomId);
+            saveChatMessage(chat);
             sendMessageToAll(roomId, chat);
         }
 
@@ -269,7 +303,7 @@ public class ChatService {
     public List<ChatRoomResDto> createRoom(String name) {
 
         String gameRoomId = UUID.randomUUID().toString();
-        String ownerUserId = SecurityUtil.currentUserId();
+        String ownerUserId = loginId(SecurityUtil.currentMemberId());
 
         // 왼쪽 일반 채팅방
         String generalRoomId = UUID.randomUUID().toString();

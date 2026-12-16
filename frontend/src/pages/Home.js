@@ -21,7 +21,7 @@ import PageShell from "../components/pagedesign/PageShell";
 import Panel from "../components/pagedesign/Panel";
 import SectionTitle from "../components/pagedesign/SectionTitle";
 import Divider from "../components/pagedesign/Divider";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 
 /* ==============================
    디자인
@@ -37,7 +37,6 @@ const HomeContainer = styled.div`
   gap: 14px;
   padding: 10px;
   color: var(--text);
-  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
 
   .home-layout {
     flex: 1;
@@ -71,7 +70,6 @@ const HomeContainer = styled.div`
   .home-section-title h2 {
     margin: 0;
     color: var(--text);
-    font-family: "Noto Serif KR", "Batang", serif;
     font-size: clamp(25px, 2.15vw, 34px);
     font-weight: 700;
     letter-spacing: -0.8px;
@@ -703,57 +701,90 @@ function Home() {
   const [searchQuery, setSearchQuery] = React.useState("");
 
   const navigate = useNavigate();
+  const { status, reload } = useOutletContext();
+  const isLoggedIn = status === "ready";
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [rooms, setRooms] = useState([]);
 
-  // 게임방 목록 조회
-  const fetchChatRooms = async () => {
-    try {
-      const response = await AxiosApi.chatList();
-      console.log("게임방 목록 응답:", response.data);
-
-      const data = response.data;
-      const roomList = Array.isArray(data)
-        ? data
-        : (data?.rooms ?? data?.content ?? data?.data ?? []);
-
-      setRooms(Array.isArray(roomList) ? roomList : []);
-    } catch (error) {
-      console.error("게임방 목록 조회 실패:", error);
-      console.error("서버 응답:", error.response?.data);
-    }
-  };
-
-  // 홈 화면 진입 시 목록 조회
-  // 목록 API 는 로그인이 필요하므로, 로그아웃 상태에서는 요청하지 않는다
-  // (요청하면 401 → "로그인 만료" 경고가 뜨던 문제)
+  // 방 목록도 인증이 필요하다. 로그아웃 후에는 이전 요청의 응답을 무시한다.
   useEffect(() => {
-    if (!getAccessToken()) {
+    if (!isLoggedIn) {
       setRooms([]);
+      setIsModalOpen(false);
+      setRoomName("");
       return;
     }
 
+    let active = true;
+    let fetching = false;
+    const fetchChatRooms = async () => {
+      if (document.hidden || fetching || !getAccessToken()) return;
+      fetching = true;
+      try {
+        const { data } = await AxiosApi.chatList();
+        const roomList = Array.isArray(data)
+          ? data
+          : (data?.rooms ?? data?.content ?? data?.data ?? []);
+        // 게임마다 함께 생성된 AI 전용 방은 목록에 따로 표시하지 않는다.
+        if (active) {
+          setRooms(Array.isArray(roomList)
+            ? roomList.filter((room) => room.roomType !== "AGENT")
+            : []);
+        }
+      } catch (error) {
+        if (active) console.error("게임방 목록 조회 실패:", error);
+      } finally {
+        fetching = false;
+      }
+    };
     fetchChatRooms();
-  }, []);
+    // 채팅방 참가자 목록과 같은 주기로 갱신하고, 탭을 다시 볼 때는 즉시 확인한다.
+    const timer = setInterval(fetchChatRooms, 3000);
+    document.addEventListener("visibilitychange", fetchChatRooms);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", fetchChatRooms);
+    };
+  }, [isLoggedIn]);
+
+  const requireLogin = () => {
+    if (isLoggedIn && getAccessToken()) return true;
+
+    setIsModalOpen(false);
+    if (status === "error") {
+      alert("로그인 상태를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.");
+      reload();
+    } else {
+      alert("로그인이 필요합니다");
+    }
+    return false;
+  };
+
+  const openCreateRoom = () => {
+    if (requireLogin()) setIsModalOpen(true);
+  };
 
   // 게임방 생성
   const handleCreateRoom = async () => {
+    if (!requireLogin()) return;
+
     if (!roomName.trim()) {
       alert("채팅방 이름을 입력해주세요.");
       return;
     }
 
     try {
-      const response = await AxiosApi.chatCreate({
+      const { data } = await AxiosApi.chatCreate({
         name: roomName.trim(),
       });
 
-      // 백엔드가 반환한 UUID 문자열
-      const roomId = String(response.data).trim().replace(/^"|"$/g, "");
-
-      console.log("생성된 roomId:", roomId);
+      // 기존 서버는 방 ID 문자열을, 새 서버는 일반 방과 AI 방을 함께 반환한다.
+      const roomId = Array.isArray(data)
+        ? data.find((room) => room.roomType === "GENERAL")?.roomId
+        : typeof data === "string" && data.trim().replace(/^"|"$/g, "");
 
       if (!roomId) {
         throw new Error("roomId가 비어 있습니다.");
@@ -761,8 +792,6 @@ function Home() {
 
       setIsModalOpen(false);
       setRoomName("");
-
-      console.log("navigate 실행:", `/room/${roomId}`);
 
       navigate(`/room/${roomId}`);
     } catch (error) {
@@ -816,7 +845,8 @@ function Home() {
                   className="home-create-button"
                   aria-label="게임방 만들기"
                   title="게임방 만들기"
-                  onClick={() => setIsModalOpen(true)}
+                  disabled={status === "loading"}
+                  onClick={openCreateRoom}
                 >
                   <HomeIcon name="plus" size={30} />
                 </button>
@@ -827,7 +857,11 @@ function Home() {
               </div>
 
               <div className="home-room-list">
-                {rooms.length === 0 ? (
+                {status === "guest" ? (
+                  <p>로그인하면 게임방 목록을 볼 수 있습니다.</p>
+                ) : status === "error" ? (
+                  <p>로그인 상태를 확인할 수 없습니다.</p>
+                ) : status === "loading" ? null : rooms.length === 0 ? (
                   <p>생성된 게임방이 없습니다.</p>
                 ) : (
                   rooms.map((room) => {
@@ -893,7 +927,7 @@ function Home() {
       </HomeContainer>
 
       <Modal
-        isOpen={isModalOpen}
+        isOpen={isLoggedIn && isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title="게임방 만들기"
       >
