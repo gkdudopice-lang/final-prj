@@ -65,6 +65,7 @@ public class ChatService {
                 .name(room.getName())
                 .regDate(room.getRegDate())
                 .ownerUserId(room.getOwnerUserId())
+                .roomType(room.getRoomType())
                 .build();
 
         return chatRooms.computeIfAbsent(room.getRoomId(), id -> dto);
@@ -263,25 +264,43 @@ public class ChatService {
                 .findByChatRoom_RoomIdAndUserId(roomId, userId)
                 .ifPresent(ChatRoomParticipant::leave);
     }
+
     @Transactional
-    public ChatRoomResDto createRoom(String name) {
-        String roomId = UUID.randomUUID().toString();
+    public List<ChatRoomResDto> createRoom(String name) {
+
+        String gameRoomId = UUID.randomUUID().toString();
         String ownerUserId = SecurityUtil.currentUserId();
 
-        ChatRoom room = new ChatRoom(roomId, name, ownerUserId);
-        chatRoomRepository.save(room);
+        // 왼쪽 일반 채팅방
+        String generalRoomId = UUID.randomUUID().toString();
 
-        ChatRoomResDto dto = ChatRoomResDto.builder()
-                .roomId(roomId)
-                .name(name)
-                .regDate(room.getRegDate())
-                .ownerUserId(ownerUserId)
-                .build();
+        ChatRoom generalRoom = new ChatRoom(
+                generalRoomId,
+                name,
+                ownerUserId,
+                ChatRoom.RoomType.GENERAL,
+                gameRoomId
+        );
 
-        chatRooms.put(roomId, dto);
+        // 오른쪽 AI 에이전트 채팅방
+        String agentRoomId = UUID.randomUUID().toString();
 
-        return dto;
+        ChatRoom agentRoom = new ChatRoom(
+                agentRoomId,
+                name,
+                ownerUserId,
+                ChatRoom.RoomType.AGENT,
+                gameRoomId
+        );
+
+        chatRoomRepository.saveAll(List.of(generalRoom, agentRoom));
+
+        ChatRoomResDto generalDto = toDto(generalRoom);
+        ChatRoomResDto agentDto = toDto(agentRoom);
+
+        return List.of(generalDto, agentDto);
     }
+
 
     // 현재 참가자와 퇴장한 참가자 전체 조회
     @Transactional(readOnly = true)
