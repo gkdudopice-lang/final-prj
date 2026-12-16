@@ -740,6 +740,11 @@ function ProfileAvatar({
   );
 }
 
+const profileUpdateMessages = {
+  DUPLICATE_USER_ID: "아이디 중복으로 인해 수정할 수 없습니다.",
+  DUPLICATE_NICKNAME: "닉네임 중복으로 인해 수정할 수 없습니다.",
+};
+
 function ProfileForm({ userId, nickname, status, onSave, onRetry, profileImage, onLoadPhoto }) {
   const [draft, setDraft] = React.useState(null);
   const [errors, setErrors] = React.useState({});
@@ -823,7 +828,7 @@ function ProfileForm({ userId, nickname, status, onSave, onRetry, profileImage, 
         setPhotoError(error.response.data.message);
         return;
       }
-      setErrors(profileFieldError(error) || {
+      setErrors(profileFieldError(error, profileUpdateMessages) || {
         form: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
       });
     } finally {

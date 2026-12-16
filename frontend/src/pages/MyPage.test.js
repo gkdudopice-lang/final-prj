@@ -23,9 +23,14 @@ test("저장 전에는 원래 값을 유지하고 취소하면 입력을 되돌�
 });
 
 test("아이디와 닉네임을 검증하고 중복 오류 후에도 입력을 유지한다", async () => {
-  const onSave = jest.fn().mockRejectedValueOnce({
-    response: { data: { code: "DUPLICATE_NICKNAME", message: "이미 사용 중인 닉네임이에요." } },
-  }).mockResolvedValueOnce();
+  const onSave = jest.fn()
+    .mockRejectedValueOnce({
+      response: { data: { code: "DUPLICATE_USER_ID", message: "이미 사용 중인 아이디예요." } },
+    })
+    .mockRejectedValueOnce({
+      response: { data: { code: "DUPLICATE_NICKNAME", message: "이미 사용 중인 닉네임이에요." } },
+    })
+    .mockResolvedValueOnce();
   const { rerender } = render(<MyPage {...profile} onSave={onSave} />);
   press("정보 수정");
   change("아이디", "  ");
@@ -35,10 +40,18 @@ test("아이디와 닉네임을 검증하고 중복 오류 후에도 입력을 �
   expect(screen.getByText("아이디를 입력해 주세요.")).toBeInTheDocument();
   expect(screen.getByText("닉네임은 2~10자로 입력해 주세요.")).toBeInTheDocument();
 
-  change("아이디", "  updated  ");
+  change("아이디", "taken");
   change("닉네임", "새탐정");
   press("저장");
-  expect(await screen.findByRole("alert")).toHaveTextContent("이미 사용 중인 닉네임이에요.");
+  expect(await screen.findByRole("alert")).toHaveTextContent("아이디 중복으로 인해 수정할 수 없습니다.");
+  expect(field("아이디")).toHaveAttribute("aria-invalid", "true");
+  expect(field("아이디")).toHaveValue("taken");
+
+  change("아이디", "  updated  ");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  press("저장");
+  expect(await screen.findByRole("alert")).toHaveTextContent("닉네임 중복으로 인해 수정할 수 없습니다.");
+  expect(field("아이디")).toHaveAttribute("aria-invalid", "false");
   expect(field("닉네임")).toHaveValue("새탐정");
   expect(field("닉네임")).toHaveAttribute("aria-invalid", "true");
   change("닉네임", "  명탐정 ");

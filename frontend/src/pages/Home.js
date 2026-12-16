@@ -717,7 +717,10 @@ function Home() {
     }
 
     let active = true;
+    let fetching = false;
     const fetchChatRooms = async () => {
+      if (document.hidden || fetching) return;
+      fetching = true;
       try {
         const { data } = await AxiosApi.chatList();
         const roomList = Array.isArray(data)
@@ -726,11 +729,18 @@ function Home() {
         if (active) setRooms(Array.isArray(roomList) ? roomList : []);
       } catch (error) {
         if (active) console.error("게임방 목록 조회 실패:", error);
+      } finally {
+        fetching = false;
       }
     };
     fetchChatRooms();
+    // 채팅방 참가자 목록과 같은 주기로 갱신하고, 탭을 다시 볼 때는 즉시 확인한다.
+    const timer = setInterval(fetchChatRooms, 3000);
+    document.addEventListener("visibilitychange", fetchChatRooms);
     return () => {
       active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", fetchChatRooms);
     };
   }, [isLoggedIn]);
 

@@ -14,15 +14,15 @@ export function validateProfile({ userId, nickname }) {
   return errors;
 }
 
-export function profileFieldError(error) {
-  const data = error.response?.data;
-  switch (data?.code) {
+export function profileFieldError(error, messages = {}) {
+  const { code, message } = error.response?.data ?? {};
+  switch (code) {
     case "DUPLICATE_USER_ID":
     case "INVALID_USER_ID":
-      return { userId: data.message };
+      return { userId: messages[code] ?? message };
     case "DUPLICATE_NICKNAME":
     case "INVALID_NICKNAME":
-      return { nickname: data.message };
+      return { nickname: messages[code] ?? message };
     default:
       return null;
   }
