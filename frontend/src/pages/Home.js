@@ -560,12 +560,12 @@ const CreateRoomForm = styled.div`
   & > input {
     flex: 1;
     min-width: 0;
-    height: 48px;
+    height: 42px;
   }
 
   & > button {
     flex-shrink: 0;
-    height: 48px;
+    height: 42px;
   }
 `;
 
