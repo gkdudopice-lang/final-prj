@@ -7,6 +7,7 @@ import { WS_URL } from "../api/AxiosInstance";
 import PageShell from "../components/pagedesign/PageShell";
 import Panel from "../components/pagedesign/Panel";
 import Divider from "../components/pagedesign/Divider";
+import ChatInput from "../components/ChatInput";
 import { HomeIcon } from "../pages/Home";
 
 /* ==============================
@@ -246,50 +247,6 @@ const Message = styled.div`
 
   > div {
     white-space: pre-wrap;
-  }
-`;
-
-const InputArea = styled.div`
-  flex-shrink: 0;
-  display: flex;
-  gap: 8px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-soft);
-`;
-
-const Input = styled.input`
-  flex: 1;
-  min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 4px;
-  background: var(--bg);
-  color: var(--text);
-  box-shadow: inset 0 0 0 2px var(--surface);
-
-  &::placeholder {
-    color: var(--text-3);
-  }
-
-  &:focus {
-    outline: none;
-    border-color: var(--text-2);
-  }
-`;
-
-const SendButton = styled.button`
-  flex-shrink: 0;
-  white-space: nowrap;
-  padding: 10px 18px;
-  border: 1px solid var(--border-strong);
-  border-radius: 4px;
-  background: var(--primary);
-  color: var(--text);
-  font-weight: 600;
-  transition: background-color 0.2s ease;
-
-  &:hover {
-    background: var(--primary-hover);
   }
 `;
 
@@ -758,18 +715,12 @@ function Chatting() {
               })}
             </Content>
 
-            <InputArea>
-              <Input
-                value={mainMessage}
-                onChange={(e) => setMainMessage(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleMainSend();
-                }}
-                placeholder="메시지를 입력하세요."
-              />
-
-              <SendButton onClick={handleMainSend}>전송</SendButton>
-            </InputArea>
+            <ChatInput
+              value={mainMessage}
+              onChange={(e) => setMainMessage(e.target.value)}
+              onSend={handleMainSend}
+              placeholder="메시지를 입력하세요."
+            />
           </ChatPanel>
 
           {/* AI Agent */}
@@ -782,18 +733,12 @@ function Chatting() {
               ))}
             </Content>
 
-            <InputArea>
-              <Input
-                value={aiMessage}
-                onChange={(e) => setAiMessage(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleAiSend();
-                }}
-                placeholder="AI에게 질문하세요."
-              />
-
-              <SendButton onClick={handleAiSend}>전송</SendButton>
-            </InputArea>
+            <ChatInput
+              value={aiMessage}
+              onChange={(e) => setAiMessage(e.target.value)}
+              onSend={handleAiSend}
+              placeholder="AI에게 질문하세요."
+            />
           </ChatPanel>
         </ChatGrid>
       </Container>

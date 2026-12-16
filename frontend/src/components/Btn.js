@@ -28,9 +28,21 @@ const StyledButton = styled.button`
 `;
 
 /* ───────── Btn 컴포넌트 ───────── */
-const Btn = ({ children, onClick, type = "button", disabled = false }) => {
+/* className 을 넘겨줘야 styled(Btn) 으로 크기·여백만 바꿔 재사용할 수 있다 */
+const Btn = ({
+  children,
+  onClick,
+  type = "button",
+  disabled = false,
+  className,
+}) => {
   return (
-    <StyledButton type={type} onClick={onClick} disabled={disabled}>
+    <StyledButton
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className={className}
+    >
       {children}
     </StyledButton>
   );
