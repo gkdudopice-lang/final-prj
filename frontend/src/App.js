@@ -8,6 +8,7 @@ import Chatting from "./chat/Chatting";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import MyPage from "./pages/MyPage";
+import Terms from "./pages/Terms";
 
 /* =========================
    임시 페이지
@@ -40,6 +41,8 @@ function App() {
           <Route path="/rooms" element={<RoomList />} />
 
           <Route path="/room/:roomId" element={<ChatRoom />} />
+
+          <Route path="/terms" element={<Terms />} />
         </Route>
       </Routes>
     </Router>

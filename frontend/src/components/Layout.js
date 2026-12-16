@@ -185,7 +185,7 @@ export default function Layout() {
           ) : (
             <>
               <MenuLink to="/login">로그인</MenuLink>
-              <MenuLink to="/signup">회원가입</MenuLink>
+              <MenuLink to="/terms">회원가입</MenuLink>
             </>
           )}
 
