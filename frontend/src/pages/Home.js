@@ -485,54 +485,56 @@ const HomeContainer = styled.div`
   /* 태블릿 및 작은 화면 */
   @media (max-width: 1099px) {
     .home-layout {
-      grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr) minmax(250px, 1.15fr);
+      grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr) minmax(
+          250px,
+          1.15fr
+        );
     }
-  
+
     .home-rooms {
       min-height: 0;
     }
   }
 
-    .home-section-title h2 {
-      font-size: 22px;
-    }
+  .home-section-title h2 {
+    font-size: 22px;
+  }
 
-    .home-room-header {
-      min-width: 0;
-      flex-wrap: wrap;
-    }
+  .home-room-header {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
 
-    .home-room-row {
-      grid-template-columns: minmax(0, 1fr) 58px 72px;
-      gap: 6px;
-      padding: 6px;
-    }
+  .home-room-row {
+    grid-template-columns: minmax(0, 1fr) 58px 72px;
+    gap: 6px;
+    padding: 6px;
+  }
 
-    .home-room-name {
-      gap: 6px;
-      font-size: 14px;
-    }
+  .home-room-name {
+    gap: 6px;
+    font-size: 14px;
+  }
 
-    .home-room-name svg {
-      width: 30px;
-      height: 30px;
-      padding: 5px;
-    }
+  .home-room-name svg {
+    width: 30px;
+    height: 30px;
+    padding: 5px;
+  }
 
-    .home-room-count {
-      gap: 5px;
-      font-size: 13px;
-    }
+  .home-room-count {
+    gap: 5px;
+    font-size: 13px;
+  }
 
-    .home-room-count svg {
-      width: 14px;
-      height: 14px;
-    }
+  .home-room-count svg {
+    width: 14px;
+    height: 14px;
+  }
 
-    .home-join-button button {
-      padding: 6px;
-      font-size: 12px;
-    }
+  .home-join-button button {
+    padding: 6px;
+    font-size: 12px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -547,6 +549,23 @@ const HomeContainer = styled.div`
     .home-create-button:hover svg {
       transform: none;
     }
+  }
+`;
+
+const CreateRoomForm = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  & > input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+  }
+
+  & > button {
+    flex-shrink: 0;
+    height: 48px;
   }
 `;
 
@@ -870,16 +889,18 @@ function Home() {
         onClose={() => setIsModalOpen(false)}
         title="게임방 만들기"
       >
-        <input
-          type="text"
-          placeholder="채팅방 이름을 입력하세요."
-          value={roomName}
-          onChange={(e) => setRoomName(e.target.value)}
-        />
+        <CreateRoomForm>
+          <Input
+            type="text"
+            placeholder="채팅방 이름을 입력하세요."
+            value={roomName}
+            onChange={(e) => setRoomName(e.target.value)}
+          />
 
-        <button type="button" onClick={handleCreateRoom}>
-          생성하기
-        </button>
+          <Btn type="button" onClick={handleCreateRoom}>
+            생성하기
+          </Btn>
+        </CreateRoomForm>
       </Modal>
     </PageShell>
   );
