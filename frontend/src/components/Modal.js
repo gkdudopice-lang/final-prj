@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import PanelCorners from "./pagedesign/PanelCorners";
 
 const Overlay = styled.div`
   position: fixed;
@@ -15,6 +16,9 @@ const Overlay = styled.div`
 `;
 
 const ModalContainer = styled.div`
+  position: relative;
+  isolation: isolate;
+
   width: 100%;
   max-width: 420px;
   max-height: 85vh;
@@ -22,12 +26,21 @@ const ModalContainer = styled.div`
 
   padding: 24px;
 
-  background-color: var(--surface);
+  background:
+    var(--texture),
+    linear-gradient(145deg, var(--surface-2), var(--surface) 40%, var(--bg));
+
   color: var(--text);
 
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: 0 8px 30px var(--shadow);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+
+  box-shadow:
+    inset 0 0 0 2px var(--bg),
+    inset 0 0 0 3px var(--border-strong),
+    inset 0 0 0 5px var(--surface),
+    inset 0 0 40px var(--shadow),
+    0 5px 15px var(--shadow);
 `;
 
 const ModalHeader = styled.div`
@@ -36,6 +49,8 @@ const ModalHeader = styled.div`
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 20px;
+  position: relative;
+  z-index: 1;
 `;
 
 const ModalTitle = styled.h2`
@@ -67,6 +82,7 @@ const Modal = ({ isOpen, onClose, title, children }) => {
   return (
     <Overlay onClick={onClose}>
       <ModalContainer onClick={(e) => e.stopPropagation()}>
+        <PanelCorners size={35} />
         <ModalHeader>
           <ModalTitle>{title}</ModalTitle>
 
