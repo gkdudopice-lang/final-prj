@@ -18,13 +18,12 @@ public class ChatController {
 
     private final ChatService chatService;
 
-    // 채팅방 생성
     @PostMapping("/new")
-    public ResponseEntity<String> createRoom(
+    public ResponseEntity<List<ChatRoomResDto>> createRoom(
             @RequestBody ChatRoomReqDto dto
     ) {
         return ResponseEntity.ok(
-                chatService.createRoom(dto.name()).getRoomId()
+                chatService.createRoom(dto.name())
         );
     }
 
