@@ -6,12 +6,14 @@ import com.example.backend.entity.ChatMessage;
 import com.example.backend.entity.ChatRoom;
 import com.example.backend.entity.ChatRoomParticipant;
 import com.example.backend.entity.MessageType;
+import com.example.backend.rag.dto.ChatIndexReqDto;
 import com.example.backend.repository.ChatMessageRepository;
 import com.example.backend.repository.ChatRoomParticipantRepository;
 import com.example.backend.repository.ChatRoomRepository;
 import com.example.backend.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.socket.TextMessage;
@@ -35,7 +37,7 @@ public class ChatService {
     private final ChatRoomParticipantRepository participantRepository;
     private final ChatRoomRepository chatRoomRepository;
     private final ChatMessageRepository chatMessageRepository;
-
+    private final ApplicationEventPublisher eventPublisher;
     // 현재 접속한 WebSocket 세션 관리
     private final Map<String, ChatRoomResDto> chatRooms = new ConcurrentHashMap<>();
 
@@ -133,15 +135,26 @@ public class ChatService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("존재하지 않는 채팅방입니다.")
                 );
+
         ChatMessage message = new ChatMessage(
                 room,
                 chat.getSender() == null ? "시스템" : chat.getSender(),
                 chat.getMessage()
         );
 
-        chatMessageRepository.save(message);
-    }
+        ChatMessage savedMessage = chatMessageRepository.save(message);
+        // 실제 대화 메시지만 RAG 색인 대상으로 등록
+        if (chat.getType() == MessageType.TALK) {
 
+            ChatIndexReqDto request = new ChatIndexReqDto(
+                    savedMessage.getMessageId(),
+                    room.getRoomId(),
+                    savedMessage.getSender(),
+                    savedMessage.getMessage(),
+                    savedMessage.getSentAT()
+            );
+        }
+    }
     // 입장: 세션 등록 + DB 참가자 기록 + 입장 메시지
     @Transactional
     public void addSessionAndHandleEnter(

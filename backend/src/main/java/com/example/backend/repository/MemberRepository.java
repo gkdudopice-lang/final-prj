@@ -10,4 +10,6 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     Optional<Member> findByUserId(String userId);
 
     boolean existsByUserId(String userId);
+    // 닉네임 중복 확인
+    boolean existsByNickname(String nickname);
 }

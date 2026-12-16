@@ -49,6 +49,11 @@ public class AuthService {
     // 회원 가입
     public boolean signUp(SignUpReqDto dto) {
         try {
+            // 닉네임 중복 확인
+            if (memberRepository.existsByNickname(dto.getNickname())) {
+                log.warn("회원 가입 실패: 중복된 닉네임={}", dto.getNickname());
+                return false;
+            }
             Member member = toEntity(dto);
             member.setAuthority(Authority.valueOf("ROLE_USER"));
             memberRepository.save(member);

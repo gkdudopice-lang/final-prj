@@ -23,7 +23,7 @@ public class Member {
     @Column(nullable = false)
     private String pwd;
 
-    @Column(nullable = false, length = 30)
+    @Column(nullable = false, unique = true, length = 30)
     private String nickname;
 
     @Enumerated(EnumType.STRING)
