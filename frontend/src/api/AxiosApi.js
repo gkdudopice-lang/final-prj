@@ -7,7 +7,16 @@ const AxiosApi = {
 
   // 아이디 중복 확인 (true면 이미 사용 중)
   memberExist: async (userId) => {
-    return await AxiosInstance.get(`/auth/exists/id/${userId}`);
+    return await AxiosInstance.get(
+      `/auth/exists/id/${encodeURIComponent(userId)}`,
+    );
+  },
+
+  // 닉네임 중복 확인 (true면 이미 사용 중)
+  nicknameExist: async (nickname) => {
+    return await AxiosInstance.get(
+      `/auth/exists/nickname/${encodeURIComponent(nickname)}`,
+    );
   },
 
   // 회원가입
