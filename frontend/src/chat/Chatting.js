@@ -14,6 +14,10 @@ import { HomeIcon } from "../pages/Home";
    디자인 (홈 화면과 같은 테마 변수 사용)
 ============================== */
 
+/* 홈 화면처럼 창이 좁아져도 패널이 아래로 내려가지 않고 3열 그대로 유지
+   (창이 1100px 보다 좁으면 가로 스크롤) */
+const MIN_LAYOUT_WIDTH = "1100px";
+
 const Container = styled.div`
   width: 100%;
   min-height: 100%;
@@ -21,8 +25,13 @@ const Container = styled.div`
   flex-direction: column;
   gap: 14px;
   padding: 10px;
+  overflow-x: auto;
   color: var(--text);
   font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+
+  > * {
+    min-width: ${MIN_LAYOUT_WIDTH};
+  }
 `;
 
 const Header = styled(Panel)`
@@ -35,16 +44,6 @@ const Header = styled(Panel)`
   /* 모서리 장식 래퍼가 flex 항목으로 잡혀 제목을 밀어내지 않도록 */
   & > div:first-child {
     display: contents;
-  }
-
-  @media (max-width: 700px) {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 22px 28px;
-
-    > button {
-      align-self: flex-end;
-    }
   }
 `;
 
@@ -99,10 +98,16 @@ const ExitButton = styled.button`
   }
 `;
 
+const LeaveButton = styled(ExitButton)`
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+`;
+
 /*
   - 왼쪽 열: 제목("참가자 목록" + 인원 배지)이 다 들어가는 너비(max-content)보다 좁아지지 않음
   - 가운데/오른쪽: 남은 너비를 1.5 : 1.5로 나눔
   - 높이: 창 높이에 맞춤 (상단 메뉴 80 + 본문 여백 60 + 방 헤더 등 ≈ 290px 제외)
+  - 창이 좁아져도 줄바꿈하지 않음 (홈 화면과 동일). 각 패널 안쪽만 세로 스크롤
 */
 const ChatGrid = styled.div`
   display: grid;
@@ -110,30 +115,10 @@ const ChatGrid = styled.div`
     minmax(max-content, 0.8fr)
     minmax(280px, 1.5fr)
     minmax(280px, 1.5fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 14px;
   height: max(460px, calc(100vh - 290px));
   height: max(460px, calc(100dvh - 290px));
-
-  /* 중간 너비: 참가자 | 메인 채팅, 아래 줄에 AI Agent 전체 너비 */
-  @media (max-width: 1100px) {
-    grid-template-columns: minmax(max-content, 1fr) minmax(280px, 2fr);
-    grid-template-rows: max(460px, calc(100dvh - 290px)) 420px;
-    height: auto;
-
-    > :nth-child(3) {
-      grid-column: 1 / -1;
-    }
-  }
-
-  /* 좁은 화면: 한 줄에 하나씩 */
-  @media (max-width: 700px) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(160px, auto) 460px 420px;
-
-    > :first-child {
-      max-height: 300px;
-    }
-  }
 `;
 
 const ChatPanel = styled(Panel)`
@@ -388,6 +373,8 @@ function Chatting() {
   const wsRef = useRef(null);
   const mainContentRef = useRef(null);
   const loginAlertShownRef = useRef(false);
+  // 방장이 직접 방을 종료하는 중인지 (서버의 ROOM_CLOSED 알림과 중복 안내 방지)
+  const closingRef = useRef(false);
 
   const [room, setRoom] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
@@ -397,6 +384,9 @@ function Chatting() {
   const userId = profile?.userId;
   const [mainMessage, setMainMessage] = useState("");
   const [mainMessages, setMainMessages] = useState([]);
+
+  // 방장 여부: DB 의 owner_user_id 와 내 아이디 비교 (방 정보를 불러오기 전엔 null)
+  const isOwner = room ? room.ownerUserId === userId : null;
 
   const [aiMessage, setAiMessage] = useState("");
   const [aiMessages, setAiMessages] = useState([
@@ -420,8 +410,12 @@ function Chatting() {
 
         // 401 은 로그인 만료라 AxiosInstance 에서 이미 안내하므로 경고를 또 띄우지 않는다
         if (!cancelled && error.response?.status !== 401) {
-          alert("채팅방 정보를 불러올 수 없습니다.");
-          navigate("/chat");
+          alert(
+            error.response?.status === 404
+              ? "이미 종료된 채팅방입니다."
+              : "채팅방 정보를 불러올 수 없습니다.",
+          );
+          navigate("/", { replace: true });
         }
       }
     };
@@ -526,6 +520,8 @@ function Chatting() {
 
         if (data.type === "ROOM_CLOSED") {
           closedByServer = true;
+          // 내가 종료한 경우는 종료 처리 쪽에서 안내하므로 여기선 넘어감
+          if (closingRef.current) return;
           alert("채팅방이 종료되었습니다.");
           navigate("/", { replace: true });
           return;
@@ -596,7 +592,88 @@ function Chatting() {
     }
   }, [mainMessages]);
 
-  // 채팅방 종료
+  // 채팅방 종료 공통 처리 (방 종료 버튼·뒤로가기 모두 사용)
+  // 성공하면 true
+  const closeRoom = useCallback(async () => {
+    if (closingRef.current) return false;
+    closingRef.current = true;
+
+    try {
+      await AxiosApi.chatDelete(roomId);
+      alert("채팅방이 종료되었습니다.");
+      navigate("/", { replace: true });
+      return true;
+    } catch (error) {
+      closingRef.current = false;
+      console.error("채팅방 삭제 실패:", error);
+      console.error("서버 응답:", error.response?.data);
+      alert("채팅방 종료에 실패했습니다.");
+      return false;
+    }
+  }, [roomId, navigate]);
+
+  // 방장 이탈 처리 (BrowserRouter 라 useBlocker 를 쓸 수 없어 브라우저 이벤트로 처리, 공통 Layout 은 그대로)
+  // - 브라우저 뒤로가기: 확인 후 채팅방 종료(삭제)
+  // - 상단 메뉴 링크 이동: 막고 안내
+  // - 새로고침·탭 닫기: 브라우저 확인창
+  useEffect(() => {
+    if (!isOwner) return;
+
+    const OWNER_LEAVE_MSG =
+      "방장은 채팅방을 나갈 수 없습니다. 채팅방을 끝내려면 '방 종료'를 눌러 주세요.";
+    const BACK_CLOSE_MSG =
+      "뒤로 가면 채팅방이 종료되고 모든 채팅 기록이 삭제됩니다.\n채팅방을 종료하시겠습니까?";
+
+    // 같은 주소를 한 칸 더 쌓아 두어 뒤로가기를 이 화면에서 먼저 받는다
+    // (라우터가 쓰는 history state 를 그대로 복사해 라우터 동작에 영향 없게)
+    const guardState = () => ({ ...window.history.state, ownerGuard: true });
+    window.history.pushState(guardState(), "", window.location.href);
+
+    const handlePopState = () => {
+      if (closingRef.current) return;
+
+      // 일단 화면은 그대로 두고 (다시 한 칸 쌓기) 종료 여부를 묻는다
+      window.history.pushState(guardState(), "", window.location.href);
+
+      if (window.confirm(BACK_CLOSE_MSG)) {
+        closeRoom();
+      }
+    };
+
+    // 상단 메뉴(로고·MY PAGE 등) 링크 클릭
+    const handleLinkClick = (e) => {
+      const link = e.target.closest?.("a[href]");
+      if (!link || closingRef.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+      alert(OWNER_LEAVE_MSG);
+    };
+
+    // 새로고침·탭 닫기: 브라우저 확인창 표시
+    const handleBeforeUnload = (e) => {
+      if (closingRef.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    document.addEventListener("click", handleLinkClick, true);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      document.removeEventListener("click", handleLinkClick, true);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [isOwner, closeRoom]);
+
+  // 참가자 나가기 (방장이 아닐 때) - 화면을 떠나면 WebSocket 정리에서 퇴장 처리됨
+  const handleLeave = () => {
+    if (!window.confirm("채팅방에서 나가시겠습니까?")) return;
+    navigate("/", { replace: true });
+  };
+
+  // 방 종료 버튼 (방장만)
   const handleExit = async () => {
     const confirmDelete = window.confirm(
       "채팅방을 종료하고 모든 채팅 기록을 삭제하시겠습니까?",
@@ -604,15 +681,7 @@ function Chatting() {
 
     if (!confirmDelete) return;
 
-    try {
-      await AxiosApi.chatDelete(roomId);
-      alert("채팅방이 삭제되었습니다.");
-      navigate("/", { replace: true });
-    } catch (error) {
-      console.error("채팅방 삭제 실패:", error);
-      console.error("서버 응답:", error.response?.data);
-      alert("채팅방 삭제에 실패했습니다.");
-    }
+    await closeRoom();
   };
 
   // 메인 채팅 전송
@@ -642,11 +711,11 @@ function Chatting() {
     }
   };
 
-  // AI Agent 테스트용 전송
+  // AI Agent 테스트용 전송 (방장만)
   const handleAiSend = () => {
     const message = aiMessage.trim();
 
-    if (!message) return;
+    if (!message || !isOwner) return;
 
     setAiMessages((prev) => [...prev, `나: ${message}`]);
     setAiMessage("");
@@ -669,7 +738,13 @@ function Chatting() {
             </RoomInfo>
           </HeaderText>
 
-          <ExitButton onClick={handleExit}>방 종료</ExitButton>
+          {/* 방장: 방 종료 / 참가자: 나가기 (방 정보를 불러온 뒤 표시) */}
+          {isOwner === true && (
+            <ExitButton onClick={handleExit}>방 종료</ExitButton>
+          )}
+          {isOwner === false && (
+            <LeaveButton onClick={handleLeave}>나가기</LeaveButton>
+          )}
         </Header>
 
         <ChatGrid>
@@ -690,8 +765,11 @@ function Chatting() {
 
                   return (
                     <Participant key={participant.userId} $joined={joined}>
-                      <ParticipantName title={participant.userId}>
-                        {participant.userId}
+                      <ParticipantName
+                        title={participant.nickname || participant.userId}
+                      >
+                        {participant.nickname || participant.userId}
+                        {room?.ownerUserId === participant.userId && " (방장)"}
                       </ParticipantName>
                       <ParticipantStatus $joined={joined}>
                         {joined ? "참가 중" : "퇴장"}
@@ -711,16 +789,14 @@ function Chatting() {
               {mainMessages.map((msg, index) => {
                 const isSystem = !msg.sender;
                 const isMine = msg.sender === userId;
+                // 화면에는 닉네임 (구버전 서버 대비 없으면 userId)
+                const name = msg.nickname || msg.sender;
 
                 return (
                   <MessageRow key={index} $isMine={isMine} $isSystem={isSystem}>
                     <Message $isMine={isMine} $isSystem={isSystem}>
                       <strong>
-                        {isSystem
-                          ? "시스템"
-                          : isMine
-                            ? `${msg.sender} (나)`
-                            : msg.sender}
+                        {isSystem ? "시스템" : isMine ? `${name} (나)` : name}
                       </strong>
 
                       <div>{msg.message}</div>
@@ -745,17 +821,30 @@ function Chatting() {
             <ChatPanelHeader icon="book" title="AI Agent" />
 
             <Content>
+              {/* 메인 채팅과 같은 줄 간격(MessageRow) 적용 */}
               {aiMessages.map((msg, index) => (
-                <Message key={index}>{msg}</Message>
+                <MessageRow key={index}>
+                  <Message>
+                    <div>{msg}</div>
+                  </Message>
+                </MessageRow>
               ))}
             </Content>
 
             <ChatInputArea>
+              {/* 방장만 AI 에게 질문 가능 */}
               <ChatInput
                 value={aiMessage}
                 onChange={(e) => setAiMessage(e.target.value)}
                 onSend={handleAiSend}
-                placeholder="AI에게 질문하세요."
+                placeholder={
+                  isOwner === null
+                    ? "불러오는 중…"
+                    : isOwner
+                      ? "AI에게 질문하세요."
+                      : "방장만 입력할 수 있습니다."
+                }
+                disabled={!isOwner}
               />
             </ChatInputArea>
           </ChatPanel>
