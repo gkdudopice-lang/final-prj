@@ -28,8 +28,9 @@ import { useNavigate } from "react-router-dom";
 
 const HomeContainer = styled.div`
   width: 100%;
-  min-height: 100%;
+  min-height: 0;
   height: 100%;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -39,7 +40,7 @@ const HomeContainer = styled.div`
 
   .home-layout {
     flex: 1;
-    min-width: 0;
+    min-width: 1100px;
     min-height: 0;
     display: grid;
     grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr) minmax(
@@ -481,50 +482,24 @@ const HomeContainer = styled.div`
     }
   }
 
+  /* 태블릿 및 작은 화면 */
   @media (max-width: 1099px) {
     .home-layout {
-      grid-template-columns: minmax(200px, 1fr) minmax(0, 3fr);
+      grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr) minmax(250px, 1.15fr);
     }
-
-    .home-notices {
-      grid-column: 1 / -1;
-    }
-
+  
     .home-rooms {
-      min-height: 490px;
+      min-height: 0;
     }
   }
-
-  @media (max-width: 700px) {
-    padding: 8px;
-    gap: 10px;
-
-    .home-layout {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .home-center {
-      order: -1;
-      gap: 0;
-    }
-
-    .home-rooms {
-      padding: 12px;
-    }
 
     .home-section-title h2 {
       font-size: 22px;
     }
 
-    .home-rule-item {
-      gap: 12px;
-    }
-
-    .home-rules,
-    .home-notices {
-      padding: 22px 18px;
+    .home-room-header {
+      min-width: 0;
+      flex-wrap: wrap;
     }
 
     .home-room-row {
