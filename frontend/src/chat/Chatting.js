@@ -1,44 +1,782 @@
-import React, { useState } from "react";
-import { useParams } from "react-router-dom";
+import React, { useEffect, useRef, useState, useCallback } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import styled from "styled-components";
+import AxiosApi from "../api/AxiosApi";
+import { WS_URL } from "../api/AxiosInstance";
+
+import PageShell from "../components/pagedesign/PageShell";
+import Panel from "../components/pagedesign/Panel";
+import Divider from "../components/pagedesign/Divider";
+import ChatInput from "../components/ChatInput";
+import { HomeIcon } from "../pages/Home";
+
+/* ==============================
+   디자인 (홈 화면과 같은 테마 변수 사용)
+============================== */
+
+const Container = styled.div`
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px;
+  color: var(--text);
+  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+`;
+
+const Header = styled(Panel)`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 64px;
+
+  /* 모서리 장식 래퍼가 flex 항목으로 잡혀 제목을 밀어내지 않도록 */
+  & > div:first-child {
+    display: contents;
+  }
+
+  @media (max-width: 700px) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 22px 28px;
+
+    > button {
+      align-self: flex-end;
+    }
+  }
+`;
+
+/* 제목 영역은 남는 너비를 모두 쓰고, 버튼은 오른쪽에 고정 */
+const HeaderText = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
+const Title = styled.h2`
+  margin: 0 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text);
+  font-family: "Noto Serif KR", "Batang", serif;
+  font-size: clamp(24px, 2.1vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  text-shadow: 0 2px 3px var(--shadow);
+`;
+
+/* 방 ID와 연결 상태: 좁아지면 연결 상태가 통째로 다음 줄로 */
+const RoomInfo = styled.p`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+
+  > span:first-child {
+    overflow-wrap: anywhere;
+  }
+`;
+
+const ExitButton = styled.button`
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 10px 20px;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--danger) 18%, var(--surface));
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 2px var(--bg);
+  transition: filter 0.2s ease;
+
+  &:hover {
+    filter: brightness(1.15);
+  }
+`;
+
+/*
+  - 왼쪽 열: 제목("참가자 목록" + 인원 배지)이 다 들어가는 너비(max-content)보다 좁아지지 않음
+  - 가운데/오른쪽: 남은 너비를 1.5 : 1.5로 나눔
+  - 높이: 창 높이에 맞춤 (상단 메뉴 80 + 본문 여백 60 + 방 헤더 등 ≈ 290px 제외)
+*/
+const ChatGrid = styled.div`
+  display: grid;
+  grid-template-columns:
+    minmax(max-content, 0.8fr)
+    minmax(280px, 1.5fr)
+    minmax(280px, 1.5fr);
+  gap: 14px;
+  height: max(460px, calc(100vh - 290px));
+  height: max(460px, calc(100dvh - 290px));
+
+  /* 중간 너비: 참가자 | 메인 채팅, 아래 줄에 AI Agent 전체 너비 */
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(max-content, 1fr) minmax(280px, 2fr);
+    grid-template-rows: max(460px, calc(100dvh - 290px)) 420px;
+    height: auto;
+
+    > :nth-child(3) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* 좁은 화면: 한 줄에 하나씩 */
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(160px, auto) 460px 420px;
+
+    > :first-child {
+      max-height: 300px;
+    }
+  }
+`;
+
+const ChatPanel = styled(Panel)`
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 26px 20px 20px;
+  overflow: hidden;
+`;
+
+const PanelHeader = styled.div`
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* 좌우 모두 모서리 장식(48px)과 겹치지 않도록 여백 확보 */
+  padding: 0 30px 22px;
+  background: linear-gradient(
+      90deg,
+      transparent,
+      var(--border-strong),
+      var(--text-2),
+      var(--border-strong),
+      transparent
+    )
+    center bottom / 100% 1px no-repeat;
+
+  h3 {
+    margin: 0;
+    color: var(--text);
+    font-family: "Noto Serif KR", "Batang", serif;
+    font-size: clamp(20px, 1.6vw, 26px);
+    font-weight: 700;
+    letter-spacing: -0.6px;
+    white-space: nowrap;
+    text-shadow: 0 2px 3px var(--shadow);
+  }
+
+  .home-icon {
+    flex-shrink: 0;
+    color: var(--text);
+    filter: drop-shadow(0 2px 2px var(--shadow));
+  }
+
+  .home-icon-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-color: currentColor;
+    mask-size: contain;
+    mask-position: center;
+    mask-repeat: no-repeat;
+  }
+`;
+
+const DividerWrap = styled.div`
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 120px;
+  height: 28px;
+  transform: translate(-50%, 50%);
+  pointer-events: none;
+`;
+
+const Content = styled.div`
+  flex: 1;
+  min-height: 0;
+  padding: 24px 6px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+`;
+
+const MessageRow = styled.div`
+  display: flex;
+  width: 100%;
+  justify-content: ${({ $isMine, $isSystem }) =>
+    $isSystem ? "center" : $isMine ? "flex-end" : "flex-start"};
+  margin-bottom: 12px;
+`;
+
+const Message = styled.div`
+  width: fit-content;
+  max-width: 85%;
+  padding: 11px 15px;
+  border: 1px solid
+    ${({ $isMine }) => ($isMine ? "var(--primary)" : "var(--border-soft)")};
+  border-radius: 10px;
+
+  background: ${({ $isMine, $isSystem }) =>
+    $isSystem
+      ? "transparent"
+      : $isMine
+        ? "var(--primary)"
+        : "var(--surface-2)"};
+
+  color: var(--text);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+
+  box-shadow: 0 2px 4px var(--shadow);
+
+  strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  > div {
+    white-space: pre-wrap;
+  }
+`;
+
+/* 공통 ChatInput 은 그대로 두고, 채팅방 패널 안에서만 모양·크기를 맞춘다 */
+const ChatInputArea = styled.div`
+  flex-shrink: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-soft);
+
+  /* 패널 안이라 ChatInput 의 카드 배경·테두리는 빼서 박스 안의 박스가 되지 않게 */
+  form {
+    align-items: center;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  /* 입력창·전송 버튼 높이 48px */
+  textarea {
+    height: 48px;
+    min-height: 48px;
+    padding: 12px 14px;
+    line-height: 1.5;
+  }
+
+  button {
+    height: 48px;
+    padding: 0 20px;
+    white-space: nowrap;
+  }
+`;
+
+const Participant = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background:
+    var(--texture),
+    linear-gradient(110deg, var(--surface-2), var(--surface), var(--bg));
+  box-shadow:
+    inset 0 0 0 2px var(--bg),
+    0 2px 5px var(--shadow);
+  color: var(--text);
+  font-weight: 600;
+  opacity: ${({ $joined }) => ($joined ? 1 : 0.6)};
+
+  /* 접속 상태 점 */
+  &::before {
+    content: "";
+    flex-shrink: 0;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: ${({ $joined }) =>
+      $joined ? "var(--success)" : "var(--text-3)"};
+    box-shadow: ${({ $joined }) =>
+      $joined ? "0 0 6px var(--success)" : "none"};
+  }
+`;
+
+/* 아이디가 길면 말줄임 (마우스를 올리면 전체 표시) */
+const ParticipantName = styled.span`
+  flex: 1;
+  /* width: 0 → 긴 아이디가 열 너비를 늘리지 않음 (열 최소 너비 = 제목 너비) */
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+`;
+
+const ParticipantStatus = styled.span`
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border: 1px solid
+    ${({ $joined }) => ($joined ? "var(--success)" : "var(--border-soft)")};
+  border-radius: 999px;
+  color: ${({ $joined }) => ($joined ? "var(--success)" : "var(--text-3)")};
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+`;
+
+const EmptyText = styled.p`
+  margin: 18px 0 0;
+  color: var(--text-2);
+  text-align: center;
+  line-height: 1.6;
+`;
+
+/* 패널 제목 옆 인원 수 배지 */
+const CountBadge = styled.span`
+  flex-shrink: 0;
+  min-width: 28px;
+  padding: 2px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+`;
+
+const ConnectionStatus = styled.span`
+  color: ${({ $connected }) =>
+    $connected ? "var(--success)" : "var(--danger)"};
+  font-size: 13px;
+  font-weight: 600;
+`;
+
+/* 패널 제목 + 장식 구분선 */
+function ChatPanelHeader({ icon, title, count }) {
+  return (
+    <PanelHeader>
+      <HomeIcon name={icon} size={30} />
+      <h3>{title}</h3>
+      {count != null && (
+        <CountBadge aria-label={`참가 중 ${count}명`}>{count}</CountBadge>
+      )}
+      <DividerWrap>
+        <Divider />
+      </DividerWrap>
+    </PanelHeader>
+  );
+}
+// JWT 토큰에서 로그인한 사용자 ID 추출
+const getUserIdFromToken = () => {
+  try {
+    const token = localStorage.getItem("accessToken");
+
+    if (!token) return "";
+
+    const payload = token.split(".")[1];
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const decoded = decodeURIComponent(
+      atob(base64)
+        .split("")
+        .map((char) => "%" + ("00" + char.charCodeAt(0).toString(16)).slice(-2))
+        .join(""),
+    );
+
+    const parsed = JSON.parse(decoded);
+
+    return parsed.sub || "";
+  } catch (error) {
+    console.error("JWT 사용자 ID 확인 실패:", error);
+    return "";
+  }
+};
 
 function Chatting() {
   const { roomId } = useParams();
-  const [message, setMessage] = useState("");
-  const [messages, setMessages] = useState([]);
+  const navigate = useNavigate();
 
-  const handleSend = () => {
-    if (!message.trim()) return;
+  const wsRef = useRef(null);
+  const mainContentRef = useRef(null);
 
-    setMessages((prev) => [...prev, message]);
-    setMessage("");
+  const [room, setRoom] = useState(null);
+  const [isConnected, setIsConnected] = useState(false);
+
+  const [participants, setParticipants] = useState([]);
+  const [userId, setUserId] = useState(getUserIdFromToken);
+  const [mainMessage, setMainMessage] = useState("");
+  const [mainMessages, setMainMessages] = useState([]);
+
+  const [aiMessage, setAiMessage] = useState("");
+  const [aiMessages, setAiMessages] = useState([
+    "안녕하세요. AI Agent입니다.",
+    "게임 중 단서와 상황을 분석해 드리겠습니다.",
+  ]);
+
+  // 채팅방 정보 조회
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchRoom = async () => {
+      try {
+        const response = await AxiosApi.chatRoom(roomId);
+
+        if (!cancelled) {
+          setRoom(response.data);
+        }
+      } catch (error) {
+        console.error("채팅방 조회 실패:", error);
+
+        if (!cancelled) {
+          alert("채팅방 정보를 불러올 수 없습니다.");
+          navigate("/chat");
+        }
+      }
+    };
+
+    if (roomId) {
+      fetchRoom();
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [roomId, navigate]);
+
+  // DB 참가자 목록 조회
+  const fetchParticipants = useCallback(async () => {
+    if (!roomId) return;
+
+    try {
+      const response = await AxiosApi.chatParticipants(roomId);
+      setParticipants(response.data || []);
+    } catch (error) {
+      console.error("참가자 목록 조회 실패:", error);
+    }
+  }, [roomId]);
+
+  // 참가자 목록 주기적 갱신
+  useEffect(() => {
+    fetchParticipants();
+
+    const intervalId = setInterval(() => {
+      fetchParticipants();
+    }, 3000);
+
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [fetchParticipants]);
+
+  // WebSocket 연결 및 JWT 인증
+  useEffect(() => {
+    if (!roomId) return;
+
+    const accessToken = localStorage.getItem("accessToken");
+
+    if (!accessToken) {
+      console.error("로그인 토큰이 없습니다.");
+      alert("로그인이 필요합니다.");
+      navigate("/login");
+      return;
+    }
+
+    let closedByServer = false;
+    let ws;
+
+    try {
+      // WS_URL이 "/ws" 형태이거나 전체 URL이어도 처리
+      const wsUrl = new URL(WS_URL, window.location.href);
+
+      wsUrl.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+
+      // 백엔드 WebSocketAuthInterceptor가 token 파라미터를 읽음
+      wsUrl.searchParams.set("token", accessToken);
+
+      console.log("WebSocket 연결 주소:", wsUrl.pathname);
+
+      ws = new WebSocket(wsUrl.toString());
+      wsRef.current = ws;
+    } catch (error) {
+      console.error("WebSocket 생성 실패:", error);
+      return;
+    }
+
+    ws.onopen = () => {
+      console.log("WebSocket 연결 성공");
+      setIsConnected(true);
+
+      // sender는 보내지 않음.
+      // 백엔드가 JWT에서 userId를 가져와야 함.
+      const enterMessage = {
+        type: "ENTER",
+        roomId,
+        message: "",
+      };
+
+      ws.send(JSON.stringify(enterMessage));
+
+      // 입장 처리 후 DB 참가자 목록 갱신
+      fetchParticipants();
+    };
+
+    ws.onmessage = (event) => {
+      console.log("서버 원본 메시지:", event.data);
+
+      try {
+        const data = JSON.parse(event.data);
+
+        if (data.type === "ROOM_CLOSED") {
+          closedByServer = true;
+          alert("채팅방이 종료되었습니다.");
+          navigate("/", { replace: true });
+          return;
+        }
+
+        setMainMessages((prev) => [...prev, data]);
+
+        // 입장/퇴장 알림을 받으면 참가자 목록도 갱신
+        if (
+          data.message?.includes("입장했습니다") ||
+          data.message?.includes("퇴장했습니다")
+        ) {
+          fetchParticipants();
+        }
+      } catch (error) {
+        console.error("메시지 JSON 변환 실패:", error);
+      }
+    };
+
+    ws.onerror = (error) => {
+      console.error("WebSocket 오류:", error);
+      setIsConnected(false);
+    };
+
+    ws.onclose = (event) => {
+      console.log("WebSocket 연결 종료:", {
+        code: event.code,
+        reason: event.reason,
+        wasClean: event.wasClean,
+      });
+
+      setIsConnected(false);
+
+      if (wsRef.current === ws) {
+        wsRef.current = null;
+      }
+
+      fetchParticipants();
+    };
+
+    return () => {
+      if (ws.readyState === WebSocket.OPEN) {
+        if (!closedByServer) {
+          ws.send(
+            JSON.stringify({
+              type: "CLOSE",
+              roomId,
+              message: "",
+            }),
+          );
+        }
+
+        ws.close();
+      } else if (ws.readyState === WebSocket.CONNECTING) {
+        ws.close();
+      }
+
+      if (wsRef.current === ws) {
+        wsRef.current = null;
+      }
+    };
+  }, [roomId, navigate, fetchParticipants]);
+
+  // 메시지 수신 시 아래로 스크롤
+  useEffect(() => {
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollTop = mainContentRef.current.scrollHeight;
+    }
+  }, [mainMessages]);
+
+  // 채팅방 종료
+  const handleExit = async () => {
+    const confirmDelete = window.confirm(
+      "채팅방을 종료하고 모든 채팅 기록을 삭제하시겠습니까?",
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+      await AxiosApi.chatDelete(roomId);
+      alert("채팅방이 삭제되었습니다.");
+      navigate("/", { replace: true });
+    } catch (error) {
+      console.error("채팅방 삭제 실패:", error);
+      console.error("서버 응답:", error.response?.data);
+      alert("채팅방 삭제에 실패했습니다.");
+    }
+  };
+
+  // 메인 채팅 전송
+  const handleMainSend = () => {
+    const message = mainMessage.trim();
+
+    if (!message) return;
+
+    const ws = wsRef.current;
+
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      alert("채팅 서버에 연결되지 않았습니다.");
+      return;
+    }
+
+    const chatData = {
+      type: "TALK",
+      roomId,
+      message,
+    };
+
+    try {
+      ws.send(JSON.stringify(chatData));
+      setMainMessage("");
+    } catch (error) {
+      console.error("메시지 전송 실패:", error);
+    }
+  };
+
+  // AI Agent 테스트용 전송
+  const handleAiSend = () => {
+    const message = aiMessage.trim();
+
+    if (!message) return;
+
+    setAiMessages((prev) => [...prev, `나: ${message}`]);
+    setAiMessage("");
   };
 
   return (
-    <div>
-      <h2>AI 미스터리 채팅방</h2>
+    <PageShell>
+      <Container>
+        <Header>
+          <HeaderText>
+            <Title title={room?.name}>
+              {room?.name || "AI 미스터리 채팅방"}
+            </Title>
 
-      <p>방 ID: {roomId}</p>
+            <RoomInfo>
+              <span>방 ID: {roomId}</span>
+              <ConnectionStatus $connected={isConnected}>
+                {isConnected ? "● 연결됨" : "● 연결 끊김"}
+              </ConnectionStatus>
+            </RoomInfo>
+          </HeaderText>
 
-      <hr />
+          <ExitButton onClick={handleExit}>방 종료</ExitButton>
+        </Header>
 
-      <div>
-        {messages.map((msg, index) => (
-          <p key={index}>{msg}</p>
-        ))}
-      </div>
+        <ChatGrid>
+          {/* 참가자 목록 */}
+          <ChatPanel forwardedAs="aside">
+            <ChatPanelHeader
+              icon="users"
+              title="참가자 목록"
+              count={participants.filter((p) => p.status === "JOINED").length}
+            />
 
-      <input
-        type="text"
-        placeholder="메시지를 입력하세요."
-        value={message}
-        onChange={(e) => setMessage(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") handleSend();
-        }}
-      />
+            <Content>
+              {participants.length === 0 ? (
+                <EmptyText>참가자가 없습니다.</EmptyText>
+              ) : (
+                participants.map((participant) => {
+                  const joined = participant.status === "JOINED";
 
-      <button onClick={handleSend}>전송</button>
-    </div>
+                  return (
+                    <Participant key={participant.userId} $joined={joined}>
+                      <ParticipantName title={participant.userId}>
+                        {participant.userId}
+                      </ParticipantName>
+                      <ParticipantStatus $joined={joined}>
+                        {joined ? "참가 중" : "퇴장"}
+                      </ParticipantStatus>
+                    </Participant>
+                  );
+                })
+              )}
+            </Content>
+          </ChatPanel>
+
+          {/* 메인 채팅 */}
+          <ChatPanel forwardedAs="section">
+            <ChatPanelHeader icon="chat" title="메인 채팅" />
+
+            <Content ref={mainContentRef}>
+              {mainMessages.map((msg, index) => {
+                const isSystem = !msg.sender;
+                const isMine = msg.sender === userId;
+
+                return (
+                  <MessageRow key={index} $isMine={isMine} $isSystem={isSystem}>
+                    <Message $isMine={isMine} $isSystem={isSystem}>
+                      <strong>
+                        {isSystem
+                          ? "시스템"
+                          : isMine
+                            ? `${msg.sender} (나)`
+                            : msg.sender}
+                      </strong>
+
+                      <div>{msg.message}</div>
+                    </Message>
+                  </MessageRow>
+                );
+              })}
+            </Content>
+
+            <ChatInputArea>
+              <ChatInput
+                value={mainMessage}
+                onChange={(e) => setMainMessage(e.target.value)}
+                onSend={handleMainSend}
+                placeholder="메시지를 입력하세요."
+              />
+            </ChatInputArea>
+          </ChatPanel>
+
+          {/* AI Agent */}
+          <ChatPanel forwardedAs="section">
+            <ChatPanelHeader icon="book" title="AI Agent" />
+
+            <Content>
+              {aiMessages.map((msg, index) => (
+                <Message key={index}>{msg}</Message>
+              ))}
+            </Content>
+
+            <ChatInputArea>
+              <ChatInput
+                value={aiMessage}
+                onChange={(e) => setAiMessage(e.target.value)}
+                onSend={handleAiSend}
+                placeholder="AI에게 질문하세요."
+              />
+            </ChatInputArea>
+          </ChatPanel>
+        </ChatGrid>
+      </Container>
+    </PageShell>
   );
 }
 

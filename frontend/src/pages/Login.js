@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import AxiosApi from "../api/AxiosApi";
 
 import AuthLayout from "../components/AuthLayout";
 import Field from "../components/Field";
-import { login } from "../api/AxiosApi";
 import { saveAuth } from "../api/AxiosInstance";
 
 function Login() {
@@ -33,7 +33,7 @@ function Login() {
 
     try {
       setLoading(true);
-      const res = await login(form);
+      const res = await AxiosApi.memberLogin(form);
       // 토큰 저장 및 자동 재발급 예약
       saveAuth(res.data);
 

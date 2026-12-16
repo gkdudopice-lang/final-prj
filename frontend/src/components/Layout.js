@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import styled from "styled-components";
 import { Link, Outlet, useNavigate } from "react-router-dom";
-import { getMyPage, logout } from "../api/AxiosApi";
 import { clearAuth } from "../api/AxiosInstance";
+import AxiosApi from "../api/AxiosApi";
+import LogoImg from "../img/Logo.png";
 
 /* ==============================
    공통 스타일
@@ -14,11 +15,12 @@ const Container = styled.div`
   flex-direction: column;
   background-color: var(--bg);
   color: var(--text);
+  font-family: "Noto Serif KR", "Batang", serif;
 `;
 
 const Header = styled.header`
   width: 100%;
-  min-height: 80px;
+  height: 100px;
   padding: 0 40px;
   display: flex;
   align-items: center;
@@ -29,42 +31,17 @@ const Header = styled.header`
 `;
 
 const Logo = styled(Link)`
-  width: 125px;
-  height: 40px;
+  width: 80px;
+  height: 80px;
   flex-shrink: 0;
-  background-color: white;
-`;
-
-const SearchBox = styled.form`
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex: 1;
-  max-width: 400px;
-`;
+  justify-content: center;
 
-const SearchInput = styled.input`
-  width: 100%;
-  height: 38px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background-color: var(--bg);
-  color: var(--text);
-
-  &::placeholder {
-    color: var(--text-3);
-  }
-`;
-
-const SearchButton = styled.button`
-  width: 40px;
-  height: 38px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background-color: white;
-  color: #242820;
-  font-size: 20px;
+  background-image: url(${LogoImg});
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
 `;
 
 const Menu = styled.nav`
@@ -105,7 +82,7 @@ const Main = styled.main`
 
 const Footer = styled.footer`
   width: 100%;
-  min-height: 110px;
+  min-height: 90px;
   padding: 24px 40px;
   display: flex;
   flex-direction: column;
@@ -114,7 +91,9 @@ const Footer = styled.footer`
   background-color: var(--surface);
   border-top: 1px solid var(--border);
   color: var(--text-2);
-  font-size: 13px;
+  font-size: 12px;
+  align-items: center;
+  text-align: center;
 `;
 
 /* ==============================
@@ -123,8 +102,6 @@ const Footer = styled.footer`
 
 export default function Layout() {
   const navigate = useNavigate();
-
-  const [searchKeyword, setSearchKeyword] = useState("");
 
   // 1. 로그인 상태 및 사용자 아이디 상태 관리
   const [isLogIn, setIsLogIn] = useState(false);
@@ -155,7 +132,7 @@ export default function Layout() {
       }
 
       try {
-        const res = await getMyPage();
+        const res = await AxiosApi.accountInfo();
 
         setIsLogIn(true);
         setNickname(res.data.nickname);
@@ -180,48 +157,23 @@ export default function Layout() {
   // 로그아웃
   const handleLogout = async () => {
     try {
-      await logout();
+      await AxiosApi.memberLogout();
     } catch (error) {
       console.error("로그아웃 요청 실패:", error);
     } finally {
       clearAuth();
       setIsLogIn(false);
       setNickname("");
+
+      alert("로그아웃 되었습니다.");
       navigate("/");
     }
-  };
-
-  // 6. 검색 처리
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-
-    if (!searchKeyword.trim()) {
-      alert("검색어를 입력해주세요.");
-      return;
-    }
-
-    navigate("/rooms", {
-      state: { searchTerm: searchKeyword },
-    });
-
-    setSearchKeyword("");
   };
 
   return (
     <Container>
       <Header>
-        <Logo to="/" />
-
-        <SearchBox onSubmit={handleSearchSubmit}>
-          <SearchInput
-            type="text"
-            placeholder="검색어를 입력하세요."
-            value={searchKeyword}
-            onChange={(e) => setSearchKeyword(e.target.value)}
-          />
-          <SearchButton type="submit">⌕</SearchButton>
-        </SearchBox>
-
+        <Logo to="/" aria-label="RAG PLAY 홈으로 이동" />{" "}
         <Menu>
           {isLogIn ? (
             <>
@@ -254,11 +206,11 @@ export default function Layout() {
       </Main>
 
       <Footer>
-        <div>회사명 | 주식회사 래그플레이 (RAG PLAY)</div>
-        <div>대표자 | 김민준</div>
-        <div>문의전화 | 02-555-8271</div>
-        <div>주소 | 서울특별시 강남구 테헤란로 152, 8층</div>
-        <div>Copyright © RAG PLAY. All rights reserved.</div>
+        <div>
+          회사명 | 주식회사 래그플레이 (RAG PLAY) &nbsp; 대표자 | 김민준 &nbsp;
+          문의전화 | 02-555-8271 &nbsp; 주소 | 서울특별시 강남구 테헤란로 152,
+          8층 &nbsp; Copyright © RAG PLAY. All rights reserved.
+        </div>
       </Footer>
     </Container>
   );
