@@ -50,6 +50,17 @@ public class AuthService {
         if (dto.getPwd() == null || dto.getPwd().isBlank()) {
             throw new CustomException("INVALID_PASSWORD", "비밀번호를 입력해 주세요.");
         }
+        // 회원가입 전용 규칙 (프론트 Signup.js 와 같게 유지할 것)
+        // 아이디: 영문·숫자만
+        String userId = dto.getUserId() == null ? "" : dto.getUserId().strip();
+        if (!USER_ID_PATTERN.matcher(userId).matches()) {
+            throw new CustomException("INVALID_USER_ID", "아이디는 영문과 숫자만 사용할 수 있어요.");
+        }
+        // 비밀번호: 8자 이상 + 영문 + 숫자 + 허용 특수문자, 그 외 문자 불가
+        if (!PASSWORD_PATTERN.matcher(dto.getPwd()).matches()) {
+            throw new CustomException("INVALID_PASSWORD",
+                    "비밀번호는 8자 이상, 영문·숫자·특수문자(` ~ ! @ # $ % ^ & * | ' \" ; : ₩ \\ ?)를 모두 포함해야 합니다.");
+        }
         Member member = new Member();
         member.setAuthority(Authority.ROLE_USER);
         member.setPwd(passwordEncoder.encode(dto.getPwd()));
@@ -290,4 +301,14 @@ public class AuthService {
     public boolean existsNickname(String nickname) {
         return memberRepository.existsByNickname(nickname);
     }
+
+    // 아이디 규칙: 영문·숫자만
+    private static final java.util.regex.Pattern USER_ID_PATTERN =
+            java.util.regex.Pattern.compile("^[A-Za-z0-9]+$");
+
+    // 비밀번호 규칙
+    // 허용 특수문자: ` ~ ! @ # $ % ^ & * | ' " ; : ₩(\u20A9) \ ? (프론트 Signup.js 와 같게 유지할 것)
+    private static final java.util.regex.Pattern PASSWORD_PATTERN = java.util.regex.Pattern.compile(
+            "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[`~!@#$%^&*|'\";:\u20A9\\\\?])"
+                    + "[A-Za-z\\d`~!@#$%^&*|'\";:\u20A9\\\\?]{8,}$");
 }

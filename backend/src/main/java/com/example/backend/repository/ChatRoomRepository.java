@@ -27,6 +27,9 @@ public interface ChatRoomRepository extends JpaRepository<ChatRoom,String> {
     // 특정 채팅방 조회 시 삭제 여부까지 확인
     Optional<ChatRoom> findByRoomIdAndDeletedFalse(String roomId);
 
+    // 같은 게임에 속한 채팅방(일반 + AI 에이전트) 조회
+    List<ChatRoom> findByGameRoomIdAndDeletedFalse(String gameRoomId);
+
     @Modifying
     @Query("update ChatRoom r set r.ownerUserId = :newId where r.ownerUserId = :oldId")
     void renameOwner(String oldId, String newId);

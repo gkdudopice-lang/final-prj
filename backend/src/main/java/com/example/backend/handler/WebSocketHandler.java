@@ -14,6 +14,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 
@@ -51,6 +52,18 @@ public class WebSocketHandler extends TextWebSocketHandler {
 
             // 일반 메시지 전송
             case TALK -> {
+                // 입장한 방에만 보낼 수 있음 (다른 방 ID 로 보내기 차단)
+                if (!Objects.equals(sessionRoomIdMap.get(session), chat.getRoomId())) {
+                    chatService.sendError(session, chat.getRoomId(), "입장하지 않은 채팅방입니다.");
+                    return;
+                }
+                // AI 에이전트 방은 방장만 입력 가능 (화면 제한과 별개로 서버에서 최종 확인)
+                String denied = chatService.talkDeniedReason(session, chat.getRoomId());
+                if (denied != null) {
+                    chatService.sendError(session, chat.getRoomId(), denied);
+                    return;
+                }
+
                 chatService.saveChatMessage(session, chat);
 
                 chatService.sendMessageToAll(
