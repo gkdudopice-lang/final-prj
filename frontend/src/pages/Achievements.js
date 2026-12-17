@@ -36,10 +36,9 @@ const AchievementsSection = styled.section`
   --earned: #efd397;
   --locked: #b0a68d;
   --count: #d4b576;
-  --columns: 6;
-  --row-height: clamp(78px, 7.2vw, 108px);
-  --label-size: clamp(17px, 1.55vw, 22px);
-  padding-top: clamp(16px, 2vw, 28px);
+  --row-height: clamp(88px, 7.2vw, 108px);
+  --label-size: clamp(19px, 1.55vw, 22px);
+  padding-top: clamp(24px, 2vw, 28px);
 
   [data-theme="light"] & {
     --earned: #483018;
@@ -73,13 +72,13 @@ const AchievementsSection = styled.section`
   }
 
   .achievements-panel {
-    margin-top: clamp(16px, 1.8vw, 26px);
-    padding: clamp(21px, 3.55vh, 48px) clamp(22px, 3.25vw, 48px);
+    margin-top: clamp(22px, 1.8vw, 26px);
+    padding: clamp(21px, 3.55vh, 48px) clamp(40px, 3.25vw, 48px);
   }
 
   .achievements-list {
     display: grid;
-    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-auto-rows: minmax(var(--row-height), auto);
     overflow: clip;
     margin: 0;
@@ -117,59 +116,6 @@ const AchievementsSection = styled.section`
     font-weight: 400;
     letter-spacing: 0.13em;
     text-indent: 0.13em;
-  }
-
-  @media (max-width: 939px) {
-    --columns: 4;
-    --row-height: clamp(64px, 8.2vw, 82px);
-
-    .achievements-panel {
-      margin-top: 14px;
-      padding: 22px 16px;
-    }
-  }
-
-  @media (max-width: 650px) {
-    --columns: 3;
-    --row-height: clamp(64px, 17vw, 76px);
-    --label-size: clamp(14px, 3.8vw, 17px);
-
-    .achievements-header h2 {
-      font-size: 22px;
-    }
-
-    .achievements-count {
-      gap: 6px;
-      font-size: 13px;
-    }
-
-    .achievements-count strong {
-      font-size: 20px;
-    }
-
-    .achievements-total {
-      font-size: 16px;
-    }
-
-    .achievements-panel {
-      margin-top: 12px;
-      padding: 20px 10px;
-    }
-
-    .achievements-panel .corner {
-      width: 32px;
-      height: 32px;
-    }
-
-    .achievements-list li {
-      letter-spacing: -0.04em;
-    }
-  }
-
-  @media (max-width: 369px) {
-    --columns: 2;
-    --row-height: 52px;
-    --label-size: 15px;
   }
 `;
 
