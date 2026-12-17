@@ -23,9 +23,7 @@ import profileNicknameIcon from "../assets/icons/profile-nickname.svg";
 ======================================== */
 
 const MyPageContainer = styled(PageShell)`
-  /* 반응형 크기 변수 */
-  --page-padding: 10px;
-  --page-gap: 14px;
+  --inline-padding: clamp(34px, 2.8vw, 40px);
   --avatar-size: 244px;
   --panel-padding: 40px;
 
@@ -34,19 +32,21 @@ const MyPageContainer = styled(PageShell)`
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--page-gap);
-  padding: var(--page-padding);
+  padding: 10px;
+  overflow: hidden;
   box-sizing: border-box;
   color: var(--text);
+
+  /* 홈과 같은 최소 너비를 유지하고 넘치는 부분은 바깥에서 자른다. */
   .mypage-main {
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     width: 100%;
+    min-width: 1100px;
     max-width: 1180px;
     margin-inline: auto;
-    min-width: 0;
-    padding: clamp(16px, 2.8vh, 30px) clamp(16px, 2.8vw, 40px);
+    padding: clamp(16px, 2.8vh, 30px) var(--inline-padding);
   }
   /* 페이지 제목 */
   .mypage-title-area {
@@ -297,7 +297,7 @@ const MyPageContainer = styled(PageShell)`
     justify-content: center;
     min-width: 0;
     gap: 24px;
-    padding: 20px clamp(20px, 2.8vw, 40px);
+    padding: 20px var(--inline-padding);
     border-left: 1px solid var(--border-strong);
   }
   /* 중앙 세로 구분선 */
@@ -472,17 +472,8 @@ const MyPageContainer = styled(PageShell)`
       padding: 16px;
     }
   }
-  /* 작은 노트북 및 가로형 태블릿 */
-  @media (max-width: 1099px) {
-    --avatar-size: 190px;
-    --panel-padding: 28px;
-    .mypage-info {
-      gap: 28px;
-      padding: 20px 24px;
-    }
-  }
-  /* 높이가 낮은 데스크톱 및 노트북 */
-  @media (min-width: 901px) and (max-height: 800px) {
+  /* 높이가 낮은 화면 */
+  @media (max-height: 800px) {
     .mypage-main {
       padding-top: 16px;
       padding-bottom: 16px;
@@ -507,111 +498,6 @@ const MyPageContainer = styled(PageShell)`
     }
     .mypage-field {
       gap: 10px;
-    }
-  }
-  /* 세로형 태블릿 */
-  @media (max-width: 900px) {
-    --avatar-size: 210px;
-    --panel-padding: 30px;
-    .mypage-main {
-      max-width: 670px;
-    }
-    .mypage-panel {
-      min-height: 0;
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .mypage-avatar-area {
-      padding: 16px 0 32px;
-    }
-    .mypage-info {
-      gap: 28px;
-      padding: 30px 12px 12px;
-      border-left: none;
-      border-top: 1px solid var(--border-strong);
-    }
-    /* 세로 구분선을 가로 구분선으로 변경 */
-    .mypage-info::before {
-      top: -1px;
-      bottom: auto;
-      left: 0;
-      width: 100%;
-      height: 1px;
-      background: linear-gradient(
-        90deg,
-        transparent,
-        var(--border-strong),
-        var(--text-2),
-        var(--border-strong),
-        transparent
-      );
-    }
-    .mypage-info::after {
-      top: -1px;
-      left: 50%;
-    }
-  }
-  /* 모바일 */
-  @media (max-width: 700px) {
-    --page-padding: 8px;
-    --page-gap: 10px;
-
-    --avatar-size: 200px;
-    --panel-padding: 20px;
-    .mypage-main {
-      padding: 20px 6px;
-    }
-    .mypage-title-area h2 {
-      font-size: 22px;
-    }
-    .mypage-title-area svg {
-      width: 30px;
-      height: 30px;
-    }
-    .mypage-content {
-      padding: 24px 0;
-    }
-    .mypage-panel .corner {
-      width: 36px;
-      height: 36px;
-    }
-    .mypage-avatar-area {
-      padding: 20px 0 30px;
-    }
-    .mypage-info {
-      gap: 24px;
-      padding: 28px 0 12px;
-    }
-    .mypage-field {
-      gap: 10px;
-    }
-    .mypage-field-title {
-      font-size: 18px;
-    }
-    .mypage-field-title .mypage-icon {
-      width: 22px;
-      height: 22px;
-    }
-    .mypage-field input {
-      min-height: 46px;
-      padding: 10px 14px;
-      font-size: 15px;
-    }
-  }
-  /* 작은 모바일 */
-  @media (max-width: 360px) {
-    --avatar-size: 170px;
-    --panel-padding: 16px;
-    .mypage-main {
-      padding-block: 16px;
-    }
-    .mypage-avatar-frame {
-      padding: 8px;
-    }
-    .mypage-info {
-      gap: 20px;
-    }
-    .mypage-field input {
-      padding: 10px 12px;
     }
   }
   /* 애니메이션 최소화 설정 */
