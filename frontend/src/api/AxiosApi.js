@@ -87,6 +87,11 @@ const AxiosApi = {
     return await AxiosInstance.delete(`/chat/room/${roomId}`);
   },
 
+  // 같은 게임의 일반/AI 채팅방 ID 조회 { gameRoomId, generalRoomId, agentRoomId }
+  chatGameRooms: async (roomId) => {
+    return await AxiosInstance.get(`/chat/room/${roomId}/game`);
+  },
+
   // 게임방 참가자 목록 조회
   chatParticipants: async (roomId) => {
     return await AxiosInstance.get(`/chat/room/${roomId}/participants`);

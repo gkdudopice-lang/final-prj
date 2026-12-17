@@ -263,6 +263,15 @@ const ChatInputArea = styled.div`
     padding: 0 20px;
     white-space: nowrap;
   }
+
+  /* 방장이 아닐 때: 전송 버튼을 숨기고 입력창이 그 자리까지 채움 */
+  ${({ $hideSend }) =>
+    $hideSend &&
+    `
+    button {
+      display: none;
+    }
+  `}
 `;
 
 const Participant = styled.div`
@@ -366,12 +375,30 @@ function ChatPanelHeader({ icon, title, count }) {
   );
 }
 
+// WebSocket 주소 (WS_URL 이 "/ws" 형태이거나 전체 URL 이어도 처리)
+// 백엔드 WebSocketAuthInterceptor 가 token 파라미터로 로그인 사용자를 확인한다
+const buildWsUrl = (accessToken) => {
+  const wsUrl = new URL(WS_URL, window.location.href);
+  wsUrl.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  wsUrl.searchParams.set("token", accessToken);
+  return wsUrl.toString();
+};
+
+// AI Agent 패널 첫 안내 (화면에만 표시, 서버로 보내지 않음)
+const AI_GREETINGS = [
+  { local: true, message: "안녕하세요. AI Agent입니다." },
+  { local: true, message: "게임 중 단서와 상황을 분석해 드리겠습니다." },
+];
+
 function Chatting() {
   const { roomId } = useParams();
   const navigate = useNavigate();
 
   const wsRef = useRef(null);
   const mainContentRef = useRef(null);
+  // AI 에이전트 채팅방 전용 WebSocket (일반 채팅과 연결을 분리)
+  const agentWsRef = useRef(null);
+  const aiContentRef = useRef(null);
   const loginAlertShownRef = useRef(false);
   // 방장이 직접 방을 종료하는 중인지 (서버의 ROOM_CLOSED 알림과 중복 안내 방지)
   const closingRef = useRef(false);
@@ -389,10 +416,9 @@ function Chatting() {
   const isOwner = room ? room.ownerUserId === userId : null;
 
   const [aiMessage, setAiMessage] = useState("");
-  const [aiMessages, setAiMessages] = useState([
-    "안녕하세요. AI Agent입니다.",
-    "게임 중 단서와 상황을 분석해 드리겠습니다.",
-  ]);
+  const [aiMessages, setAiMessages] = useState(AI_GREETINGS);
+  // 같은 게임의 AI 에이전트 방 ID (undefined: 조회 중, null: AI 방이 없는 예전 방)
+  const [agentRoomId, setAgentRoomId] = useState(undefined);
 
   // 채팅방 정보 조회
   useEffect(() => {
@@ -477,17 +503,7 @@ function Chatting() {
     let ws;
 
     try {
-      // WS_URL이 "/ws" 형태이거나 전체 URL이어도 처리
-      const wsUrl = new URL(WS_URL, window.location.href);
-
-      wsUrl.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-
-      // 백엔드 WebSocketAuthInterceptor가 token 파라미터를 읽음
-      wsUrl.searchParams.set("token", accessToken);
-
-      console.log("WebSocket 연결 주소:", wsUrl.pathname);
-
-      ws = new WebSocket(wsUrl.toString());
+      ws = new WebSocket(buildWsUrl(accessToken));
       wsRef.current = ws;
     } catch (error) {
       console.error("WebSocket 생성 실패:", error);
@@ -524,6 +540,12 @@ function Chatting() {
           if (closingRef.current) return;
           alert("채팅방이 종료되었습니다.");
           navigate("/", { replace: true });
+          return;
+        }
+
+        // 서버가 거부한 경우(보낸 사람에게만 옴)
+        if (data.type === "ERROR") {
+          alert(data.message);
           return;
         }
 
@@ -591,6 +613,105 @@ function Chatting() {
       mainContentRef.current.scrollTop = mainContentRef.current.scrollHeight;
     }
   }, [mainMessages]);
+
+  useEffect(() => {
+    if (aiContentRef.current) {
+      aiContentRef.current.scrollTop = aiContentRef.current.scrollHeight;
+    }
+  }, [aiMessages]);
+
+  // 같은 게임의 AI 에이전트 방 ID 조회
+  useEffect(() => {
+    if (!roomId || !getAccessToken()) return;
+    let cancelled = false;
+
+    AxiosApi.chatGameRooms(roomId)
+      .then(({ data }) => {
+        if (!cancelled) setAgentRoomId(data?.agentRoomId ?? null);
+      })
+      .catch((error) => {
+        console.error("AI 채팅방 조회 실패:", error);
+        if (!cancelled) setAgentRoomId(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [roomId]);
+
+  // AI 에이전트 방 WebSocket 연결 (일반 채팅과 별도 연결)
+  useEffect(() => {
+    if (!agentRoomId) return;
+
+    const accessToken = getAccessToken();
+    if (!accessToken) return;
+
+    let closedByServer = false;
+    let ws;
+
+    try {
+      ws = new WebSocket(buildWsUrl(accessToken));
+      agentWsRef.current = ws;
+    } catch (error) {
+      console.error("AI 채팅 WebSocket 생성 실패:", error);
+      return;
+    }
+
+    ws.onopen = () => {
+      ws.send(
+        JSON.stringify({ type: "ENTER", roomId: agentRoomId, message: "" }),
+      );
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+
+        // 방 종료 안내·화면 이동은 일반 채팅 연결에서 처리
+        if (data.type === "ROOM_CLOSED") {
+          closedByServer = true;
+          return;
+        }
+
+        // 서버가 거부한 경우(예: 방장만 입력 가능) 안내 문구로 표시
+        if (data.type === "ERROR") {
+          setAiMessages((prev) => [
+            ...prev,
+            { local: true, error: true, message: data.message },
+          ]);
+          return;
+        }
+
+        if (data.type === "TALK") {
+          setAiMessages((prev) => [...prev, data]);
+        }
+      } catch (error) {
+        console.error("AI 채팅 메시지 변환 실패:", error);
+      }
+    };
+
+    ws.onerror = (error) => {
+      console.error("AI 채팅 WebSocket 오류:", error);
+    };
+
+    ws.onclose = () => {
+      if (agentWsRef.current === ws) agentWsRef.current = null;
+    };
+
+    return () => {
+      if (ws.readyState === WebSocket.OPEN) {
+        if (!closedByServer) {
+          ws.send(
+            JSON.stringify({ type: "CLOSE", roomId: agentRoomId, message: "" }),
+          );
+        }
+        ws.close();
+      } else if (ws.readyState === WebSocket.CONNECTING) {
+        ws.close();
+      }
+      if (agentWsRef.current === ws) agentWsRef.current = null;
+    };
+  }, [agentRoomId]);
 
   // 채팅방 종료 공통 처리 (방 종료 버튼·뒤로가기 모두 사용)
   // 성공하면 true
@@ -711,14 +832,26 @@ function Chatting() {
     }
   };
 
-  // AI Agent 테스트용 전송 (방장만)
+  // AI Agent 전송 (방장만, AI 에이전트 방 WebSocket 으로 전송)
+  // 서버가 같은 방 접속자 모두에게 돌려주므로 화면에는 받은 메시지로 표시된다
   const handleAiSend = () => {
     const message = aiMessage.trim();
 
-    if (!message || !isOwner) return;
+    if (!message || !isOwner || !agentRoomId) return;
 
-    setAiMessages((prev) => [...prev, `나: ${message}`]);
-    setAiMessage("");
+    const ws = agentWsRef.current;
+
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      alert("AI 채팅 서버에 연결되지 않았습니다.");
+      return;
+    }
+
+    try {
+      ws.send(JSON.stringify({ type: "TALK", roomId: agentRoomId, message }));
+      setAiMessage("");
+    } catch (error) {
+      console.error("AI 메시지 전송 실패:", error);
+    }
   };
 
   return (
@@ -820,33 +953,55 @@ function Chatting() {
           <ChatPanel forwardedAs="section">
             <ChatPanelHeader icon="book" title="AI Agent" />
 
-            <Content>
+            <Content ref={aiContentRef}>
               {/* 메인 채팅과 같은 줄 간격(MessageRow) 적용 */}
-              {aiMessages.map((msg, index) => (
-                <MessageRow key={index}>
-                  <Message>
-                    <div>{msg}</div>
-                  </Message>
-                </MessageRow>
-              ))}
+              {aiMessages.map((msg, index) => {
+                // 화면 안내(첫 인사·거부 안내)는 AI Agent 이름으로 왼쪽에 표시
+                const isMine = !msg.local && msg.sender === userId;
+                // 방장이 보낸 질문: 모든 사람 화면에서 오른쪽·강조색으로 표시
+                const isOwnerMsg =
+                  !msg.local && msg.sender === room?.ownerUserId;
+                const name = msg.local
+                  ? "AI Agent"
+                  : msg.nickname || msg.sender;
+                const label = isMine
+                  ? `${name} (나)`
+                  : isOwnerMsg
+                    ? `${name} (방장)`
+                    : name;
+
+                return (
+                  <MessageRow key={index} $isMine={isOwnerMsg || isMine}>
+                    <Message $isMine={isOwnerMsg || isMine}>
+                      <strong>{label}</strong>
+                      <div>{msg.message}</div>
+                    </Message>
+                  </MessageRow>
+                );
+              })}
             </Content>
 
-            <ChatInputArea>
-              {/* 방장만 AI 에게 질문 가능 */}
-              <ChatInput
-                value={aiMessage}
-                onChange={(e) => setAiMessage(e.target.value)}
-                onSend={handleAiSend}
-                placeholder={
-                  isOwner === null
-                    ? "불러오는 중…"
-                    : isOwner
-                      ? "AI에게 질문하세요."
-                      : "방장만 입력할 수 있습니다."
-                }
-                disabled={!isOwner}
-              />
-            </ChatInputArea>
+            {/* AI 에이전트 입력: 방장만 입력·전송 가능
+                참가자는 비활성 입력창만 보이고 전송 버튼은 숨김 (서버에서도 한 번 더 확인) */}
+            {isOwner !== null && (
+              <ChatInputArea $hideSend={!isOwner}>
+                <ChatInput
+                  value={aiMessage}
+                  onChange={(e) => setAiMessage(e.target.value)}
+                  onSend={handleAiSend}
+                  placeholder={
+                    !isOwner
+                      ? "방장만 입력할 수 있습니다."
+                      : agentRoomId === undefined
+                        ? "불러오는 중…"
+                        : agentRoomId === null
+                          ? "AI 채팅방이 없는 방입니다."
+                          : "AI에게 질문하세요."
+                  }
+                  disabled={!isOwner || !agentRoomId}
+                />
+              </ChatInputArea>
+            )}
           </ChatPanel>
         </ChatGrid>
       </Container>

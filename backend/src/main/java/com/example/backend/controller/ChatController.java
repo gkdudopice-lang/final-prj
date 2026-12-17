@@ -1,10 +1,10 @@
 package com.example.backend.controller;
 
 import com.example.backend.dto.ChatParticipantResDto;
+import com.example.backend.dto.ChatGameRoomsDto;
 import com.example.backend.dto.ChatRoomListDto;
 import com.example.backend.dto.ChatRoomReqDto;
 import com.example.backend.dto.ChatRoomResDto;
-import com.example.backend.entity.ChatRoomParticipant;
 import com.example.backend.service.ChatService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -48,6 +48,20 @@ public class ChatController {
         return ResponseEntity.ok(room);
     }
 
+    // 같은 게임의 일반/AI 채팅방 ID 조회 (화면에서 WebSocket 2개 연결용)
+    @GetMapping("/room/{roomId}/game")
+    public ResponseEntity<ChatGameRoomsDto> gameRooms(
+            @PathVariable String roomId
+    ) {
+        ChatGameRoomsDto rooms = chatService.findGameRooms(roomId);
+
+        if (rooms == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(rooms);
+    }
+
     // 참가자 목록 조회
     @GetMapping("/room/{roomId}/participants")
     public ResponseEntity<List<ChatParticipantResDto>> participants(
@@ -57,17 +71,8 @@ public class ChatController {
             return ResponseEntity.notFound().build();
         }
 
-        List<ChatParticipantResDto> result =
-                chatService.findParticipants(roomId)
-                        .stream()
-                        .map(p -> new ChatParticipantResDto(
-                                p.getUserId(),
-                                p.getJoinedAt(),
-                                p.getStatus()
-                        ))
-                        .toList();
-
-        return ResponseEntity.ok(result);
+        // 화면에 닉네임을 보여주기 위해 닉네임까지 담아서 반환
+        return ResponseEntity.ok(chatService.findParticipantsWithNickname(roomId));
 
     }
 

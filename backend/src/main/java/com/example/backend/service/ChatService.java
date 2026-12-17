@@ -1,6 +1,9 @@
 package com.example.backend.service;
 
 import com.example.backend.dto.ChatMessageDto;
+import com.example.backend.dto.ChatParticipantResDto;
+import com.example.backend.dto.ChatGameRoomsDto;
+import com.example.backend.entity.Member;
 import com.example.backend.dto.ChatRoomListDto;
 import com.example.backend.config.WebSocketAuthInterceptor;
 import com.example.backend.dto.ChatRoomResDto;
@@ -30,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -90,7 +94,7 @@ public class ChatService {
         return memberRepository.findForUpdateById(memberId).orElseThrow().getUserId();
     }
 
-    // 채팅방 생성
+    // 채팅방 종료: 같은 게임에 속한 일반 채팅방과 AI 에이전트 채팅방을 함께 종료
     @Transactional
     public void deleteRoom(String roomId) {
         String currentUserId = loginId(SecurityUtil.currentMemberId());
@@ -105,6 +109,24 @@ public class ChatService {
         if (!room.getOwnerUserId().equals(currentUserId)) {
             throw new IllegalStateException("방장만 채팅방을 종료할 수 있습니다.");
         }
+
+        for (ChatRoom target : gameRooms(room)) {
+            closeRoom(target);
+        }
+    }
+
+    // 같은 게임의 방 목록 (게임 ID 가 없는 예전 방은 자기 자신만)
+    private List<ChatRoom> gameRooms(ChatRoom room) {
+        if (room.getGameRoomId() == null) {
+            return List.of(room);
+        }
+        List<ChatRoom> rooms = chatRoomRepository.findByGameRoomIdAndDeletedFalse(room.getGameRoomId());
+        return rooms.isEmpty() ? List.of(room) : rooms;
+    }
+
+    // 방 하나 종료: 접속자에게 종료 알림 → 연결 종료 → 기록 삭제 → 삭제 표시
+    private void closeRoom(ChatRoom room) {
+        String roomId = room.getRoomId();
 
         // 현재 접속 중인 세션에 종료 메시지 전송
         ChatRoomResDto activeRoom = chatRooms.get(roomId);
@@ -145,10 +167,69 @@ public class ChatService {
         chatRooms.remove(roomId);
     }
 
+    // 같은 게임의 일반/AI 채팅방 ID 조회 (화면에서 WebSocket 2개를 연결할 때 사용)
+    @Transactional(readOnly = true)
+    public ChatGameRoomsDto findGameRooms(String roomId) {
+        ChatRoom room = chatRoomRepository.findByRoomIdAndDeletedFalse(roomId).orElse(null);
+        if (room == null) return null;
+
+        String generalRoomId = null;
+        String agentRoomId = null;
+        for (ChatRoom r : gameRooms(room)) {
+            if (r.getRoomType() == ChatRoom.RoomType.AGENT) {
+                agentRoomId = r.getRoomId();
+            } else {
+                generalRoomId = r.getRoomId();
+            }
+        }
+        return new ChatGameRoomsDto(room.getGameRoomId(), generalRoomId, agentRoomId);
+    }
+
+    // 메시지를 보낼 수 있는지 확인. 보낼 수 있으면 null, 아니면 거부 사유
+    // - 없는 방이면 거부
+    // - AI 에이전트 방은 방장만 입력 가능 (보낸 사람은 토큰으로 인증된 회원 번호로 확인)
+    @Transactional(readOnly = true)
+    public String talkDeniedReason(WebSocketSession session, String roomId) {
+        ChatRoom room = chatRoomRepository.findByRoomIdAndDeletedFalse(roomId).orElse(null);
+        if (room == null) {
+            return "존재하지 않는 채팅방입니다.";
+        }
+        if (room.getRoomType() != ChatRoom.RoomType.AGENT) {
+            return null;
+        }
+        String senderUserId = memberRepository.findById(sessionMemberId(session))
+                .map(Member::getUserId)
+                .orElse(null);
+        return room.getOwnerUserId().equals(senderUserId) ? null : "방장만 입력할 수 있습니다.";
+    }
+
+    // 보낸 사람 한 명에게만 거부 안내 전송
+    public void sendError(WebSocketSession session, String roomId, String reason) {
+        ChatMessageDto error = new ChatMessageDto();
+        error.setType(MessageType.ERROR);
+        error.setRoomId(roomId);
+        error.setSender("SYSTEM");
+        error.setMessage(reason);
+        try {
+            if (session.isOpen()) {
+                session.sendMessage(new TextMessage(jsonMapper.writeValueAsString(error)));
+            }
+        } catch (IOException e) {
+            log.error("거부 안내 전송 실패: {}", e.getMessage());
+        }
+    }
+
+    // AI 에이전트 방인지 (입장/퇴장 안내를 생략할 때 사용)
+    private boolean isAgentRoom(ChatRoomResDto room) {
+        return room.getRoomType() == ChatRoom.RoomType.AGENT;
+    }
+
 
     @Transactional
     public void saveChatMessage(WebSocketSession session, ChatMessageDto chat) {
         chat.setSender(loginId(sessionMemberId(session)));
+        // 닉네임은 클라이언트 값 대신 서버에서 조회한 값으로 고정
+        chat.setNickname(nicknameOf(sessionMemberId(session)));
         saveChatMessage(chat);
     }
 
@@ -167,7 +248,9 @@ public class ChatService {
 
         ChatMessage savedMessage = chatMessageRepository.save(message);
         // 실제 대화 메시지만 RAG 색인 대상으로 등록
-        if (chat.getType() == MessageType.TALK) {
+        // (AI 에이전트 방의 질문·답변은 단서가 아니므로 일반 채팅방만)
+        if (chat.getType() == MessageType.TALK
+                && room.getRoomType() != ChatRoom.RoomType.AGENT) {
 
             ChatIndexReqDto request = new ChatIndexReqDto(
                     savedMessage.getMessageId(),
@@ -187,6 +270,7 @@ public class ChatService {
     ) {
 
         chat.setSender(participantLoginId(sessionMemberId(session)));
+        chat.setNickname(nicknameOf(sessionMemberId(session)));
         ChatRoomResDto room = findRoomById(roomId);
 
         if (room == null) return;
@@ -201,7 +285,10 @@ public class ChatService {
         if (chat.getSender() != null) {
             enterParticipant(roomId, chat.getSender());
 
-            chat.setMessage(chat.getSender() + "님이 입장했습니다.");
+            // AI 에이전트 방은 입장 안내를 남기지 않음 (AI 대화 기록을 깨끗하게 유지)
+            if (isAgentRoom(room)) return;
+
+            chat.setMessage(displayName(chat) + "님이 입장했습니다.");
             saveChatMessage(chat);
             sendMessageToAll(roomId, chat);
         }
@@ -218,6 +305,7 @@ public class ChatService {
 
         Long memberId = sessionMemberId(session);
         chat.setSender(participantLoginId(memberId));
+        chat.setNickname(nicknameOf(memberId));
         ChatRoomResDto room = findRoomById(roomId);
 
         if (room == null) return;
@@ -237,7 +325,10 @@ public class ChatService {
             // DB에 참가자 퇴장 상태 반영
             leaveParticipant(roomId, chat.getSender());
 
-            chat.setMessage(chat.getSender() + "님이 퇴장했습니다.");
+            // AI 에이전트 방은 퇴장 안내를 남기지 않음
+            if (isAgentRoom(room)) return;
+
+            chat.setMessage(displayName(chat) + "님이 퇴장했습니다.");
             chat.setRoomId(roomId);
             saveChatMessage(chat);
             sendMessageToAll(roomId, chat);
@@ -335,6 +426,39 @@ public class ChatService {
         return List.of(generalDto, agentDto);
     }
 
+
+    // 회원 번호 → 닉네임 (같은 트랜잭션에서 이미 조회한 회원이면 추가 쿼리 없음)
+    private String nicknameOf(Long memberId) {
+        if (memberId == null) return null;
+        return memberRepository.findById(memberId)
+                .map(Member::getNickname)
+                .orElse(null);
+    }
+
+    // 안내 문구에 쓸 이름: 닉네임이 있으면 닉네임, 없으면 userId
+    private String displayName(ChatMessageDto chat) {
+        return chat.getNickname() != null ? chat.getNickname() : chat.getSender();
+    }
+
+    // 참가자 목록 + 닉네임 (회원 조회는 한 번에)
+    @Transactional(readOnly = true)
+    public List<ChatParticipantResDto> findParticipantsWithNickname(String roomId) {
+        List<ChatRoomParticipant> list = participantRepository.findByChatRoom_RoomId(roomId);
+
+        Map<String, String> nicknames = memberRepository
+                .findByUserIdIn(list.stream().map(ChatRoomParticipant::getUserId).toList())
+                .stream()
+                .collect(Collectors.toMap(Member::getUserId, Member::getNickname, (a, b) -> a));
+
+        return list.stream()
+                .map(p -> new ChatParticipantResDto(
+                        p.getUserId(),
+                        nicknames.getOrDefault(p.getUserId(), p.getUserId()),
+                        p.getJoinedAt(),
+                        p.getStatus()
+                ))
+                .toList();
+    }
 
     // 현재 참가자와 퇴장한 참가자 전체 조회
     @Transactional(readOnly = true)
