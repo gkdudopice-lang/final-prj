@@ -278,7 +278,12 @@ function Signup() {
         value={form.pwd}
         onChange={handleChange}
         placeholder="비밀번호"
-        hint="비밀번호는 8자 이상, 영문·숫자·특수문자를 모두 포함해야 합니다."
+        hint={
+          // 조건을 모두 만족하면 확인 문구, 입력 전에는 규칙 안내
+          form.pwd && !pwdLiveError
+            ? "사용 가능한 비밀번호입니다."
+            : "비밀번호는 8자 이상, 영문·숫자·특수문자를 모두 포함해야 합니다."
+        }
         error={errors.pwd || pwdLiveError}
         disabled={loading}
       />
