@@ -4,6 +4,7 @@ import { Link, Outlet, useNavigate } from "react-router-dom";
 import { clearAuth, getAccessToken } from "../api/AxiosInstance";
 import AxiosApi from "../api/AxiosApi";
 import LogoImg from "../img/Logo.png";
+import { useTheme } from "../context/ThemeContext";
 
 /* ==============================
    공통 스타일
@@ -141,15 +142,7 @@ export default function Layout() {
   // 헤더, 마이페이지, 채팅방이 같은 회원 정보를 사용한다.
   const [account, setAccount] = useState({ status: "loading" });
   const requestId = useRef(0);
-
-  const [theme, setTheme] = useState("dark");
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-  };
+  const { theme, toggleTheme } = useTheme();
 
   const loadUserInfo = useCallback(async () => {
     const current = ++requestId.current;
