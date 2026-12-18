@@ -543,6 +543,14 @@ function Chatting() {
           return;
         }
 
+        // 정원(최대 6명)이 차서 입장 거부됨 → 안내 후 홈으로
+        if (data.type === "ROOM_FULL") {
+          closedByServer = true;
+          alert(data.message || "방이 가득 찼습니다.");
+          navigate("/", { replace: true });
+          return;
+        }
+
         // 서버가 거부한 경우(보낸 사람에게만 옴)
         if (data.type === "ERROR") {
           alert(data.message);
@@ -667,8 +675,8 @@ function Chatting() {
       try {
         const data = JSON.parse(event.data);
 
-        // 방 종료 안내·화면 이동은 일반 채팅 연결에서 처리
-        if (data.type === "ROOM_CLOSED") {
+        // 방 종료·정원 초과 안내와 화면 이동은 일반 채팅 연결에서 처리
+        if (data.type === "ROOM_CLOSED" || data.type === "ROOM_FULL") {
           closedByServer = true;
           return;
         }

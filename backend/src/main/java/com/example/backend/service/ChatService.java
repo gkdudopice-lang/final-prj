@@ -262,8 +262,12 @@ public class ChatService {
         }
     }
     // 입장: 세션 등록 + DB 참가자 기록 + 입장 메시지
+    // 한 게임방 최대 인원 (프론트 Home.js 의 MAX_PARTICIPANTS 와 같게 유지할 것)
+    public static final int MAX_PARTICIPANTS = 6;
+
+    // 입장 처리. 입장했으면 true, 정원이 차서 거부했으면 false
     @Transactional
-    public void addSessionAndHandleEnter(
+    public boolean addSessionAndHandleEnter(
             String roomId,
             WebSocketSession session,
             ChatMessageDto chat
@@ -273,7 +277,13 @@ public class ChatService {
         chat.setNickname(nicknameOf(sessionMemberId(session)));
         ChatRoomResDto room = findRoomById(roomId);
 
-        if (room == null) return;
+        if (room == null) return false;
+
+        // 정원 확인: 이미 참가 중인 사람(다른 탭 재접속 포함)은 통과, 새로 들어오는 사람만 확인
+        if (chat.getSender() != null && isRoomFull(roomId, chat.getSender())) {
+            sendRoomFull(session, roomId);
+            return false;
+        }
 
         room.getSessions().add(
                 new ConcurrentWebSocketSessionDecorator(
@@ -286,11 +296,42 @@ public class ChatService {
             enterParticipant(roomId, chat.getSender());
 
             // AI 에이전트 방은 입장 안내를 남기지 않음 (AI 대화 기록을 깨끗하게 유지)
-            if (isAgentRoom(room)) return;
+            if (isAgentRoom(room)) return true;
 
             chat.setMessage(displayName(chat) + "님이 입장했습니다.");
             saveChatMessage(chat);
             sendMessageToAll(roomId, chat);
+        }
+        return true;
+    }
+
+    // 정원이 찼는지 확인 (나를 뺀 참가 중 인원이 최대 인원 이상이면 가득 참)
+    // 방 행을 잠가서, 여러 명이 동시에 입장해도 한 명씩 확인·입장 처리됨
+    private boolean isRoomFull(String roomId, String userId) {
+        if (chatRoomRepository.findForUpdateByRoomId(roomId).isEmpty()) {
+            return false;   // 없는 방은 아래 enterParticipant 에서 처리
+        }
+        long others = participantRepository
+                .findByChatRoom_RoomIdAndStatus(roomId, "JOINED")
+                .stream()
+                .filter(p -> !p.getUserId().equals(userId))
+                .count();
+        return others >= MAX_PARTICIPANTS;
+    }
+
+    // 입장 거부 안내 (보낸 사람에게만)
+    private void sendRoomFull(WebSocketSession session, String roomId) {
+        ChatMessageDto full = new ChatMessageDto();
+        full.setType(MessageType.ROOM_FULL);
+        full.setRoomId(roomId);
+        full.setSender("SYSTEM");
+        full.setMessage("방이 가득 찼습니다. (최대 " + MAX_PARTICIPANTS + "명)");
+        try {
+            if (session.isOpen()) {
+                session.sendMessage(new TextMessage(jsonMapper.writeValueAsString(full)));
+            }
+        } catch (IOException e) {
+            log.error("정원 초과 안내 전송 실패: {}", e.getMessage());
         }
     }
 

@@ -667,15 +667,20 @@ function RoomUserIcon() {
    게임방 카드
 ============================== */
 
+/* 한 게임방 최대 인원 (서버가 maxParticipants 를 보내 주면 그 값을 우선 사용) */
+const MAX_PARTICIPANTS = 6;
+
 export function HomeRoomRow({ room, onJoin }) {
   const roomId = room.roomId ?? room.id;
   const title = room.title ?? room.name ?? "이름 없는 게임방";
   const participantCount =
     room.participantCount ?? room.currentParticipants ?? room.memberCount ?? 0;
-  const maxParticipants = room.maxParticipants ?? room.maxPlayers;
+  const maxParticipants =
+    room.maxParticipants ?? room.maxPlayers ?? MAX_PARTICIPANTS;
   const isPlaying = room.isPlaying ?? false;
 
-  const isFull = maxParticipants != null && participantCount >= maxParticipants;
+  // 최대 인원이 차면 입장 버튼 비활성화
+  const isFull = participantCount >= maxParticipants;
 
   const cannotJoin = isPlaying || isFull || !roomId;
 
@@ -689,9 +694,7 @@ export function HomeRoomRow({ room, onJoin }) {
       <div className="home-room-count">
         <RoomUserIcon />
         <span>
-          {maxParticipants != null
-            ? `${participantCount} / ${maxParticipants}`
-            : participantCount}
+          {`${participantCount} / ${maxParticipants}`}
         </span>
       </div>
 
