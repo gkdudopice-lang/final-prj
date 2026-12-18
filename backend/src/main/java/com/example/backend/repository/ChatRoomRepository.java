@@ -2,7 +2,9 @@ package com.example.backend.repository;
 
 import com.example.backend.dto.ChatRoomListDto;
 import com.example.backend.entity.ChatRoom;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
@@ -26,6 +28,12 @@ public interface ChatRoomRepository extends JpaRepository<ChatRoom,String> {
 
     // 특정 채팅방 조회 시 삭제 여부까지 확인
     Optional<ChatRoom> findByRoomIdAndDeletedFalse(String roomId);
+
+    // 입장 정원 확인용: 같은 방 입장은 한 번에 한 명씩 처리되도록 방 행을 잠금
+    // (트랜잭션이 끝날 때까지 다른 입장 요청은 대기 → 동시에 들어와도 정원 초과 방지)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from ChatRoom r where r.roomId = :roomId and r.deleted = false")
+    Optional<ChatRoom> findForUpdateByRoomId(String roomId);
 
     // 같은 게임에 속한 채팅방(일반 + AI 에이전트) 조회
     List<ChatRoom> findByGameRoomIdAndDeletedFalse(String gameRoomId);
