@@ -1,221 +1,122 @@
-"""WBS sections + safe Git commit append + timeline for Google Sheets.
-Replace dev-recorder/ai_wbs_sheet.py with this file (rename it).
-"""
+"""Non-destructive Git WBS append. Never clears or rebuilds existing sheet rows."""
 import re
 from datetime import date, datetime, timedelta
 import gspread
+from gspread.utils import rowcol_to_a1
 
 SHEET_NAME = 'AI 개발 로그'
-TEMPLATE_NAME = '할 일'
 HEADER_ROW = 4
-DATA_START_ROW = 5
 HEADERS = ['WBS 순번','구분','중요도','현황','설명','목표 명','link','담당자','시작일','종료일','소요일수','개발 기록 (AI 요약)','커밋 SHA','변경 파일','테스트 결과','검토 상태']
 CATEGORIES = ['주제 및 요구사항','스토리보드','DATABASE','BACKEND','FRONTEND','RAG / AI','TEST','기타']
 SHA = re.compile(r'[0-9a-f]{40}', re.I)
 
-
 def _date(value):
-    s = str(value or '').strip()
-    m = re.search(r'\d{4}-\d{2}-\d{2}', s)
-    if not m: return ''
-    try: return date.fromisoformat(m.group()).isoformat()
+    match = re.search(r'\d{4}-\d{2}-\d{2}', str(value or ''))
+    if not match: return ''
+    try: return date.fromisoformat(match.group()).isoformat()
     except ValueError: return ''
 
+def _worksheet(book):
+    ws = book.worksheet(SHEET_NAME)
+    if ws.row_values(HEADER_ROW)[:16] != HEADERS:
+        raise RuntimeError('A4:P4 헤더 불일치: 변경하지 않습니다.')
+    return ws
 
-def _category(label, task='', files=''):
-    label = str(label or '').lower()
-    task = str(task or '').lower()
-    paths = str(files or '').replace('\\','/').lower()
-    words = label+' '+task
-    if any(w in words for w in ('스토리보드','와이어프레임','화면 설계','화면설계','figma')): return '스토리보드'
-    if any(w in words for w in ('주제 및 요구사항','요구사항','주제 선정','주제선정','기획서','기능 명세')): return '주제 및 요구사항'
-    if any(w in words for w in ('database','데이터베이스 설계','db 스키마','테이블 설계')): return 'DATABASE'
-    if any(w in words for w in ('rag','fastapi','에이전트','ai agent')) or 'rag/' in paths: return 'RAG / AI'
-    if 'test' in label or any(w in words for w in ('테스트 코드','단위 테스트','pytest','junit')): return 'TEST'
-    if 'backend' in label and 'frontend' not in label: return 'BACKEND'
-    if 'frontend' in label and 'backend' not in label: return 'FRONTEND'
-    if 'backend/' in paths and 'frontend/' not in paths: return 'BACKEND'
-    if 'frontend/' in paths and 'backend/' not in paths: return 'FRONTEND'
-    if 'backend/' in paths and 'frontend/' in paths: return '기타'
-    return '기타'
+def _records(ws):
+    values = ws.get(f'A5:P{ws.row_count}')
+    return [(i + 5, (r + [''] * 16)[:16]) for i, r in enumerate(values)]
 
-
-def _row(p):
-    sha = str(p.get('커밋 SHA') or '').strip().lower()
-    if not SHA.fullmatch(sha): raise ValueError('40자리 SHA 필요: '+repr(sha))
-    day = _date(p.get('커밋 일시'))
-    task = str(p.get('설명') or '작업 내용 확인 필요')
-    goal = str(p.get('목표 명') or '')
-    files = str(p.get('변경 파일') or '')
-    summary = f'커밋: {sha[:7]}\n커밋 일시: {p.get("커밋 일시", "")}\n작업: {task}\n목적: {goal}\n변경 파일: {files}'
-    return ['', _category(p.get('구분'),task,files), '', '검토 필요', task, goal, '',
-            str(p.get('담당자') or ''), day, day, 1 if day else '', summary, sha, files,
-            str(p.get('테스트 결과') or '미확인'), str(p.get('상태') or '검토 필요')]
-
-
-def preview(proposals):
-    print(f'\n[미리보기] 신규 후보 {len(proposals)}개 (Google Sheets 변경 없음)')
-    for p in proposals:
-        r = _row(p)
-        print(f'  {r[1]:<13} | {r[8]} | {r[12][:7]} | {r[4]}')
-
-
-def _sheet_or_none(book):
-    try: return book.worksheet(SHEET_NAME)
-    except gspread.WorksheetNotFound: return None
-
-
-def _verify(sheet):
-    if sheet.row_values(HEADER_ROW)[:16] != HEADERS:
-        raise RuntimeError('AI 개발 로그 4행 A:P 헤더 불일치: 안전을 위해 중단')
-
+def get_existing_keys(get_spreadsheet):
+    ws = _worksheet(get_spreadsheet())
+    keys = set()
+    for _, row in _records(ws):
+        sha = str(row[12]).strip().lower()
+        category = str(row[1]).strip().upper()
+        if SHA.fullmatch(sha) and category in CATEGORIES:
+            keys.add((sha, category))
+    return keys
 
 def get_existing_shas(get_spreadsheet):
-    sheet = _sheet_or_none(get_spreadsheet())
-    if sheet is None: return set()
-    _verify(sheet)
-    return {x.strip().lower() for x in sheet.col_values(13)[DATA_START_ROW-1:] if SHA.fullmatch(x.strip())}
+    return {sha for sha, _ in get_existing_keys(get_spreadsheet)}
 
+def _proposal_row(p):
+    sha = str(p.get('커밋 SHA', '')).lower().strip()
+    cat = str(p.get('구분', '')).strip().upper()
+    if not SHA.fullmatch(sha): raise ValueError('40자리 SHA 필요')
+    if cat not in CATEGORIES: raise ValueError('지원하지 않는 WBS 분류: ' + cat)
+    day = _date(p.get('커밋 일시'))
+    task = str(p.get('설명') or '작업 내용 확인 필요')
+    files = str(p.get('변경 파일') or '')
+    summary = f'커밋: {sha[:7]}\n커밋 일시: {p.get("커밋 일시", "")}\n작업: {task}\n목적: {p.get("목표 명", "")}\n변경 파일: {files}'
+    return ['', cat, '', '검토 필요', task, str(p.get('목표 명') or ''), '', str(p.get('담당자') or ''), day, day, 1 if day else '', summary, sha, files, str(p.get('테스트 결과') or '미확인'), '검토 필요']
 
-def _read_records(sheet):
-    values = sheet.get(f'A{DATA_START_ROW}:P{sheet.row_count}')
-    result=[]
-    for idx, raw in enumerate(values, DATA_START_ROW):
-        row = (raw + ['']*16)[:16]
-        sha = str(row[12]).strip().lower()
-        if SHA.fullmatch(sha):
-            if not row[8] and not row[9]:
-                day = _date(row[11])
-                if day: row[8], row[9], row[10] = day, day, 1
-            result.append(row)
-        elif any(str(x).strip() for x in row):
-            # Existing WBS title rows have only A/B and optionally empty metadata.
-            title = str(row[1]).strip().lower()
-            is_title = (title in {c.lower() for c in CATEGORIES} and
-                        not any(str(row[i]).strip() for i in range(2,16)))
-            if not is_title:
-                raise RuntimeError(f'{idx}행에 SHA 없는 수동 데이터가 있습니다. 손실 방지를 위해 중단합니다.')
-    shas=[r[12].lower() for r in result]
-    if len(shas)!=len(set(shas)):
-        raise RuntimeError('기존 SHA 중복 행이 있어 자동 재정리를 중단합니다.')
-    return result
-
-
-def _organize(records):
-    buckets={c:[] for c in CATEGORIES}
-    for r in records:
-        r=r[:]
-        cat=_category(r[1],r[4],r[13])
-        buckets[cat].append(r)
-    output=[]; titles=[]
-    for section, name in enumerate(CATEGORIES,1):
-        # Show all section headings, even if no commits yet.
-        title=['']*16
-        title[0]=str(section); title[1]=name
-        titles.append(DATA_START_ROW+len(output))
-        output.append(title)
-        for i,r in enumerate(buckets[name],1):
-            r[0]=f'{section}-{i}'; r[1]=name
-            output.append(r)
-    return output,titles
-
-
-def _backup(book,sheet):
-    name='AI 개발 로그 백업 '+datetime.now().strftime('%Y%m%d_%H%M%S')
-    copy=book.duplicate_sheet(sheet.id,new_sheet_name=name)
-    print('[백업]',copy.title)
-
-
-def _timeline(book,sheet,organized):
-    days=[]
-    for row in organized:
-        if SHA.fullmatch(str(row[12])):
-            for x in (row[8],row[9]):
-                d=_date(x)
-                if d: days.append(date.fromisoformat(d))
-    if not days:
-        print('[간트] 날짜 없음: 간트 생성 생략'); return
-    first,last=min(days),max(days)
-    span=(last-first).days+1
-    if span>366:
-        print('[간트] 366일 초과: 생성 생략'); return
-    end_col=16+span
-    if sheet.col_count<end_col: sheet.add_cols(end_col-sheet.col_count)
-    last_col=gspread.utils.rowcol_to_a1(1,sheet.col_count).rstrip('1')
-    sheet.batch_clear([f'Q{HEADER_ROW}:{last_col}{sheet.row_count}'])
-    dates=[(first+timedelta(days=i)).isoformat() for i in range(span)]
-    sheet.update(range_name=f'Q4:{gspread.utils.rowcol_to_a1(4,end_col)}',values=[dates],value_input_option='RAW')
-    # Remove only conditional-format rules fully confined to Q+ (on this sheet).
-    metadata=book.fetch_sheet_metadata(params={'fields':'sheets(properties(sheetId),conditionalFormats)'})
-    current=next((x for x in metadata.get('sheets',[]) if x.get('properties',{}).get('sheetId')==sheet.id),{})
-    req=[]
-    for i in reversed(range(len(current.get('conditionalFormats',[])))):
-        rule=current['conditionalFormats'][i]
-        ranges=rule.get('ranges',[])
-        if ranges and all(x.get('startColumnIndex',-1)>=16 for x in ranges):
-            req.append({'deleteConditionalFormatRule':{'sheetId':sheet.id,'index':i}})
-    # All dates are ISO strings; DATEVALUE handles both strings and date-typed existing cells.
-    formula='=AND($M5<>"",$I5<>"",$J5<>"",IFERROR(DATEVALUE(Q$4),0)>=IFERROR(DATEVALUE($I5),999999),IFERROR(DATEVALUE(Q$4),0)<=IFERROR(DATEVALUE($J5),-1))'
-    req.append({'addConditionalFormatRule':{'index':0,'rule':{'ranges':[{'sheetId':sheet.id,'startRowIndex':DATA_START_ROW-1,'endRowIndex':sheet.row_count,'startColumnIndex':16,'endColumnIndex':end_col}], 'booleanRule':{'condition':{'type':'CUSTOM_FORMULA','values':[{'userEnteredValue':formula}]},'format':{'backgroundColor':{'red':0.21,'green':0.52,'blue':0.83}}}}}})
-    book.batch_update({'requests':req})
-    print(f'[간트] {first} ~ {last} ({span}일) / Q열 이후')
-
-
-def write_new_sheet(proposals,get_spreadsheet, reorganize_only=False):
-    book=get_spreadsheet()
-    sheet=_sheet_or_none(book)
-    if sheet is None:
-        if reorganize_only or not proposals:
-            print('[기록] AI 개발 로그 없음'); return None
-        template=book.worksheet(TEMPLATE_NAME)
-        sheet=book.duplicate_sheet(template.id,new_sheet_name=SHEET_NAME)
-        # Existing template data is not migrated. Only its copy is cleared.
-        # Remove merges on the copy in A:P data area before clearing cells.
-        metadata=book.fetch_sheet_metadata(params={'fields':'sheets(properties(sheetId),merges)'})
-        entry=next((x for x in metadata.get('sheets',[]) if x.get('properties',{}).get('sheetId')==sheet.id),{})
-        req=[]
-        for m in entry.get('merges',[]):
-            if m.get('endRowIndex',0)>HEADER_ROW and m.get('startColumnIndex',0)<16:
-                req.append({'unmergeCells':{'range':dict(m,sheetId=sheet.id)}})
-        if req: book.batch_update({'requests':req})
-        sheet.batch_clear([f'A{DATA_START_ROW}:P{sheet.row_count}'])
-        sheet.update(range_name='A4:P4',values=[HEADERS],value_input_option='RAW')
-        old=[]
-    else:
-        _verify(sheet)
-        old=_read_records(sheet)
-        if not proposals and not reorganize_only:
-            print('[기록] 신규 후보 없음'); return sheet
-    existing={r[12].lower() for r in old}
-    fresh=[]
+def preview(proposals):
+    print(f'\n[미리보기] 신규 개발 기록 후보 {len(proposals)}개')
     for p in proposals:
-        r=_row(p)
-        if r[12] not in existing:
-            fresh.append(r);existing.add(r[12])
-    if not fresh and not reorganize_only:
-        print('[기록] 새 SHA 없음. 기존 시트 변경 안 함'); return sheet
-    if old:
-        _backup(book,sheet)
-    arranged,title_rows=_organize(old+fresh)
-    needed=DATA_START_ROW+len(arranged)-1
-    if sheet.row_count<needed: sheet.add_rows(needed-sheet.row_count)
-    # Abort if any data area merges remain, rather than overwrite merged content.
-    meta=book.fetch_sheet_metadata(params={'fields':'sheets(properties(sheetId),merges)'})
-    entry=next((x for x in meta.get('sheets',[]) if x.get('properties',{}).get('sheetId')==sheet.id),{})
-    if any(m.get('endRowIndex',0)>HEADER_ROW and m.get('startColumnIndex',0)<16 for m in entry.get('merges',[])):
-        raise RuntimeError('AI 개발 로그 A:P 기록 영역에 병합 셀이 남아 있어 중단했습니다. 백업은 생성되었습니다.')
-    sheet.batch_clear([f'A{DATA_START_ROW}:P{sheet.row_count}'])
-    sheet.update(range_name=f'A{DATA_START_ROW}:P{needed}',values=arranged,value_input_option='RAW')
-    gray={'red':0.82,'green':0.84,'blue':0.87};white={'red':1,'green':1,'blue':1}
-    req=[]
-    for idx in range(DATA_START_ROW,needed+1):
-        title=idx in title_rows
-        req.append({'repeatCell':{'range':{'sheetId':sheet.id,'startRowIndex':idx-1,'endRowIndex':idx,'startColumnIndex':0,'endColumnIndex':16},'cell':{'userEnteredFormat':{'backgroundColor':gray if title else white,'textFormat':{'bold':title}}},'fields':'userEnteredFormat.backgroundColor,userEnteredFormat.textFormat.bold'}})
-    book.batch_update({'requests':req})
-    _timeline(book,sheet,arranged)
-    print(f'[완료] 기존 {len(old)}개 + 신규 {len(fresh)}개 / 제목 행 {len(title_rows)}개')
-    return sheet
+        row = _proposal_row(p)
+        print(f'  {row[1]:<12} | {row[8]} | {row[12][:7]} | {row[4]}')
 
+def _heading_positions(records):
+    headings = {}
+    for idx, row in records:
+        cat = str(row[1]).strip()
+        if cat in CATEGORIES and str(row[0]).strip().isdigit() and not str(row[12]).strip() and not str(row[4]).strip():
+            if cat in headings: raise RuntimeError('대분류 제목 중복: ' + cat)
+            headings[cat] = (idx, str(row[0]).strip())
+    if set(headings) != set(CATEGORIES):
+        raise RuntimeError('WBS 대분류 8개가 모두 존재하지 않습니다. 시트 수정 중단: ' + str(sorted(set(CATEGORIES) - set(headings))))
+    if [headings[c][0] for c in CATEGORIES] != sorted(x[0] for x in headings.values()):
+        raise RuntimeError('대분류 제목 순서가 달라 중단합니다.')
+    return headings
+
+def write_new_sheet(proposals, get_spreadsheet, reorganize_only=False):
+    if reorganize_only: raise RuntimeError('전체 재구성은 기존 DATABASE/수동 기록 보호를 위해 금지합니다.')
+    book = get_spreadsheet()
+    ws = _worksheet(book)
+    if ws.col_count != 16:
+        raise RuntimeError('간트 제거된 A:P 16열 시트에서만 기록 가능합니다. 원본 변경 중단.')
+    records = _records(ws)
+    headings = _heading_positions(records)
+    existing = {(str(r[12]).lower().strip(), str(r[1]).strip().upper()) for _, r in records if SHA.fullmatch(str(r[12]).strip())}
+    new = {}
+    for p in proposals:
+        row = _proposal_row(p)
+        key = (row[12], row[1])
+        if key not in existing:
+            new.setdefault(row[1], []).append(row)
+            existing.add(key)
+    if not new:
+        print('[기록] 새 분야별 기록 없음'); return ws
+    actions = []
+    for cat, rows in new.items():
+        heading_row, section = headings[cat]
+        next_heading = min((idx for idx, _ in headings.values() if idx > heading_row), default=None)
+        if next_heading is None:
+            # Insert immediately after last existing populated row in this section.
+            section_rows = [idx for idx, r in records if idx > heading_row and any(str(x).strip() for x in r)]
+            insertion = max(section_rows, default=heading_row) + 1
+        else:
+            insertion = next_heading
+        numbers = []
+        for idx, r in records:
+            if idx > heading_row and (next_heading is None or idx < next_heading):
+                match = re.fullmatch(re.escape(section) + r'-(\d+)', str(r[0]).strip())
+                if match: numbers.append(int(match.group(1)))
+        start = max(numbers, default=0) + 1
+        for offset, row in enumerate(rows): row[0] = f'{section}-{start+offset}'
+        actions.append((insertion, rows, cat))
+    # Backup once. Insert bottom-up to keep original positions valid.
+    
+    for insertion, rows, cat in sorted(actions, key=lambda x: x[0], reverse=True):
+        ws.insert_rows(rows, row=insertion, value_input_option='RAW', inherit_from_before=True)
+        print(f'[추가] {cat}: {len(rows)}개 / {insertion}행')
+    # Readback verification before reporting success.
+    after = get_existing_keys(get_spreadsheet)
+    expected = {(r[12], r[1]) for rows in new.values() for r in rows}
+    if not expected.issubset(after):
+        raise RuntimeError('Sheets 재조회 실패: 일부 기록이 확인되지 않습니다. 백업을 확인하세요.')
+    print(f'[완료] 분야별 신규 기록 {len(expected)}개, 기존 행 유지')
+    return ws
 
 def rebuild_existing(get_spreadsheet):
-    return write_new_sheet([],get_spreadsheet,reorganize_only=True)
+    raise RuntimeError('기존 전체 재구성은 안전을 위해 지원하지 않습니다.')

@@ -1,0 +1,37 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Frontend",
+    "main_task": "브랜치 연결 실습",
+    "code_changes": [
+      "Layout 컴포넌트에 Outlet 컴포넌트를 추가"
+    ],
+    "purpose": "브랜치 연결을 위한 실습을 위해 Layout 컴포넌트를 수정",
+    "test_result": "테스트 결과 또는 실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "gkdud",
+    "commit_hash": "cc67fcf728f32919d458cf9567ef900b322bce99",
+    "short_hash": "cc67fcf",
+    "commit_date": "2026-12-11T10:41:16+09:00",
+    "commit_message": "브랜치 연결 실습해보는 것",
+    "files": [
+      {
+        "path": "frontend/src/App.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "frontend/src/components/Layout.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: frontend/src/App.js =====\n@@ -1,5 +1,6 @@\n import React from \"react\";\n import \"./App.css\";\n+import Layout from \"./Layout\";\n \n import {\n   BrowserRouter as Router,\n\n===== FILE: frontend/src/components/Layout.js =====\n@@ -0,0 +1,44 @@\n+import React from \"react\";\n+import { Outlet } from \"react-router-dom\";\n+import styled from \"styled-components\";\n+\n+const Container = styled.div`\n+  min-height: 100vh;\n+  display: flex;\n+  flex-direction: column;\n+  background: var(--bg);\n+`;\n+\n+const Header = styled.header`\n+  width: 100%;\n+  min-height: 80px;\n+  background: var(--surface);\n+  border-bottom: 1px solid var(--border);\n+`;\n+\n+const Main = styled.main`\n+  flex: 1;\n+  width: 100%;\n+  background: var(--bg);\n+`;\n+\n+const Footer = styled.footer`\n+  width: 100%;\n+  min-height: 60px;\n+  background: var(--surface);\n+  border-top: 1px solid var(--border);\n+`;\n+\n+export default function Layout() {\n+  return (\n+    <Container>\n+      <Header />\n+\n+      <Main>\n+        <Outlet />\n+      </Main>\n+\n+      <Footer />\n+    </Container>\n+  );\n+}\n",
+    "diff_length": 1051
+  }
+}

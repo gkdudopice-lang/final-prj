@@ -1,0 +1,31 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Frontend",
+    "main_task": "API URL 변경 작업",
+    "code_changes": [
+      "WS_URL 값 변경"
+    ],
+    "purpose": "API URL을 개발 환경에서 테스트할 수 있도록 변경",
+    "test_result": "테스트 결과 또는 실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "sgm",
+    "commit_hash": "9555512190d1ff374a9e07090e9dc8a13d9e9829",
+    "short_hash": "9555512",
+    "commit_date": "2026-12-14T10:13:40+09:00",
+    "commit_message": "api추가",
+    "files": [
+      {
+        "path": "frontend/src/api/AxiosInstance.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: frontend/src/api/AxiosInstance.js =====\n@@ -1,7 +1,7 @@\n import axios from \"axios\";\n \n export const HM_DOMAIN = \"http://localhost:8111\";\n-export const WS_URL = \"ws://localhost:8111/ws/chat\";\n+export const WS_URL = \"ws://localhost:8111/ws\";\n \n const AxiosInstance = axios.create({\n   baseURL: HM_DOMAIN,\n",
+    "diff_length": 315
+  }
+}

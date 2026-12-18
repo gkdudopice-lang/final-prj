@@ -1,0 +1,461 @@
+{
+  "database": "final_prj",
+  "columns": [
+    {
+      "TABLE_NAME": "chat_message",
+      "COLUMN_NAME": "message_id",
+      "ORDINAL_POSITION": 1,
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "PRI",
+      "EXTRA": "auto_increment"
+    },
+    {
+      "TABLE_NAME": "chat_message",
+      "COLUMN_NAME": "message",
+      "ORDINAL_POSITION": 2,
+      "COLUMN_TYPE": "text",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_message",
+      "COLUMN_NAME": "sender",
+      "ORDINAL_POSITION": 3,
+      "COLUMN_TYPE": "varchar(255)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_message",
+      "COLUMN_NAME": "sent_at",
+      "ORDINAL_POSITION": 4,
+      "COLUMN_TYPE": "datetime(6)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_message",
+      "COLUMN_NAME": "room_id",
+      "ORDINAL_POSITION": 5,
+      "COLUMN_TYPE": "varchar(36)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "MUL",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_room",
+      "COLUMN_NAME": "room_id",
+      "ORDINAL_POSITION": 1,
+      "COLUMN_TYPE": "varchar(36)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "PRI",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_room",
+      "COLUMN_NAME": "deleted",
+      "ORDINAL_POSITION": 2,
+      "COLUMN_TYPE": "bit(1)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_room",
+      "COLUMN_NAME": "name",
+      "ORDINAL_POSITION": 3,
+      "COLUMN_TYPE": "varchar(255)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_room",
+      "COLUMN_NAME": "owner_user_id",
+      "ORDINAL_POSITION": 4,
+      "COLUMN_TYPE": "varchar(255)",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_room",
+      "COLUMN_NAME": "reg_data",
+      "ORDINAL_POSITION": 5,
+      "COLUMN_TYPE": "datetime(6)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_room",
+      "COLUMN_NAME": "room_type",
+      "ORDINAL_POSITION": 6,
+      "COLUMN_TYPE": "enum('AGENT','GENERAL')",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_room",
+      "COLUMN_NAME": "game_room_id",
+      "ORDINAL_POSITION": 7,
+      "COLUMN_TYPE": "varchar(36)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_room_participant",
+      "COLUMN_NAME": "id",
+      "ORDINAL_POSITION": 1,
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "PRI",
+      "EXTRA": "auto_increment"
+    },
+    {
+      "TABLE_NAME": "chat_room_participant",
+      "COLUMN_NAME": "joined_at",
+      "ORDINAL_POSITION": 2,
+      "COLUMN_TYPE": "datetime(6)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_room_participant",
+      "COLUMN_NAME": "left_at",
+      "ORDINAL_POSITION": 3,
+      "COLUMN_TYPE": "datetime(6)",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_room_participant",
+      "COLUMN_NAME": "status",
+      "ORDINAL_POSITION": 4,
+      "COLUMN_TYPE": "varchar(20)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_room_participant",
+      "COLUMN_NAME": "user_id",
+      "ORDINAL_POSITION": 5,
+      "COLUMN_TYPE": "varchar(100)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "chat_room_participant",
+      "COLUMN_NAME": "room_id",
+      "ORDINAL_POSITION": 6,
+      "COLUMN_TYPE": "varchar(36)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "MUL",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "games",
+      "COLUMN_NAME": "id",
+      "ORDINAL_POSITION": 1,
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "PRI",
+      "EXTRA": "auto_increment"
+    },
+    {
+      "TABLE_NAME": "games",
+      "COLUMN_NAME": "created_at",
+      "ORDINAL_POSITION": 2,
+      "COLUMN_TYPE": "datetime(6)",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "games",
+      "COLUMN_NAME": "problem",
+      "ORDINAL_POSITION": 3,
+      "COLUMN_TYPE": "text",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "games",
+      "COLUMN_NAME": "source_file",
+      "ORDINAL_POSITION": 4,
+      "COLUMN_TYPE": "varchar(255)",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "games",
+      "COLUMN_NAME": "title",
+      "ORDINAL_POSITION": 5,
+      "COLUMN_TYPE": "varchar(200)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "games",
+      "COLUMN_NAME": "truth",
+      "ORDINAL_POSITION": 6,
+      "COLUMN_TYPE": "text",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "member",
+      "COLUMN_NAME": "id",
+      "ORDINAL_POSITION": 1,
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "PRI",
+      "EXTRA": "auto_increment"
+    },
+    {
+      "TABLE_NAME": "member",
+      "COLUMN_NAME": "authority",
+      "ORDINAL_POSITION": 2,
+      "COLUMN_TYPE": "enum('ROLE_ADMIN','ROLE_USER')",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "member",
+      "COLUMN_NAME": "nickname",
+      "ORDINAL_POSITION": 3,
+      "COLUMN_TYPE": "varchar(30)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "UNI",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "member",
+      "COLUMN_NAME": "pwd",
+      "ORDINAL_POSITION": 4,
+      "COLUMN_TYPE": "varchar(255)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "member",
+      "COLUMN_NAME": "user_id",
+      "ORDINAL_POSITION": 5,
+      "COLUMN_TYPE": "varchar(50)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "UNI",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "member_photo",
+      "COLUMN_NAME": "member_id",
+      "ORDINAL_POSITION": 1,
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "PRI",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "member_photo",
+      "COLUMN_NAME": "photo",
+      "ORDINAL_POSITION": 2,
+      "COLUMN_TYPE": "mediumblob",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "refresh_token",
+      "COLUMN_NAME": "id",
+      "ORDINAL_POSITION": 1,
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "PRI",
+      "EXTRA": "auto_increment"
+    },
+    {
+      "TABLE_NAME": "refresh_token",
+      "COLUMN_NAME": "expires_at",
+      "ORDINAL_POSITION": 2,
+      "COLUMN_TYPE": "datetime(6)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "refresh_token",
+      "COLUMN_NAME": "token",
+      "ORDINAL_POSITION": 3,
+      "COLUMN_TYPE": "varchar(512)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "",
+      "EXTRA": ""
+    },
+    {
+      "TABLE_NAME": "refresh_token",
+      "COLUMN_NAME": "member_id",
+      "ORDINAL_POSITION": 4,
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null,
+      "COLUMN_KEY": "UNI",
+      "EXTRA": ""
+    }
+  ],
+  "indexes": [
+    {
+      "TABLE_NAME": "chat_message",
+      "INDEX_NAME": "FKfvbc4wvhk51y0qtnjrbminxfu",
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "room_id",
+      "NON_UNIQUE": 1,
+      "INDEX_TYPE": "BTREE"
+    },
+    {
+      "TABLE_NAME": "chat_message",
+      "INDEX_NAME": "PRIMARY",
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "message_id",
+      "NON_UNIQUE": 0,
+      "INDEX_TYPE": "BTREE"
+    },
+    {
+      "TABLE_NAME": "chat_room",
+      "INDEX_NAME": "PRIMARY",
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "room_id",
+      "NON_UNIQUE": 0,
+      "INDEX_TYPE": "BTREE"
+    },
+    {
+      "TABLE_NAME": "chat_room_participant",
+      "INDEX_NAME": "PRIMARY",
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "id",
+      "NON_UNIQUE": 0,
+      "INDEX_TYPE": "BTREE"
+    },
+    {
+      "TABLE_NAME": "chat_room_participant",
+      "INDEX_NAME": "uk_room_participant",
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "room_id",
+      "NON_UNIQUE": 0,
+      "INDEX_TYPE": "BTREE"
+    },
+    {
+      "TABLE_NAME": "chat_room_participant",
+      "INDEX_NAME": "uk_room_participant",
+      "SEQ_IN_INDEX": 2,
+      "COLUMN_NAME": "user_id",
+      "NON_UNIQUE": 0,
+      "INDEX_TYPE": "BTREE"
+    },
+    {
+      "TABLE_NAME": "games",
+      "INDEX_NAME": "PRIMARY",
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "id",
+      "NON_UNIQUE": 0,
+      "INDEX_TYPE": "BTREE"
+    },
+    {
+      "TABLE_NAME": "member",
+      "INDEX_NAME": "PRIMARY",
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "id",
+      "NON_UNIQUE": 0,
+      "INDEX_TYPE": "BTREE"
+    },
+    {
+      "TABLE_NAME": "member",
+      "INDEX_NAME": "uk_member_nickname",
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "nickname",
+      "NON_UNIQUE": 0,
+      "INDEX_TYPE": "BTREE"
+    },
+    {
+      "TABLE_NAME": "member",
+      "INDEX_NAME": "UKa9bw6sk85ykh4bacjpu0ju5f6",
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "user_id",
+      "NON_UNIQUE": 0,
+      "INDEX_TYPE": "BTREE"
+    },
+    {
+      "TABLE_NAME": "member_photo",
+      "INDEX_NAME": "PRIMARY",
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "member_id",
+      "NON_UNIQUE": 0,
+      "INDEX_TYPE": "BTREE"
+    },
+    {
+      "TABLE_NAME": "refresh_token",
+      "INDEX_NAME": "PRIMARY",
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "id",
+      "NON_UNIQUE": 0,
+      "INDEX_TYPE": "BTREE"
+    },
+    {
+      "TABLE_NAME": "refresh_token",
+      "INDEX_NAME": "UKdnbbikqdsc2r2cee1afysqfk9",
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "member_id",
+      "NON_UNIQUE": 0,
+      "INDEX_TYPE": "BTREE"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Backend",
+    "main_task": "AxiosInstance.js에서 Access Token 만료 시각 처리를 수정",
+    "code_changes": [
+      "AxiosInstance.js에서 accessTokenExpiresAt 값을 localStorage에 저장하고, 만료까지 남은 시간을 계산"
+    ],
+    "purpose": "Access Token이 만료될 때 자동으로 재발급하도록 수정",
+    "test_result": "테스트 결과 또는 실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "sgm",
+    "commit_hash": "535058949c4d1b6f109e602c9cfff43aa817d540",
+    "short_hash": "5350589",
+    "commit_date": "2026-12-14T15:35:25+09:00",
+    "commit_message": "리이슈 폭주 고침",
+    "files": [
+      {
+        "path": "frontend/src/api/AxiosInstance.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: frontend/src/api/AxiosInstance.js =====\n@@ -30,56 +30,67 @@ export const clearAuth = () => {\n export const saveAuth = (data) => {\n   const hasPreviousToken = !!localStorage.getItem(\"accessToken\");\n \n+  const expiresIn = Number(data.accessTokenExpiresIn);\n+\n+  if (!Number.isFinite(expiresIn) || expiresIn <= 0) {\n+    console.error(\"잘못된 accessTokenExpiresIn:\", data.accessTokenExpiresIn);\n+    throw new Error(\"Access Token 만료 시간이 올바르지 않습니다.\");\n+  }\n+\n   localStorage.setItem(\"accessToken\", data.accessToken);\n   localStorage.setItem(\"refreshToken\", data.refreshToken);\n \n-  // 서버에서 받은 Access Token 만료 시각\n-  localStorage.setItem(\"accessTokenExpiresAt\", data.accessTokenExpiresIn);\n+  // 서버 값이 만료까지 남은 시간(ms)이라고 가정\n+  const expiresAt = Date.now() + expiresIn;\n \n-  // 로그 출력\n-  console.log(hasPreviousToken ? \"🔄 토큰 재발급 성공\" : \"🔐 로그인 토큰 저장\");\n+  localStorage.setItem(\"accessTokenExpiresAt\", String(expiresAt));\n \n-  console.log(\n-    \"새 Access Token 만료까지 남은 시간:\",\n-    Math.round((data.accessTokenExpiresIn - Date.now()) / 1000),\n-    \"초\",\n-  );\n+  console.log(hasPreviousToken ? \"토큰 재발급 성공\" : \"로그인 토큰 저장\");\n+  console.log(\"토큰 만료까지:\", Math.round(expiresIn / 1000), \"초\");\n \n-  // 자동 재발급 예약\n-  scheduleAutoReissue(data.accessTokenExpiresIn);\n+  scheduleAutoReissue(expiresAt);\n };\n \n // 만료 10초 전에 자동 재발급 예약\n export const scheduleAutoReissue = (expiresAt) => {\n   if (reissueTimer) {\n     clearTimeout(reissueTimer);\n+    reissueTimer = null;\n   }\n \n   if (!expiresAt || !localStorage.getItem(\"refreshToken\")) {\n     return;\n   }\n \n-  const delay = Math.max(Number(expiresAt) - Date.now() - 10000, 0);\n+  const remainingTime = Number(expiresAt) - Date.now();\n \n-  reissueTimer = setTimeout(() => {\n-    console.log(\"⏰ Access Token 만료 임박! 자동 재발급 시작\");\n-    reissueWithLock().catch((error) => {\n-      console.error(\"자동 토큰 재발급 실패:\", error);\n+  if (remainingTime <= 0) {\n+    console.error(\"토큰 만료 시간이 이미 지났습니다:\", expiresAt);\n+    return;\n+  }\n \n-      // 일시적인 네트워크 오류라면 잠시 후 다시 시도\n-      if (error.response?.status !== 401 && error.response?.status !== 403) {\n-        reissueTimer = setTimeout(() => {\n-          reissueWithLock().catch(console.error);\n-        }, 5000);\n-      } else {\n+  const delay = Math.max(remainingTime - 10000, 1000);\n+\n+  console.log(\"다음 재발급까지:\", Math.round(delay / 1000), \"초\");\n+\n+  reissueTimer = setTimeout(async () => {\n+    try {\n+      await reissueWithLock();\n+    } catch (error) {\n+      console.error(\"자동 재발급 실패:\", error);\n+\n+      if ([401, 403].includes(error.response?.status)) {\n         clearAuth();\n         alert(\"로그인이 만료되었습니다. 다시 로그인해 주세요.\");\n         window.location.href = \"/login\";\n+      } else {\n+        reissueTimer = setTimeout(() => {\n+          reissueWithLock().catch(console.error);\n+        }, 5000);\n       }\n-    });\n+    }\n   }, delay);\n };\n-\n // 토큰 재발급 요청\n const requestReissue = async (previousAccessToken) => {\n   // 다른 탭에서 이미 갱신했다면 새 토큰 사용\n@@ -146,19 +157,15 @@ window.addEventListener(\"storage\", (event) => {\n   }\n });\n // 모든 요청에 JWT 자동 첨부\n-AxiosInstance.interceptors.request.use(\n-  (config) => {\n-    const accessToken = localStorage.getItem(\"accessToken\");\n-\n-    if (accessToken) {\n-      config.headers.Authorization = `Bearer ${accessToken}`;\n-    }\n+AxiosInstance.interceptors.request.use((config) => {\n+  const accessToken = localStorage.getItem(\"accessToken\");\n \n-    return config;\n-  },\n-  (error) => Promise.reject(error),\n-);\n+  if (accessToken) {\n+    config.headers.Authorization = `Bearer ${accessToken}`;\n+  }\n \n+  return config;\n+});\n // 페이지 새로고침 후에도 자동 재발급 타이머 복구\n const savedExpiry = localStorage.getItem(\"accessTokenExpiresAt\");\n \n@@ -166,17 +173,6 @@ if (savedExpiry && localStorage.getItem(\"refreshToken\")) {\n   scheduleAutoReissue(savedExpiry);\n }\n \n-// 기존 요청 인터셉터\n-AxiosInstance.interceptors.request.use((config) => {\n-  const token = localStorage.getItem(\"accessToken\");\n-\n-  if (token) {\n-    config.headers.Authorization = `Bearer ${token}`;\n-  }\n-\n-  return config;\n-});\n-\n // 기존 401 자동 재발급 기능 유지\n AxiosInstance.interceptors.response.use(\n   (res) => res,\n",
+    "diff_length": 4054
+  }
+}

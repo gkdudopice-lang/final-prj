@@ -1,0 +1,32 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Config",
+    "main_task": "환경 변수 설정 파일 변경",
+    "code_changes": [
+      "MYSQL_ROOT_PASSWORD과 MYSQL_PASSWORD 변수 값 변경",
+      "JWT_SECRET 변수 값 변경"
+    ],
+    "purpose": "환경 변수 설정 파일을 최신 상태로 업데이트",
+    "test_result": "테스트 결과 또는 실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "sgm",
+    "commit_hash": "76e95eaa6e9eef8d0fdc0499a02eac45477c8d8d",
+    "short_hash": "76e95ea",
+    "commit_date": "2026-12-14T11:08:43+09:00",
+    "commit_message": "env 뺴고 다시 올림",
+    "files": [
+      {
+        "path": ".env.example",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: .env.example =====\n@@ -4,12 +4,12 @@\n # Docker Compose는 이 폴더의 .env 하나를 읽어 네 컨테이너에 전달합니다.\n \n # ── 필수 ──\n-MYSQL_ROOT_PASSWORD=1234\n-MYSQL_PASSWORD=1234\n+MYSQL_ROOT_PASSWORD=\n+MYSQL_PASSWORD=\n \n # JWT_SECRET은 반드시 Base64 문자열\n # 생성: openssl rand -base64 32\n-JWT_SECRET=sbnTIXeSE8srGrXivOUHKBpglZ3rDaNc3WdClctXfnhj23IYN/T8zgAm2LI6pbbgix2HRFIt11+qLQYYnmON/g==\n+JWT_SECRET=\n \n # backend와 rag가 같은 값을 사용\n # 생성: openssl rand -hex 32\n",
+    "diff_length": 434
+  }
+}

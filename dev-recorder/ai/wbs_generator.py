@@ -1,98 +1,60 @@
-"""Generate new WBS task proposals from Git/Ollama reports, without reading old WBS rows."""
-from pathlib import Path
-import re
+"""Create one WBS proposal per category, grounded in actual Git paths."""
+from pathlib import PurePosixPath
 
+CATEGORIES = ('BACKEND', 'FRONTEND', 'RAG / AI', 'TEST', 'DATABASE', '기타')
 
-def _paths(report):
-    result = []
-    for f in report.get('files', []):
-        if isinstance(f, str):
-            p = f
-        elif isinstance(f, dict):
-            p = f.get('path') or f.get('file_path') or f.get('filename') or f.get('new_path') or ''
-        else:
-            p = ''
-        if p and p not in result:
-            result.append(p)
-    return result
+def classify(path):
+    p = str(path).replace('\\', '/').lower().lstrip('./')
+    name = PurePosixPath(p).name
+    if '/test/' in '/' + p or '/tests/' in '/' + p or name.endswith(('.test.js', '.test.jsx', '.spec.js', '.spec.jsx', '_test.py')):
+        return 'TEST'
+    if p.startswith('backend/'):
+        return 'BACKEND'
+    if p.startswith('frontend/'):
+        return 'FRONTEND'
+    if p.startswith('rag/'):
+        return 'RAG / AI'
+    if p.startswith(('database/', 'db/', 'migrations/')) or name.endswith('.sql'):
+        return 'DATABASE'
+    return '기타'
 
-
-def _category(paths, report):
-    categories = set()
-    for p in paths:
-        s = p.replace('\\', '/').lower()
-        if s.startswith('frontend/'):
-            categories.add('Frontend')
-        elif s.startswith('backend/'):
-            categories.add('Backend')
-        elif s.startswith('rag/'):
-            categories.add('RAG')
-        elif '/test/' in s or s.endswith('.test.js'):
-            categories.add('Test')
-        else:
-            categories.add('기타')
-    if not categories:
-        categories.add(str(report.get('work_type') or report.get('task_type') or '기타'))
-    return ', '.join(sorted(categories))
-
-
-def generate_wbs_proposal(report, commit=None):
-    """Git 커밋과 AI 분석 결과를 이용해 WBS 후보 생성."""
-
-    commit = commit or {}
-
+def generate_wbs_proposals(report, commit=None):
     if not isinstance(report, dict):
-        print("[WBS 오류] AI 분석 결과가 없습니다.")
-        return None
-
-    paths = _paths(report)
-
+        raise ValueError('AI 분석 결과가 딕셔너리가 아닙니다.')
+    commit = commit or {}
+    paths = []
+    # Never let an AI-generated files list override the actual Git diff.
+    for f in commit.get('files', []):
+        path = f if isinstance(f, str) else (f.get('path') or f.get('file_path') or f.get('new_path') or '') if isinstance(f, dict) else ''
+        if path and path not in paths:
+            paths.append(path)
     if not paths:
-        return None
-
-    message = str(
-        report.get('commit_message')
-        or commit.get('message')
-        or ''
-    ).strip()
-
+        return []
+    groups = {}
+    for path in paths:
+        groups.setdefault(classify(path), []).append(path)
+    message = str(report.get('commit_message') or commit.get('message') or '').strip().splitlines()[0]
     task = str(report.get('main_task') or '').strip()
-
     if not task or task == '실제 코드 변경 없음':
         task = message or '작업 내용 확인 필요'
+    purpose = str(report.get('purpose') or report.get('development_purpose') or '').strip()
+    sha = str(commit.get('hash') or commit.get('commit_hash') or report.get('commit_hash') or '')
+    day = str(commit.get('date') or commit.get('commit_date') or report.get('commit_date') or '')
+    result = []
+    for category, files in groups.items():
+        result.append({
+            '구분': category,
+            '설명': f'[{category}] {task}',
+            '목표 명': purpose or task,
+            '담당자': str(commit.get('author') or commit.get('author_name') or ''),
+            '커밋 SHA': sha, '커밋 일시': day,
+            '변경 파일': ', '.join(files),
+            '테스트 결과': str(report.get('test_result') or '미확인'),
+            '상태': '검토 필요',
+        })
+    return result
 
-    purpose = str(
-        report.get('purpose')
-        or report.get('development_purpose')
-        or ''
-    ).strip()
-
-    # AI가 생성한 담당자가 아닌 Git 커밋 작성자 우선
-    author = str(
-        commit.get('author')
-        or commit.get('author_name')
-        or '미확인'
-    ).strip()
-
-    return {
-        '구분': _category(paths, report),
-        '설명': task,
-        '목표 명': purpose or task,
-        '담당자': '',
-        '커밋 SHA': str(
-            commit.get('hash')
-            or commit.get('commit_hash')
-            or report.get('commit_hash')
-            or ''
-        ),
-        '커밋 일시': str(
-            commit.get('date')
-            or commit.get('commit_date')
-            or report.get('commit_date')
-            or ''
-        ),
-        '변경 파일': ', '.join(paths),
-        '테스트 결과': str(report.get('test_result') or '미확인'),
-        '상태': 'WBS 생성 후보',
-        'WBS 순번': '',
-    }
+def generate_wbs_proposal(report, commit=None):
+    """Legacy single-proposal API; new recorder uses plural function."""
+    proposals = generate_wbs_proposals(report, commit)
+    return proposals[0] if proposals else None

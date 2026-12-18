@@ -1,0 +1,31 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Frontend",
+    "main_task": "비밀번호 생성 조건을 강화하기 위한 코드 변경",
+    "code_changes": [
+      "비밀번호 생성 시 8자 이상 및 특수문자 조건을 추가"
+    ],
+    "purpose": "비밀번호 생성 시 8자 이상 및 특수문자 조건을 포함하도록 수정하여 보안 강화",
+    "test_result": "테스트 결과 또는 실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "사용자이름",
+    "commit_hash": "44a46476fa2179b572d2b5ad66c285bc2029094a",
+    "short_hash": "44a4647",
+    "commit_date": "2026-12-11T16:33:00+09:00",
+    "commit_message": "[FIX] 비밀번호 생성 시 8자 이상 및 특수문자 조건 포함하게 수정",
+    "files": [
+      {
+        "path": "frontend/src/pages/Signup.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: frontend/src/pages/Signup.js =====\n@@ -18,8 +18,11 @@ const validate = ({ userId, nickname, pwd, pwdConfirm }) => {\n \n   if (!pwd) errors.pwd = \"비밀번호를 입력해 주세요.\";\n   else if (pwd.length < 8) errors.pwd = \"비밀번호는 8자 이상이어야 해요.\";\n-  else if (!/[A-Za-z]/.test(pwd) || !/\\d/.test(pwd))\n-    errors.pwd = \"영문과 숫자를 모두 포함해 주세요.\";\n+  else if (!/[A-Za-z]/.test(pwd)) errors.pwd = \"영문을 포함해 주세요.\";\n+  else if (!/\\d/.test(pwd)) errors.pwd = \"숫자를 포함해 주세요.\";\n+  else if (!/[^A-Za-z0-9]/.test(pwd))\n+    errors.pwd = \"특수문자(!@#$% 등)를 포함해 주세요.\";\n+  else if (/\\s/.test(pwd)) errors.pwd = \"비밀번호에 공백은 넣을 수 없어요.\";\n \n   if (!pwdConfirm) errors.pwdConfirm = \"비밀번호를 한 번 더 입력해 주세요.\";\n   else if (pwd !== pwdConfirm)\n@@ -121,7 +124,7 @@ function Signup() {\n         value={form.pwd}\n         onChange={handleChange}\n         placeholder=\"비밀번호\"\n-        hint=\"8자 이상, 영문과 숫자를 함께 사용해 주세요.\"\n+        hint=\"비밀번호는 8자 이상, 영문·숫자·특수문자를 모두 포함해야 합니다.\"\n         error={errors.pwd}\n         disabled={loading}\n       />\n",
+    "diff_length": 990
+  }
+}
