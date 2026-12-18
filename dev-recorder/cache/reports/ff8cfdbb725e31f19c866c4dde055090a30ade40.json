@@ -1,0 +1,32 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Frontend",
+    "main_task": "Home.js에서 채팅방 생성 및 이동 기능 수정",
+    "code_changes": [
+      "Home.js에서 roomId 변수 추가 및 사용",
+      "Home.js에서 navigate 함수 호출 수정"
+    ],
+    "purpose": "채팅방 생성 시 roomId를 사용하여 이동하도록 수정",
+    "test_result": "테스트 결과 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "sgm",
+    "commit_hash": "ff8cfdbb725e31f19c866c4dde055090a30ade40",
+    "short_hash": "ff8cfdb",
+    "commit_date": "2026-12-15T17:25:00+09:00",
+    "commit_message": "[add]Home.js.Chatting.js 수정",
+    "files": [
+      {
+        "path": "frontend/src/pages/Home.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: frontend/src/pages/Home.js =====\n@@ -748,18 +748,27 @@ function Home() {\n         name: roomName.trim(),\n       });\n \n+      // 백엔드가 반환한 UUID 문자열\n+      const roomId = String(response.data).trim().replace(/^\"|\"$/g, \"\");\n+\n+      console.log(\"생성된 roomId:\", roomId);\n+\n+      if (!roomId) {\n+        throw new Error(\"roomId가 비어 있습니다.\");\n+      }\n+\n       setIsModalOpen(false);\n       setRoomName(\"\");\n \n-      // 생성된 방을 홈 목록에 즉시 반영\n-      await fetchChatRooms();\n+      console.log(\"navigate 실행:\", `/room/${roomId}`);\n+\n+      navigate(`/room/${roomId}`);\n     } catch (error) {\n-      console.error(\"채팅방 생성 실패:\", error);\n+      console.error(\"채팅방 생성 또는 이동 실패:\", error);\n       console.error(\"서버 응답:\", error.response?.data);\n       alert(\"채팅방 생성에 실패했습니다.\");\n     }\n   };\n-\n   return (\n     <PageShell>\n       <HomeContainer className=\"home-page\">\n",
+    "diff_length": 858
+  }
+}

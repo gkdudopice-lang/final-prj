@@ -1,0 +1,6 @@
+﻿GitPython
+requests
+python-dotenv
+gspread
+google-auth
+openai

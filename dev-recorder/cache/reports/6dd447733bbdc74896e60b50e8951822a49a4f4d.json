@@ -1,0 +1,43 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Frontend",
+    "main_task": "새로고침 시 다크모드와 화이트모드를 적용할 수 있도록 테마 컨텍스트를 수정",
+    "code_changes": [
+      "Layout.js에서 테마 상태와 테마 변경 함수를 사용ThemeContext에서 가져오기"
+    ],
+    "purpose": "새로고침 시 다크모드와 화이트모드를 적용할 수 있도록 테마 컨텍스트를 수정하여 사용자 경험을 개선",
+    "test_result": "테스트 결과 또는 실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "gkdud",
+    "commit_hash": "6dd447733bbdc74896e60b50e8951822a49a4f4d",
+    "short_hash": "6dd4477",
+    "commit_date": "2026-12-17T10:31:03+09:00",
+    "commit_message": "새로고침 해도 다크모드 화이트모드 적용될 수 있도록 함",
+    "files": [
+      {
+        "path": "frontend/src/components/Layout.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "frontend/src/context/ThemeContext.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "frontend/src/index.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: frontend/src/components/Layout.js =====\n@@ -4,6 +4,7 @@ import { Link, Outlet, useNavigate } from \"react-router-dom\";\n import { clearAuth, getAccessToken } from \"../api/AxiosInstance\";\n import AxiosApi from \"../api/AxiosApi\";\n import LogoImg from \"../img/Logo.png\";\n+import { useTheme } from \"../context/ThemeContext\";\n \n /* ==============================\n    공통 스타일\n@@ -141,15 +142,7 @@ export default function Layout() {\n   // 헤더, 마이페이지, 채팅방이 같은 회원 정보를 사용한다.\n   const [account, setAccount] = useState({ status: \"loading\" });\n   const requestId = useRef(0);\n-\n-  const [theme, setTheme] = useState(\"dark\");\n-  useEffect(() => {\n-    document.documentElement.setAttribute(\"data-theme\", theme);\n-  }, [theme]);\n-\n-  const toggleTheme = () => {\n-    setTheme((prev) => (prev === \"dark\" ? \"light\" : \"dark\"));\n-  };\n+  const { theme, toggleTheme } = useTheme();\n \n   const loadUserInfo = useCallback(async () => {\n     const current = ++requestId.current;\n\n===== FILE: frontend/src/context/ThemeContext.js =====\n@@ -0,0 +1,47 @@\n+import { createContext, useContext, useState, useEffect } from \"react\";\n+\n+const ThemeContext = createContext(null);\n+\n+const STORAGE_KEY = \"theme\";\n+\n+// 저장된 테마 불러오기\n+const getInitialTheme = () => {\n+  const saved = localStorage.getItem(STORAGE_KEY);\n+\n+  if (saved === \"light\" || saved === \"dark\") {\n+    return saved;\n+  }\n+\n+  return \"dark\";\n+};\n+\n+// 전체 컴포넌트에 테마 제공\n+export const ThemeProvider = ({ children }) => {\n+  const [theme, setTheme] = useState(getInitialTheme);\n+\n+  useEffect(() => {\n+    document.documentElement.setAttribute(\"data-theme\", theme);\n+    localStorage.setItem(STORAGE_KEY, theme);\n+  }, [theme]);\n+\n+  const toggleTheme = () => {\n+    setTheme((prev) => (prev === \"dark\" ? \"light\" : \"dark\"));\n+  };\n+\n+  return (\n+    <ThemeContext.Provider value={{ theme, toggleTheme }}>\n+      {children}\n+    </ThemeContext.Provider>\n+  );\n+};\n+\n+// 테마 사용\n+export const useTheme = () => {\n+  const context = useContext(ThemeContext);\n+\n+  if (!context) {\n+    throw new Error(\"useTheme은 ThemeProvider 안에서만 사용할 수 있습니다.\");\n+  }\n+\n+  return context;\n+};\n\n===== FILE: frontend/src/index.js =====\n@@ -1,14 +1,17 @@\n-import React from 'react';\n-import ReactDOM from 'react-dom/client';\n-import './index.css';\n-import App from './App';\n-import reportWebVitals from './reportWebVitals';\n+import React from \"react\";\n+import ReactDOM from \"react-dom/client\";\n+import \"./index.css\";\n+import App from \"./App\";\n+import reportWebVitals from \"./reportWebVitals\";\n+import { ThemeProvider } from \"./context/ThemeContext\";\n \n-const root = ReactDOM.createRoot(document.getElementById('root'));\n+const root = ReactDOM.createRoot(document.getElementById(\"root\"));\n root.render(\n   <React.StrictMode>\n-    <App />\n-  </React.StrictMode>\n+    <ThemeProvider>\n+      <App />\n+    </ThemeProvider>\n+  </React.StrictMode>,\n );\n \n // If you want to start measuring performance in your app, pass a function\n",
+    "diff_length": 2935
+  }
+}

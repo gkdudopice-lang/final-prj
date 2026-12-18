@@ -1,0 +1,38 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Frontend",
+    "main_task": "화면 크기에 따른 최소 너비 유지와 디자인 조정",
+    "code_changes": [
+      "CSS 속성 값 변경",
+      "media query 조정"
+    ],
+    "purpose": "화면 크기에 따른 최소 너비를 유지하면서 디자인을 조정하여 좁은 화면에서도 홈과 같은 최소 너비로 마이페이지와 업적 배치를 유지",
+    "test_result": "테스트 결과 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "김민경",
+    "commit_hash": "f20cb518335a0e8cc90653e5cfd4957b0ac3bc19",
+    "short_hash": "f20cb51",
+    "commit_date": "2026-12-17T16:19:37+09:00",
+    "commit_message": "style: 좁은 화면에서 홈과 같은 최소 너비로 마이페이지와 업적 배치 유지",
+    "files": [
+      {
+        "path": "frontend/src/pages/Achievements.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "frontend/src/pages/MyPage.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: frontend/src/pages/Achievements.js =====\n@@ -36,10 +36,9 @@ const AchievementsSection = styled.section`\n   --earned: #efd397;\n   --locked: #b0a68d;\n   --count: #d4b576;\n-  --columns: 6;\n-  --row-height: clamp(78px, 7.2vw, 108px);\n-  --label-size: clamp(17px, 1.55vw, 22px);\n-  padding-top: clamp(16px, 2vw, 28px);\n+  --row-height: clamp(88px, 7.2vw, 108px);\n+  --label-size: clamp(19px, 1.55vw, 22px);\n+  padding-top: clamp(24px, 2vw, 28px);\n \n   [data-theme=\"light\"] & {\n     --earned: #483018;\n@@ -73,13 +72,13 @@ const AchievementsSection = styled.section`\n   }\n \n   .achievements-panel {\n-    margin-top: clamp(16px, 1.8vw, 26px);\n-    padding: clamp(21px, 3.55vh, 48px) clamp(22px, 3.25vw, 48px);\n+    margin-top: clamp(22px, 1.8vw, 26px);\n+    padding: clamp(21px, 3.55vh, 48px) clamp(40px, 3.25vw, 48px);\n   }\n \n   .achievements-list {\n     display: grid;\n-    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));\n+    grid-template-columns: repeat(6, minmax(0, 1fr));\n     grid-auto-rows: minmax(var(--row-height), auto);\n     overflow: clip;\n     margin: 0;\n@@ -118,59 +117,6 @@ const AchievementsSection = styled.section`\n     letter-spacing: 0.13em;\n     text-indent: 0.13em;\n   }\n-\n-  @media (max-width: 939px) {\n-    --columns: 4;\n-    --row-height: clamp(64px, 8.2vw, 82px);\n-\n-    .achievements-panel {\n-      margin-top: 14px;\n-      padding: 22px 16px;\n-    }\n-  }\n-\n-  @media (max-width: 650px) {\n-    --columns: 3;\n-    --row-height: clamp(64px, 17vw, 76px);\n-    --label-size: clamp(14px, 3.8vw, 17px);\n-\n-    .achievements-header h2 {\n-      font-size: 22px;\n-    }\n-\n-    .achievements-count {\n-      gap: 6px;\n-      font-size: 13px;\n-    }\n-\n-    .achievements-count strong {\n-      font-size: 20px;\n-    }\n-\n-    .achievements-total {\n-      font-size: 16px;\n-    }\n-\n-    .achievements-panel {\n-      margin-top: 12px;\n-      padding: 20px 10px;\n-    }\n-\n-    .achievements-panel .corner {\n-      width: 32px;\n-      height: 32px;\n-    }\n-\n-    .achievements-list li {\n-      letter-spacing: -0.04em;\n-    }\n-  }\n-\n-  @media (max-width: 369px) {\n-    --columns: 2;\n-    --row-height: 52px;\n-    --label-size: 15px;\n-  }\n `;\n \n function Achievements({ achievements = sampleAchievements }) {\n\n===== FILE: frontend/src/pages/MyPage.js =====\n@@ -23,9 +23,7 @@ import profileNicknameIcon from \"../assets/icons/profile-nickname.svg\";\n ======================================== */\n \n const MyPageContainer = styled(PageShell)`\n-  /* 반응형 크기 변수 */\n-  --page-padding: 10px;\n-  --page-gap: 14px;\n+  --inline-padding: clamp(34px, 2.8vw, 40px);\n   --avatar-size: 244px;\n   --panel-padding: 40px;\n \n@@ -34,19 +32,21 @@ const MyPageContainer = styled(PageShell)`\n   min-height: 100%;\n   display: flex;\n   flex-direction: column;\n-  gap: var(--page-gap);\n-  padding: var(--page-padding);\n+  padding: 10px;\n+  overflow: hidden;\n   box-sizing: border-box;\n   color: var(--text);\n+\n+  /* 홈과 같은 최소 너비를 유지하고 넘치는 부분은 바깥에서 자른다. */\n   .mypage-main {\n     flex: 1 0 auto;\n     display: flex;\n     flex-direction: column;\n     width: 100%;\n+    min-width: 1100px;\n     max-width: 1180px;\n     margin-inline: auto;\n-    min-width: 0;\n-    padding: clamp(16px, 2.8vh, 30px) clamp(16px, 2.8vw, 40px);\n+    padding: clamp(16px, 2.8vh, 30px) var(--inline-padding);\n   }\n   /* 페이지 제목 */\n   .mypage-title-area {\n@@ -297,7 +297,7 @@ const MyPageContainer = styled(PageShell)`\n     justify-content: center;\n     min-width: 0;\n     gap: 24px;\n-    padding: 20px clamp(20px, 2.8vw, 40px);\n+    padding: 20px var(--inline-padding);\n     border-left: 1px solid var(--border-strong);\n   }\n   /* 중앙 세로 구분선 */\n@@ -472,17 +472,8 @@ const MyPageContainer = styled(PageShell)`\n       padding: 16px;\n     }\n   }\n-  /* 작은 노트북 및 가로형 태블릿 */\n-  @media (max-width: 1099px) {\n-    --avatar-size: 190px;\n-    --panel-padding: 28px;\n-    .mypage-info {\n-      gap: 28px;\n-      padding: 20px 24px;\n-    }\n-  }\n-  /* 높이가 낮은 데스크톱 및 노트북 */\n-  @media (min-width: 901px) and (max-height: 800px) {\n+  /* 높이가 낮은 화면 */\n+  @media (max-height: 800px) {\n     .mypage-main {\n       padding-top: 16px;\n       padding-bottom: 16px;\n@@ -509,111 +500,6 @@ const MyPageContainer = styled(PageShell)`\n       gap: 10px;\n     }\n   }\n-  /* 세로형 태블릿 */\n-  @media (max-width: 900px) {\n-    --avatar-size: 210px;\n-    --panel-padding: 30px;\n-    .mypage-main {\n-      max-width: 670px;\n-    }\n-    .mypage-panel {\n-      min-height: 0;\n-      grid-template-columns: minmax(0, 1fr);\n-    }\n-    .mypage-avatar-area {\n-      padding: 16px 0 32px;\n-    }\n-    .mypage-info {\n-      gap: 28px;\n-      padding: 30px 12px 12px;\n-      border-left: none;\n-      border-top: 1px solid var(--border-strong);\n-    }\n-    /* 세로 구분선을 가로 구분선으로 변경 */\n-    .mypage-info::before {\n-      top: -1px;\n-      bottom: auto;\n-      left: 0;\n-      width: 100%;\n-      height: 1px;\n-      background: linear-gradient(\n-        90deg,\n-        transparent,\n-        var(--border-strong),\n-        var(--text-2),\n-        var(--border-strong),\n-        transparent\n-      );\n-    }\n-    .mypage-info::after {\n-      top: -1px;\n-      left: 50%;\n-    }\n-  }\n-  /* 모바일 */\n-  @media (max-width: 700px) {\n-    --page-padding: 8px;\n-    --page-gap: 10px;\n-\n-    --avatar-size: 200px;\n-    --panel-padding: 20px;\n-    .mypage-main {\n-      padding: 20px 6px;\n-    }\n-    .mypage-title-area h2 {\n-      font-size: 22px;\n-    }\n-    .mypage-title-area svg {\n-      width: 30px;\n-      height: 30px;\n-    }\n-    .mypage-content {\n-      padding: 24px 0;\n-    }\n-    .mypage-panel .corner {\n-      width: 36px;\n-      height: 36px;\n-    }\n-    .mypage-avatar-area {\n-      padding: 20px 0 30px;\n-    }\n-    .mypage-info {\n-      gap: 24px;\n-      padding: 28px 0 12px;\n-    }\n-    .mypage-field {\n-      gap: 10px;\n-    }\n-    .mypage-field-title {\n-      font-size: 18px;\n-    }\n-    .mypage-field-title .mypage-icon {\n-      width: 22px;\n-      height: 22px;\n-    }\n-    .mypage-field input {\n-      min-height: 46px;\n-      padding: 10px 14px;\n-      font-size: 15px;\n-    }\n-  }\n-  /* 작은 모바일 */\n-  @media (max-width: 360px) {\n-    --avatar-size: 170px;\n-    --panel-padding: 16px;\n-    .mypage-main {\n-      padding-block: 16px;\n-    }\n-    .mypage-avatar-frame {\n-      padding: 8px;\n-    }\n-    .mypage-info {\n-      gap: 20px;\n-    }\n-    .mypage-field input {\n-      padding: 10px 12px;\n-    }\n-  }\n   /* 애니메이션 최소화 설정 */\n   @media (prefers-reduced-motion: reduce) {\n     *,\n",
+    "diff_length": 6416
+  }
+}

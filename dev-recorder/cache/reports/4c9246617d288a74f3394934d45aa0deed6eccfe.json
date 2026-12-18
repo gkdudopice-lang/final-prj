@@ -1,0 +1,38 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Frontend",
+    "main_task": "로그인 페이지에서 로그인 기능을 수정하고, 라이트 모드 버튼 색상을 변경",
+    "code_changes": [
+      "index.css에서 --primary 색상을 변경",
+      "Login.js에서 AxiosApi.memberLogin 호출을 수정하여 form 객체를 전달"
+    ],
+    "purpose": "로그인 기능 문제 해결 및 라이트 모드 버튼 색상 변경",
+    "test_result": "테스트 결과 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "gkdud",
+    "commit_hash": "4c9246617d288a74f3394934d45aa0deed6eccfe",
+    "short_hash": "4c92466",
+    "commit_date": "2026-12-15T12:23:05+09:00",
+    "commit_message": "로그인 안되는 문제 해결 + 라이트 모드일 때 버튼 색상 조금 더 밝게 수정",
+    "files": [
+      {
+        "path": "frontend/src/index.css",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "frontend/src/pages/Login.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: frontend/src/index.css =====\n@@ -44,7 +44,7 @@\n   --text-2: #515b3d;\n   --text-3: #795b43;\n \n-  --primary: #515b3d;\n+  --primary: #859466;\n   --primary-hover: #68764c;\n   --primary-soft: #e0d9bf;\n \n\n===== FILE: frontend/src/pages/Login.js =====\n@@ -33,7 +33,7 @@ function Login() {\n \n     try {\n       setLoading(true);\n-      const res = await AxiosApi.memberLogin;\n+      const res = await AxiosApi.memberLogin(form);\n       // 토큰 저장 및 자동 재발급 예약\n       saveAuth(res.data);\n \n",
+    "diff_length": 489
+  }
+}
