@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import styled from "styled-components";
 import AxiosApi from "../api/AxiosApi";
+import { getAccessToken } from "../api/AxiosInstance";
 
 import bookIcon from "../assets/icons/book.svg";
 import usersIcon from "../assets/icons/users.svg";
@@ -20,7 +21,7 @@ import PageShell from "../components/pagedesign/PageShell";
 import Panel from "../components/pagedesign/Panel";
 import SectionTitle from "../components/pagedesign/SectionTitle";
 import Divider from "../components/pagedesign/Divider";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 
 /* ==============================
    디자인
@@ -28,18 +29,18 @@ import { useNavigate } from "react-router-dom";
 
 const HomeContainer = styled.div`
   width: 100%;
-  min-height: 100%;
+  min-height: 0;
   height: 100%;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 10px;
   color: var(--text);
-  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
 
   .home-layout {
     flex: 1;
-    min-width: 0;
+    min-width: 1100px;
     min-height: 0;
     display: grid;
     grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr) minmax(
@@ -69,7 +70,6 @@ const HomeContainer = styled.div`
   .home-section-title h2 {
     margin: 0;
     color: var(--text);
-    font-family: "Noto Serif KR", "Batang", serif;
     font-size: clamp(25px, 2.15vw, 34px);
     font-weight: 700;
     letter-spacing: -0.8px;
@@ -481,83 +481,59 @@ const HomeContainer = styled.div`
     }
   }
 
+  /* 태블릿 및 작은 화면 */
   @media (max-width: 1099px) {
     .home-layout {
-      grid-template-columns: minmax(200px, 1fr) minmax(0, 3fr);
-    }
-
-    .home-notices {
-      grid-column: 1 / -1;
+      grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr) minmax(
+          250px,
+          1.15fr
+        );
     }
 
     .home-rooms {
-      min-height: 490px;
+      min-height: 0;
     }
   }
 
-  @media (max-width: 700px) {
-    padding: 8px;
-    gap: 10px;
+  .home-section-title h2 {
+    font-size: 22px;
+  }
 
-    .home-layout {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+  .home-room-header {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
 
-    .home-center {
-      order: -1;
-      gap: 0;
-    }
+  .home-room-row {
+    grid-template-columns: minmax(0, 1fr) 58px 72px;
+    gap: 6px;
+    padding: 6px;
+  }
 
-    .home-rooms {
-      padding: 12px;
-    }
+  .home-room-name {
+    gap: 6px;
+    font-size: 14px;
+  }
 
-    .home-section-title h2 {
-      font-size: 22px;
-    }
+  .home-room-name svg {
+    width: 30px;
+    height: 30px;
+    padding: 5px;
+  }
 
-    .home-rule-item {
-      gap: 12px;
-    }
+  .home-room-count {
+    gap: 5px;
+    font-size: 13px;
+  }
 
-    .home-rules,
-    .home-notices {
-      padding: 22px 18px;
-    }
+  .home-room-count svg {
+    width: 14px;
+    height: 14px;
+  }
 
-    .home-room-row {
-      grid-template-columns: minmax(0, 1fr) 58px 72px;
-      gap: 6px;
-      padding: 6px;
-    }
-
-    .home-room-name {
-      gap: 6px;
-      font-size: 14px;
-    }
-
-    .home-room-name svg {
-      width: 30px;
-      height: 30px;
-      padding: 5px;
-    }
-
-    .home-room-count {
-      gap: 5px;
-      font-size: 13px;
-    }
-
-    .home-room-count svg {
-      width: 14px;
-      height: 14px;
-    }
-
-    .home-join-button button {
-      padding: 6px;
-      font-size: 12px;
-    }
+  .home-join-button button {
+    padding: 6px;
+    font-size: 12px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -572,6 +548,23 @@ const HomeContainer = styled.div`
     .home-create-button:hover svg {
       transform: none;
     }
+  }
+`;
+
+const CreateRoomForm = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  & > input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+  }
+
+  & > button {
+    flex-shrink: 0;
+    height: 42px;
   }
 `;
 
@@ -591,18 +584,29 @@ const notices = [
 ];
 
 const rules = [
-  { id: 1, icon: "chat", text: "질문은 방장만 가능" },
-  { id: 2, icon: "users", text: "인원수는 2인, 4인, 6인" },
+  {
+    id: 1,
+    icon: "chat",
+    text: (
+      <>
+        방장 <br />
+        일반 대화방 및 AI채팅 이용 가능
+        <br />
+        <br />
+        참여자 <br /> 일반 대화방 이용 및 방장의 AI대화 내용 확인 가능
+      </>
+    ),
+  },
+  { id: 2, icon: "users", text: "최대 6명까지 참여 가능" },
   {
     id: 3,
     icon: "alert",
     text: (
       <>
-        게임 도중 나갈 경우,
+        방장이 방을 나가면 방이 종료되고 게임도 함께 종료됩니다.
         <br />
-        10분 안에 접속하지 않으면
         <br />
-        게임이 초기화됩니다.
+        재접속, 중간에 참여시 게임 진행 상황은 참여자를 통해 공유받아야 합니다.
       </>
     ),
   },
@@ -663,15 +667,20 @@ function RoomUserIcon() {
    게임방 카드
 ============================== */
 
+/* 한 게임방 최대 인원 (서버가 maxParticipants 를 보내 주면 그 값을 우선 사용) */
+const MAX_PARTICIPANTS = 6;
+
 export function HomeRoomRow({ room, onJoin }) {
   const roomId = room.roomId ?? room.id;
   const title = room.title ?? room.name ?? "이름 없는 게임방";
   const participantCount =
     room.participantCount ?? room.currentParticipants ?? room.memberCount ?? 0;
-  const maxParticipants = room.maxParticipants ?? room.maxPlayers;
+  const maxParticipants =
+    room.maxParticipants ?? room.maxPlayers ?? MAX_PARTICIPANTS;
   const isPlaying = room.isPlaying ?? false;
 
-  const isFull = maxParticipants != null && participantCount >= maxParticipants;
+  // 최대 인원이 차면 입장 버튼 비활성화
+  const isFull = participantCount >= maxParticipants;
 
   const cannotJoin = isPlaying || isFull || !roomId;
 
@@ -685,9 +694,7 @@ export function HomeRoomRow({ room, onJoin }) {
       <div className="home-room-count">
         <RoomUserIcon />
         <span>
-          {maxParticipants != null
-            ? `${participantCount} / ${maxParticipants}`
-            : participantCount}
+          {`${participantCount} / ${maxParticipants}`}
         </span>
       </div>
 
@@ -708,58 +715,107 @@ function Home() {
   const [searchQuery, setSearchQuery] = React.useState("");
 
   const navigate = useNavigate();
+  const { status, reload } = useOutletContext();
+  const isLoggedIn = status === "ready";
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [rooms, setRooms] = useState([]);
 
-  // 게임방 목록 조회
-  const fetchChatRooms = async () => {
-    try {
-      const response = await AxiosApi.chatList();
-      console.log("게임방 목록 응답:", response.data);
-
-      const data = response.data;
-      const roomList = Array.isArray(data)
-        ? data
-        : (data?.rooms ?? data?.content ?? data?.data ?? []);
-
-      setRooms(Array.isArray(roomList) ? roomList : []);
-    } catch (error) {
-      console.error("게임방 목록 조회 실패:", error);
-      console.error("서버 응답:", error.response?.data);
+  // 방 목록도 인증이 필요하다. 로그아웃 후에는 이전 요청의 응답을 무시한다.
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setRooms([]);
+      setIsModalOpen(false);
+      setRoomName("");
+      return;
     }
+
+    let active = true;
+    let fetching = false;
+    const fetchChatRooms = async () => {
+      if (document.hidden || fetching || !getAccessToken()) return;
+      fetching = true;
+      try {
+        const { data } = await AxiosApi.chatList();
+        const roomList = Array.isArray(data)
+          ? data
+          : (data?.rooms ?? data?.content ?? data?.data ?? []);
+        // 게임마다 함께 생성된 AI 전용 방은 목록에 따로 표시하지 않는다.
+        if (active) {
+          setRooms(
+            Array.isArray(roomList)
+              ? roomList.filter((room) => room.roomType !== "AGENT")
+              : [],
+          );
+        }
+      } catch (error) {
+        if (active) console.error("게임방 목록 조회 실패:", error);
+      } finally {
+        fetching = false;
+      }
+    };
+    fetchChatRooms();
+    // 채팅방 참가자 목록과 같은 주기로 갱신하고, 탭을 다시 볼 때는 즉시 확인한다.
+    const timer = setInterval(fetchChatRooms, 3000);
+    document.addEventListener("visibilitychange", fetchChatRooms);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", fetchChatRooms);
+    };
+  }, [isLoggedIn]);
+
+  const requireLogin = () => {
+    if (isLoggedIn && getAccessToken()) return true;
+
+    setIsModalOpen(false);
+    if (status === "error") {
+      alert("로그인 상태를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.");
+      reload();
+    } else {
+      alert("로그인이 필요합니다");
+    }
+    return false;
   };
 
-  // 홈 화면 진입 시 목록 조회
-  useEffect(() => {
-    fetchChatRooms();
-  }, []);
+  const openCreateRoom = () => {
+    if (requireLogin()) setIsModalOpen(true);
+  };
 
   // 게임방 생성
   const handleCreateRoom = async () => {
+    if (!requireLogin()) return;
+
     if (!roomName.trim()) {
       alert("채팅방 이름을 입력해주세요.");
       return;
     }
 
     try {
-      const response = await AxiosApi.chatCreate({
+      const { data } = await AxiosApi.chatCreate({
         name: roomName.trim(),
       });
+
+      // 기존 서버는 방 ID 문자열을, 새 서버는 일반 방과 AI 방을 함께 반환한다.
+      const roomId = Array.isArray(data)
+        ? data.find((room) => room.roomType === "GENERAL")?.roomId
+        : typeof data === "string" && data.trim().replace(/^"|"$/g, "");
+
+      if (!roomId) {
+        throw new Error("roomId가 비어 있습니다.");
+      }
 
       setIsModalOpen(false);
       setRoomName("");
 
-      // 생성된 방을 홈 목록에 즉시 반영
-      await fetchChatRooms();
+      navigate(`/room/${roomId}`);
     } catch (error) {
-      console.error("채팅방 생성 실패:", error);
+      console.error("채팅방 생성 또는 이동 실패:", error);
       console.error("서버 응답:", error.response?.data);
       alert("채팅방 생성에 실패했습니다.");
     }
   };
-
   return (
     <PageShell>
       <HomeContainer className="home-page">
@@ -805,7 +861,8 @@ function Home() {
                   className="home-create-button"
                   aria-label="게임방 만들기"
                   title="게임방 만들기"
-                  onClick={() => setIsModalOpen(true)}
+                  disabled={status === "loading"}
+                  onClick={openCreateRoom}
                 >
                   <HomeIcon name="plus" size={30} />
                 </button>
@@ -816,7 +873,11 @@ function Home() {
               </div>
 
               <div className="home-room-list">
-                {rooms.length === 0 ? (
+                {status === "guest" ? (
+                  <p>로그인하면 게임방 목록을 볼 수 있습니다.</p>
+                ) : status === "error" ? (
+                  <p>로그인 상태를 확인할 수 없습니다.</p>
+                ) : status === "loading" ? null : rooms.length === 0 ? (
                   <p>생성된 게임방이 없습니다.</p>
                 ) : (
                   rooms.map((room) => {
@@ -882,20 +943,22 @@ function Home() {
       </HomeContainer>
 
       <Modal
-        isOpen={isModalOpen}
+        isOpen={isLoggedIn && isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title="게임방 만들기"
       >
-        <input
-          type="text"
-          placeholder="채팅방 이름을 입력하세요."
-          value={roomName}
-          onChange={(e) => setRoomName(e.target.value)}
-        />
+        <CreateRoomForm>
+          <Input
+            type="text"
+            placeholder="채팅방 이름을 입력하세요."
+            value={roomName}
+            onChange={(e) => setRoomName(e.target.value)}
+          />
 
-        <button type="button" onClick={handleCreateRoom}>
-          생성하기
-        </button>
+          <Btn type="button" onClick={handleCreateRoom}>
+            생성하기
+          </Btn>
+        </CreateRoomForm>
       </Modal>
     </PageShell>
   );

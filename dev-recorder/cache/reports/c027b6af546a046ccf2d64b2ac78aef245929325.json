@@ -1,0 +1,42 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Backend",
+    "main_task": "빌드 그래들 설정 변경",
+    "code_changes": [
+      "spring-boot-starter-data-jpa 추가",
+      "spring-boot-starter-webmvc 추가",
+      "spring-boot-starter-security 추가",
+      "spring-boot-starter-websocket 추가",
+      "spring-boot-starter-data-jpa-test 추가",
+      "spring-boot-starter-webmvc-test 추가",
+      "spring-boot-starter-security 추가",
+      "spring-boot-starter-websocket 추가",
+      "jjwt-api 라이브러리 추가",
+      "jjwt-impl 라이브러리 추가",
+      "jjwt-jackson 라이브러리 추가",
+      "spring-security-test 라이브러리 추가"
+    ],
+    "purpose": "빌드 그래들 설정을 수정하여 데이터베이스 연동, 웹 앱 개발, 보안 설정을 포함한 더 많은 기능을 추가",
+    "test_result": "테스트 결과 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "sgm",
+    "commit_hash": "c027b6af546a046ccf2d64b2ac78aef245929325",
+    "short_hash": "c027b6a",
+    "commit_date": "2026-12-11T10:08:23+09:00",
+    "commit_message": "빌드 그래들 수정",
+    "files": [
+      {
+        "path": "backend/build.gradle",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: backend/build.gradle =====\n@@ -25,19 +25,23 @@ ext {\n }\n \n dependencies {\n-    implementation 'org.springframework.modulith:spring-modulith-starter-core'\n-    // WebSocket 추가\n-    implementation 'org.springframework.boot:spring-boot-starter-websocket'\n+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'\n+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'\n     compileOnly 'org.projectlombok:lombok'\n-    developmentOnly 'org.springframework.boot:spring-boot-devtools'\n-    developmentOnly 'org.springframework.boot:spring-boot-docker-compose'\n+    runtimeOnly 'com.mysql:mysql-connector-j'\n     annotationProcessor 'org.projectlombok:lombok'\n-    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'\n-    testImplementation 'org.springframework.boot:spring-boot-starter-test'\n-    testImplementation 'org.springframework.modulith:spring-modulith-starter-test'\n+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'\n+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'\n     testCompileOnly 'org.projectlombok:lombok'\n     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'\n     testAnnotationProcessor 'org.projectlombok:lombok'\n+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'\n+    implementation 'org.springframework.boot:spring-boot-starter-security'\n+    implementation 'io.jsonwebtoken:jjwt-api:0.13.0'\n+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.13.0'\n+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.13.0'\n+    testImplementation 'org.springframework.security:spring-security-test'\n+    implementation 'org.springframework.boot:spring-boot-starter-websocket'\n }\n \n dependencyManagement {\n",
+    "diff_length": 1784
+  }
+}

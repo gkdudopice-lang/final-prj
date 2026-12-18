@@ -1,9 +1,7 @@
+
 package com.example.backend.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -18,8 +16,12 @@ import java.time.LocalDateTime;
 public class ChatRoom {
 
     @Id
-    @Column(name = "room_id",length = 36)
+    @Column(name = "room_id", length = 36)
     private String roomId;
+
+    // 같은 게임에 속한 채팅방을 연결하는 ID
+    @Column(name = "game_room_id", nullable = false, length = 36)
+    private String gameRoomId;
 
     @Column(nullable = false)
     private String name;
@@ -27,19 +29,43 @@ public class ChatRoom {
     @Column(name = "reg_data", nullable = false)
     private LocalDateTime regDate;
 
-    // 방장 userId (수정 가능성 있음)
+    // 방장 userId
     @Column(name = "owner_user_id")
     private String ownerUserId;
 
-    // 방 삭제 여부( 기존 방은 기본 false
-    @Column(name = "deleted",nullable = false)
+    // 방 삭제 여부
+    @Column(name = "deleted", nullable = false)
     private boolean deleted = false;
 
-    public ChatRoom(String roomId,String name,String ownerUserId) {
+    // 채팅방 유형
+    @Enumerated(EnumType.STRING)
+    @Column(name = "room_type", nullable = false)
+    private RoomType roomType;
+
+    public enum RoomType {
+        GENERAL,
+        AGENT
+    }
+
+    // 기존 방식: 기본 GENERAL 채팅방 생성
+    public ChatRoom(String roomId, String name, String ownerUserId) {
+        this(roomId, name, ownerUserId, RoomType.GENERAL, roomId);
+    }
+
+    // 채팅방 유형과 소속 게임방 ID를 지정하는 생성자
+    public ChatRoom(
+            String roomId,
+            String name,
+            String ownerUserId,
+            RoomType roomType,
+            String gameRoomId
+    ) {
         this.roomId = roomId;
         this.name = name;
-        this.ownerUserId =ownerUserId;
+        this.ownerUserId = ownerUserId;
         this.regDate = LocalDateTime.now();
-        this.deleted =false;
+        this.deleted = false;
+        this.roomType = roomType;
+        this.gameRoomId = gameRoomId;
     }
 }

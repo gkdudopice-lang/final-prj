@@ -45,7 +45,7 @@ public class SecurityConfig {
                         // 채팅 WebSocket: 인증은 WebSocketAuthInterceptor에서 토큰으로 처리
                         .requestMatchers("/ws", "/ws/**").permitAll()
                         .requestMatchers("/auth/logout").authenticated()    // * 먼저
-                        .requestMatchers("/auth/mypage").authenticated()
+                        .requestMatchers("/auth/mypage", "/auth/mypage/**").authenticated()
                         .requestMatchers("/auth/**").permitAll()            // reissue 포함
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/board/**", "/comment/**").permitAll()

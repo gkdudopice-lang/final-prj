@@ -1,0 +1,115 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Backend",
+    "main_task": "디렉토리 구조 변경 및 패키지 이름 변경",
+    "code_changes": [
+      "Authority.java 파일의 패키지 이름 변경",
+      "AuthController.java 파일의 패키지 이름 변경",
+      "LoginResDto.java 파일의 패키지 이름 변경",
+      "Member.java 파일의 패키지 이름 변경",
+      "CustomException.java 파일의 패키지 이름 변경",
+      "ErrorResponse.java 파일의 패키지 이름 변경",
+      "GlobalExceptionHandler.java 파일의 패키지 이름 변경",
+      "MemberRepository.java 파일의 패키지 이름 변경",
+      "RefreshTokenRepository.java 파일의 패키지 이름 변경",
+      "SecurityUtil.java 파일의 패키지 이름 변경",
+      "TokenProvider.java 파일의 패키지 이름 변경",
+      "AuthService.java 파일의 패키지 이름 변경",
+      "MemberService.java 파일의 패키지 이름 변경"
+    ],
+    "purpose": "Backend 패키지 내의 모든 파일에서 'human' 패키지에서 가져온 클래스명을 'example' 패키지에서 가져온 클래스명으로 변경하여 코드의 일관성을 유지하고, 코드의 가독성을 향상시키기 위한 작업",
+    "test_result": "테스트 결과 또는 실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "sgm",
+    "commit_hash": "510135ec72ac8f736f98a3974453d90de742848c",
+    "short_hash": "510135e",
+    "commit_date": "2026-12-11T16:28:20+09:00",
+    "commit_message": "유빈님꺼 디렉토리 고침",
+    "files": [
+      {
+        "path": "backend/src/main/java/com/example/backend/constant/Authority.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/controller/AuthController.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/dto/LoginResDto.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/entity/Member.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/exception/CustomException.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/exception/ErrorResponse.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/exception/GlobalExceptionHandler.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/repository/MemberRepository.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/repository/RefreshTokenRepository.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/security/SecurityUtil.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/security/TokenProvider.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/service/AuthService.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/service/MemberService.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: backend/src/main/java/com/example/backend/constant/Authority.java =====\n@@ -1,4 +1,4 @@\n-package com.human.backend.constant;\n+package com.example.backend.constant;\n \n public enum Authority {\n     ROLE_USER, ROLE_ADMIN\n\n===== FILE: backend/src/main/java/com/example/backend/controller/AuthController.java =====\n@@ -1,11 +1,12 @@\n package com.example.backend.controller;\n \n-import com.human.backend.dto.*;\n-import com.human.backend.security.SecurityUtil;\n-import com.human.backend.service.AuthService;\n+import com.example.backend.dto.SignUpReqDto;\n+import com.example.backend.dto.*;\n+import com.example.backend.security.SecurityUtil;\n+import com.example.backend.service.AuthService;\n import lombok.RequiredArgsConstructor;\n import lombok.extern.slf4j.Slf4j;\n-import com.human.backend.dto.ReissueReqDto;\n+import com.example.backend.dto.ReissueReqDto;\n \n import org.springframework.http.ResponseEntity;\n import org.springframework.web.bind.annotation.*;\n\n===== FILE: backend/src/main/java/com/example/backend/dto/LoginResDto.java =====\n@@ -1,6 +1,6 @@\n package com.example.backend.dto;\n \n-import com.human.backend.entity.Member;\n+import com.example.backend.entity.Member;\n import lombok.Getter;\n import lombok.NoArgsConstructor;\n import lombok.Setter;\n\n===== FILE: backend/src/main/java/com/example/backend/entity/Member.java =====\n@@ -1,6 +1,6 @@\n package com.example.backend.entity;\n \n-import com.human.backend.constant.Authority;\n+import com.example.backend.constant.Authority;\n import jakarta.persistence.*;\n import lombok.*;\n \n\n===== FILE: backend/src/main/java/com/example/backend/exception/CustomException.java =====\n@@ -1,4 +1,4 @@\n-package com.human.backend.exception;\n+package com.example.backend.exception;\n \n import lombok.Getter;\n import org.springframework.http.HttpStatus;\n\n===== FILE: backend/src/main/java/com/example/backend/exception/ErrorResponse.java =====\n@@ -1,4 +1,4 @@\n-package com.human.backend.exception;\n+package com.example.backend.exception;\n \n import lombok.AllArgsConstructor;\n import lombok.Getter;\n\n===== FILE: backend/src/main/java/com/example/backend/exception/GlobalExceptionHandler.java =====\n@@ -1,4 +1,4 @@\n-package com.human.backend.exception;\n+package com.example.backend.exception;\n \n import lombok.extern.slf4j.Slf4j;\n import org.springframework.dao.DataAccessException;\n@@ -14,10 +14,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;\n @RestControllerAdvice\n public class GlobalExceptionHandler {\n     @ExceptionHandler(MissingServletRequestParameterException.class)\n-    public ResponseEntity<ErrorResponse> handleMissingParam(MissingServletRequestParameterException ex) {\n+    public ResponseEntity<com.example.backend.exception.ErrorResponse> handleMissingParam(MissingServletRequestParameterException ex) {\n         return ResponseEntity\n                 .badRequest()\n-                .body(new ErrorResponse(\"필수 파라미터가 누락되었습니다: \" + ex.getParameterName(), \"MISSING_PARAM\"));\n+                .body(new com.example.backend.exception.ErrorResponse(\"필수 파라미터가 누락되었습니다: \" + ex.getParameterName(), \"MISSING_PARAM\"));\n     }\n \n     // GET/POST 등 HTTP 메서드를 잘못 호출한 경우 → 500이 아니라 405\n\n===== FILE: backend/src/main/java/com/example/backend/repository/MemberRepository.java =====\n@@ -1,6 +1,6 @@\n package com.example.backend.repository;\n \n-import com.human.backend.entity.Member;\n+import com.example.backend.entity.Member;\n import org.springframework.data.jpa.repository.JpaRepository;\n \n import java.util.Optional;\n\n===== FILE: backend/src/main/java/com/example/backend/repository/RefreshTokenRepository.java =====\n@@ -1,7 +1,7 @@\n package com.example.backend.repository;\n \n-import com.human.backend.entity.Member;\n-import com.human.backend.entity.RefreshToken;\n+import com.example.backend.entity.Member;\n+import com.example.backend.entity.RefreshToken;\n import org.springframework.data.jpa.repository.JpaRepository;\n \n import java.util.Optional;\n\n===== FILE: backend/src/main/java/com/example/backend/security/SecurityUtil.java =====\n@@ -1,6 +1,6 @@\n-package com.human.backend.security;\n+package com.example.backend.security;\n \n-import com.human.backend.exception.CustomException;\n+import com.example.backend.exception.CustomException;\n import org.springframework.http.HttpStatus;\n import org.springframework.security.authentication.AnonymousAuthenticationToken;\n import org.springframework.security.core.Authentication;\n\n===== FILE: backend/src/main/java/com/example/backend/security/TokenProvider.java =====\n@@ -1,8 +1,8 @@\n \n package com.example.backend.security;\n \n-import com.human.backend.constant.Authority;\n-import com.human.backend.dto.TokenDto;\n+import com.example.backend.constant.Authority;\n+import com.example.backend.dto.TokenDto;\n import io.jsonwebtoken.*;\n import io.jsonwebtoken.io.Decoders;\n import io.jsonwebtoken.security.Keys;\n\n===== FILE: backend/src/main/java/com/example/backend/service/AuthService.java =====\n@@ -5,17 +5,17 @@ package com.example.backend.service;\n //import com.human.finalprj.dto.KakaoUserInfo;\n //import com.human.finalprj.dto.NaverUserInfo;\n //import com.human.finalprj.dto.GoogleUserInfo;\n-import com.human.backend.constant.Authority;\n-import com.human.backend.dto.MemberResDto;\n-import com.human.backend.dto.SignUpReqDto;\n-import com.human.backend.dto.TokenDto;\n-import com.human.backend.entity.Member;\n-import com.human.backend.entity.RefreshToken;\n-import com.human.backend.exception.CustomException;\n-import com.human.backend.repository.MemberRepository;\n-import com.human.backend.repository.RefreshTokenRepository;\n-import com.human.backend.security.SecurityUtil;\n-import com.human.backend.security.TokenProvider;\n+import com.example.backend.constant.Authority;\n+import com.example.backend.dto.MemberResDto;\n+import com.example.backend.dto.SignUpReqDto;\n+import com.example.backend.dto.TokenDto;\n+import com.example.backend.entity.Member;\n+import com.example.backend.entity.RefreshToken;\n+import com.example.backend.exception.CustomException;\n+import com.example.backend.repository.MemberRepository;\n+import com.example.backend.repository.RefreshTokenRepository;\n+import com.example.backend.security.SecurityUtil;\n+import com.example.backend.security.TokenProvider;\n import lombok.RequiredArgsConstructor;\n import lombok.extern.slf4j.Slf4j;\n import org.springframework.http.HttpStatus;\n\n===== FILE: backend/src/main/java/com/example/backend/service/MemberService.java =====\n@@ -1,6 +1,6 @@\n package com.example.backend.service;\n \n-import com.human.backend.repository.MemberRepository;\n+import com.example.backend.repository.MemberRepository;\n import lombok.RequiredArgsConstructor;\n import org.springframework.stereotype.Service;\n \n",
+    "diff_length": 6653
+  }
+}

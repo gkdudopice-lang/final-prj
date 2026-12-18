@@ -2,7 +2,6 @@ package com.example.backend.handler;
 
 import com.example.backend.dto.ChatMessageDto;
 import com.example.backend.entity.MessageType;
-import com.example.backend.config.WebSocketAuthInterceptor;
 import com.example.backend.service.ChatService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +14,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 
@@ -38,37 +38,46 @@ public class WebSocketHandler extends TextWebSocketHandler {
         ChatMessageDto chat =
                 jsonMapper.readValue(message.getPayload(), ChatMessageDto.class);
 
-        // 보낸 사람은 클라이언트 값 대신 핸드셰이크에서 검증한 사용자로 고정
-        String userId = (String) session.getAttributes()
-                .get(WebSocketAuthInterceptor.USER_ID_ATTR);
-        if (userId != null) {
-            chat.setSender(userId);
-        }
-
-        log.info("수신: {} / {} / {}",
-                chat.getType(), chat.getSender(), chat.getMessage());
-
         switch (chat.getType()) {
 
             // 채팅방 입장
-            case    ENTER -> {
+            case ENTER -> {
                 sessionRoomIdMap.put(session, chat.getRoomId());
 
-                chatService.addSessionAndHandleEnter(
+                boolean entered = chatService.addSessionAndHandleEnter(
                         chat.getRoomId(), session, chat
                 );
 
-                // 입장 알림 DB 저장
-                chatService.saveChatMessage(chat);
+                // 정원 초과로 거부되면 입장 기록을 지움
+                // (연결이 끊겨도 퇴장 처리·안내가 생기지 않고, 이 연결로는 메시지도 못 보냄)
+                if (!entered) {
+                    sessionRoomIdMap.remove(session);
+                }
+
             }
 
             // 일반 메시지 전송
             case TALK -> {
-                chatService.saveChatMessage(chat);
+                // 입장한 방에만 보낼 수 있음 (다른 방 ID 로 보내기 차단)
+                if (!Objects.equals(sessionRoomIdMap.get(session), chat.getRoomId())) {
+                    chatService.sendError(session, chat.getRoomId(), "입장하지 않은 채팅방입니다.");
+                    return;
+                }
+                // AI 에이전트 방은 방장만 입력 가능 (화면 제한과 별개로 서버에서 최종 확인)
+                String denied = chatService.talkDeniedReason(session, chat.getRoomId());
+                if (denied != null) {
+                    chatService.sendError(session, chat.getRoomId(), denied);
+                    return;
+                }
+
+                chatService.saveChatMessage(session, chat);
 
                 chatService.sendMessageToAll(
                         chat.getRoomId(), chat
                 );
+
+                // AI 에이전트 방이면 AI Agent 가 답변 (남은 질문 수 안내)
+                chatService.replyFromAgent(chat.getRoomId());
             }
 
             // 채팅방 퇴장
@@ -81,8 +90,6 @@ public class WebSocketHandler extends TextWebSocketHandler {
                             roomId, session, chat
                     );
 
-                    // 퇴장 알림 DB 저장
-                    chatService.saveChatMessage(chat);
                 }
             }
         }
@@ -103,16 +110,11 @@ public class WebSocketHandler extends TextWebSocketHandler {
 
             chat.setType(MessageType.CLOSE);
             chat.setRoomId(roomId);
-            Object userId = session.getAttributes()
-                    .get(WebSocketAuthInterceptor.USER_ID_ATTR);
-            chat.setSender(userId != null ? userId.toString() : "시스템");
 
             chatService.removeSessionAndHandleExit(
                     roomId, session, chat
             );
 
-            // 브라우저 종료 퇴장 알림 DB 저장
-            chatService.saveChatMessage(chat);
         }
 
         log.info("연결 종료: {} ({})", session.getId(), status);

@@ -1,0 +1,71 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Backend",
+    "main_task": "디렉토리 수정",
+    "code_changes": [
+      "MemberRepository.java",
+      "RefreshTokenRepository.java",
+      "SecurityUtil.java",
+      "TokenProvider.java",
+      "AuthService.java"
+    ],
+    "purpose": "Backend 디렉토리 수정 작업을 수행하여 코드를 정리하고 향상시켰다.",
+    "test_result": "테스트 결과 또는 실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "kub901",
+    "commit_hash": "c8faf5973408817d5a8e2e22b70a96fdc02e2fbe",
+    "short_hash": "c8faf59",
+    "commit_date": "2026-12-11T16:18:49+09:00",
+    "commit_message": "디렉토리 수정",
+    "files": [
+      {
+        "path": "backend/src/main/java/com/example/backend/exception/ErrorResponse.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/exception/GlobalExceptionHandler.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/repository/MemberRepository.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/repository/RefreshTokenRepository.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/security/SecurityUtil.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/security/TokenProvider.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/service/AuthService.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: backend/src/main/java/com/example/backend/exception/ErrorResponse.java =====\n@@ -1,4 +1,4 @@\n-package com.human.backend.exception;\n+package com.example.backend.exception;\n \n import lombok.AllArgsConstructor;\n import lombok.Getter;\n\n===== FILE: backend/src/main/java/com/example/backend/exception/GlobalExceptionHandler.java =====\n@@ -1,9 +1,10 @@\n-package com.human.backend.exception;\n+package com.example.backend.exception;\n \n import lombok.extern.slf4j.Slf4j;\n import org.springframework.dao.DataAccessException;\n import org.springframework.http.HttpStatus;\n import org.springframework.http.ResponseEntity;\n+import org.springframework.web.ErrorResponse;\n import org.springframework.web.HttpRequestMethodNotSupportedException;\n import org.springframework.web.bind.MissingServletRequestParameterException;\n import org.springframework.web.bind.annotation.ExceptionHandler;\n\n===== FILE: backend/src/main/java/com/example/backend/repository/MemberRepository.java =====\n@@ -1,6 +1,6 @@\n package com.example.backend.repository;\n \n-import com.human.backend.entity.Member;\n+import com.example.backend.entity.Member;\n import org.springframework.data.jpa.repository.JpaRepository;\n \n import java.util.Optional;\n\n===== FILE: backend/src/main/java/com/example/backend/repository/RefreshTokenRepository.java =====\n@@ -1,7 +1,7 @@\n package com.example.backend.repository;\n \n-import com.human.backend.entity.Member;\n-import com.human.backend.entity.RefreshToken;\n+import com.example.backend.entity.Member;\n+import com.example.backend.entity.RefreshToken;\n import org.springframework.data.jpa.repository.JpaRepository;\n \n import java.util.Optional;\n\n===== FILE: backend/src/main/java/com/example/backend/security/SecurityUtil.java =====\n@@ -1,4 +1,4 @@\n-package com.human.backend.security;\n+package com.example.backend.security;\n \n import com.human.backend.exception.CustomException;\n import org.springframework.http.HttpStatus;\n\n===== FILE: backend/src/main/java/com/example/backend/security/TokenProvider.java =====\n@@ -1,8 +1,8 @@\n \n package com.example.backend.security;\n \n-import com.human.backend.constant.Authority;\n-import com.human.backend.dto.TokenDto;\n+import com.example.backend.constant.Authority;\n+import com.example.backend.dto.TokenDto;\n import io.jsonwebtoken.*;\n import io.jsonwebtoken.io.Decoders;\n import io.jsonwebtoken.security.Keys;\n\n===== FILE: backend/src/main/java/com/example/backend/service/AuthService.java =====\n@@ -5,17 +5,17 @@ package com.example.backend.service;\n //import com.human.finalprj.dto.KakaoUserInfo;\n //import com.human.finalprj.dto.NaverUserInfo;\n //import com.human.finalprj.dto.GoogleUserInfo;\n-import com.human.backend.constant.Authority;\n-import com.human.backend.dto.MemberResDto;\n-import com.human.backend.dto.SignUpReqDto;\n-import com.human.backend.dto.TokenDto;\n-import com.human.backend.entity.Member;\n-import com.human.backend.entity.RefreshToken;\n-import com.human.backend.exception.CustomException;\n-import com.human.backend.repository.MemberRepository;\n-import com.human.backend.repository.RefreshTokenRepository;\n-import com.human.backend.security.SecurityUtil;\n-import com.human.backend.security.TokenProvider;\n+import com.example.backend.constant.Authority;\n+import com.example.backend.dto.MemberResDto;\n+import com.example.backend.dto.SignUpReqDto;\n+import com.example.backend.dto.TokenDto;\n+import com.example.backend.entity.Member;\n+import com.example.backend.entity.RefreshToken;\n+import com.example.backend.exception.CustomException;\n+import com.example.backend.repository.MemberRepository;\n+import com.example.backend.repository.RefreshTokenRepository;\n+import com.example.backend.security.SecurityUtil;\n+import com.example.backend.security.TokenProvider;\n import lombok.RequiredArgsConstructor;\n import lombok.extern.slf4j.Slf4j;\n import org.springframework.http.HttpStatus;\n",
+    "diff_length": 3841
+  }
+}

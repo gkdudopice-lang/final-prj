@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { Link, Outlet, useNavigate } from "react-router-dom";
-import { clearAuth } from "../api/AxiosInstance";
+import { clearAuth, getAccessToken } from "../api/AxiosInstance";
 import AxiosApi from "../api/AxiosApi";
+import LogoImg from "../img/Logo.png";
+import { useTheme } from "../context/ThemeContext";
 
 /* ==============================
    공통 스타일
@@ -19,7 +21,7 @@ const Container = styled.div`
 
 const Header = styled.header`
   width: 100%;
-  min-height: 80px;
+  height: 100px;
   padding: 0 40px;
   display: flex;
   align-items: center;
@@ -27,25 +29,59 @@ const Header = styled.header`
   gap: 24px;
   background-color: var(--surface);
   border-bottom: 1px solid var(--border);
+
+  @media (max-width: 650px) {
+    height: 66px;
+    padding: 0 clamp(10px, 3.5vw, 16px);
+    gap: 8px;
+  }
 `;
 
 const Logo = styled(Link)`
-  width: 125px;
-  height: 40px;
+  width: 80px;
+  height: 80px;
   flex-shrink: 0;
-  background-color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background-image: url(${LogoImg});
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+
+  @media (max-width: 650px) {
+    width: 50px;
+    height: 50px;
+  }
 `;
 
 const Menu = styled.nav`
   display: flex;
   align-items: center;
+  min-width: 0;
   gap: 20px;
+  font-size: 14px;
   white-space: nowrap;
+
+  > span {
+    font-size: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 650px) {
+    gap: clamp(8px, 2.6vw, 16px);
+    font-size: 12px;
+
+    > span {
+      font-size: inherit;
+    }
+  }
 `;
 
 const MenuLink = styled(Link)`
   color: var(--text);
-  font-size: 14px;
 `;
 
 const MenuButton = styled.button`
@@ -53,10 +89,10 @@ const MenuButton = styled.button`
   border: none;
   background: none;
   color: var(--text);
-  font-size: 14px;
 `;
 
 const ThemeButton = styled.button`
+  flex-shrink: 0;
   width: 36px;
   height: 36px;
   border: 1px solid var(--border);
@@ -70,6 +106,14 @@ const Main = styled.main`
   flex: 1;
   width: 100%;
   padding: 30px 40px;
+
+  @media (max-width: 939px) {
+    padding: 16px;
+  }
+
+  @media (max-width: 650px) {
+    padding: 10px;
+  }
 `;
 
 const Footer = styled.footer`
@@ -95,8 +139,12 @@ const Footer = styled.footer`
 export default function Layout() {
   const navigate = useNavigate();
 
+  // 헤더, 마이페이지, 채팅방이 같은 회원 정보를 사용한다.
+  const [account, setAccount] = useState({ status: "loading" });
+  const requestId = useRef(0);
+  const { theme, toggleTheme } = useTheme();
   // 1. 로그인 상태 및 사용자 아이디 상태 관리
-  const [isLogIn, setIsLogIn] = useState(false);
+
   const [nickname, setNickname] = useState("");
   const [authority, setAuthority] = useState(null);
 
@@ -113,6 +161,21 @@ export default function Layout() {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   };
 
+  const loadUserInfo = useCallback(async () => {
+    const current = ++requestId.current;
+    if (!getAccessToken()) {
+      setAccount({ status: "guest" });
+      return;
+    }
+    setAccount({ status: "loading" });
+    try {
+      const { data } = await AxiosApi.accountInfo();
+      if (current === requestId.current) {
+        setAccount({ status: "ready", profile: data });
+      }
+    } catch (error) {
+      if (current !== requestId.current) return;
+      if ([401, 403].includes(error.response?.status)) {
   // 로그인한 사용자 정보 조회
   useEffect(() => {
     const loadUserInfo = async () => {
@@ -138,24 +201,41 @@ export default function Layout() {
         setAuthority(userAuthority);
       } catch (error) {
         clearAuth();
+        setAccount({ status: "guest" });
+      } else {
+        setAccount({ status: "error" });
         localStorage.removeItem("authority");
 
         setIsLogIn(false);
         setNickname("");
         setAuthority(null);
       }
-    };
+    }
+  }, []);
 
-    // 처음 Layout 진입 시 사용자 정보 조회
+  useEffect(() => {
     loadUserInfo();
-
-    // 로그인 상태 변경 이벤트 감지
+    const onStorage = (event) => {
+      if (event.key === "profileChangedAt" && getAccessToken()) {
+        loadUserInfo();
+      }
+    };
     window.addEventListener("authChanged", loadUserInfo);
-
+    window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener("authChanged", loadUserInfo);
+      window.removeEventListener("storage", onStorage);
     };
-  }, []);
+  }, [loadUserInfo]);
+
+  const saveProfile = async (changes) => {
+    const current = ++requestId.current;
+    const { data } = await AxiosApi.updateAccountInfo(changes);
+    if (current === requestId.current) {
+      setAccount({ status: "ready", profile: data });
+      localStorage.setItem("profileChangedAt", String(Date.now()));
+    }
+  };
 
   // 로그아웃
   const handleLogout = async () => {
@@ -165,6 +245,10 @@ export default function Layout() {
       console.error("로그아웃 요청 실패:", error);
     } finally {
       clearAuth();
+      requestId.current++;
+      setAccount({ status: "guest" });
+
+      alert("로그아웃 되었습니다.");
       localStorage.removeItem("authority");
       setIsLogIn(false);
       setNickname("");
@@ -176,12 +260,11 @@ export default function Layout() {
   return (
     <Container>
       <Header>
-        <Logo to="/" />
-
+        <Logo to="/" aria-label="RAG PLAY 홈으로 이동" />{" "}
         <Menu>
-          {isLogIn ? (
+          {account.profile ? (
             <>
-              <span>{nickname}님</span>
+              <span>{account.profile.nickname}님</span>
               <MenuButton type="button" onClick={handleLogout}>
                 로그아웃
               </MenuButton>
@@ -189,7 +272,7 @@ export default function Layout() {
           ) : (
             <>
               <MenuLink to="/login">로그인</MenuLink>
-              <MenuLink to="/signup">회원가입</MenuLink>
+              <MenuLink to="/terms">회원가입</MenuLink>
             </>
           )}
 
@@ -206,7 +289,8 @@ export default function Layout() {
       </Header>
 
       <Main>
-        <Outlet context={{ authority, isLogIn }} />
+        <Outlet context={{ authority }} />
+        <Outlet context={{ ...account, saveProfile, reload: loadUserInfo }} />
       </Main>
 
       <Footer>

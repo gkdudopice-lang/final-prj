@@ -5,8 +5,27 @@ export const WS_URL = process.env.REACT_APP_WS_URL || "ws://localhost:8111/ws";
 
 const AxiosInstance = axios.create({ baseURL: HM_DOMAIN });
 
+// 로그인 정보 저장소
+// sessionStorage: 탭·브라우저를 닫거나 yarn start 로 새 탭이 열리면 다시 로그인해야 한다
+// (브라우저를 껐다 켜도 로그인을 유지하고 싶으면 window.localStorage 로 바꾸면 된다)
+const authStorage = window.sessionStorage;
+
+// 예전 버전에서 localStorage 에 남아 있던 토큰 정리
+if (authStorage !== window.localStorage) {
+  ["accessToken", "refreshToken", "accessTokenExpiresAt"].forEach((key) =>
+    localStorage.removeItem(key),
+  );
+}
+
+// 다른 파일에서 토큰을 읽을 때 사용
+export const getAccessToken = () => authStorage.getItem("accessToken");
+
 // 자동 재발급 타이머
 let reissueTimer = null;
+
+// 만료 경고를 한 번만 띄우기 위한 표시
+// (여러 요청이 동시에 401 을 받거나 StrictMode 로 두 번 요청해도 alert 는 1번)
+let isHandlingExpired = false;
 
 // 같은 탭 안에서 중복 재발급 방지
 let reissuePromise = null;
@@ -21,14 +40,29 @@ export const clearAuth = () => {
     reissueTimer = null;
   }
 
-  localStorage.removeItem("accessToken");
-  localStorage.removeItem("refreshToken");
-  localStorage.removeItem("accessTokenExpiresAt");
+  authStorage.removeItem("accessToken");
+  authStorage.removeItem("refreshToken");
+  authStorage.removeItem("accessTokenExpiresAt");
+};
+
+// 로그인이 만료됐을 때 처리 (경고는 한 번만)
+const handleAuthExpired = () => {
+  // 원래 로그인 상태가 아니었다면(로그아웃 후 등) 만료 경고를 띄우지 않는다
+  const wasLoggedIn = !!authStorage.getItem("refreshToken");
+
+  clearAuth();
+  window.dispatchEvent(new Event("authChanged"));
+
+  if (!wasLoggedIn || isHandlingExpired) return;
+
+  isHandlingExpired = true;
+  alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+  window.location.href = "/login";
 };
 
 // 새 토큰 저장 및 자동 재발급 예약
 export const saveAuth = (data) => {
-  const hasPreviousToken = !!localStorage.getItem("accessToken");
+  const hasPreviousToken = !!authStorage.getItem("accessToken");
 
   const expiresIn = Number(data.accessTokenExpiresIn);
 
@@ -37,16 +71,19 @@ export const saveAuth = (data) => {
     throw new Error("Access Token 만료 시간이 올바르지 않습니다.");
   }
 
-  localStorage.setItem("accessToken", data.accessToken);
-  localStorage.setItem("refreshToken", data.refreshToken);
+  authStorage.setItem("accessToken", data.accessToken);
+  authStorage.setItem("refreshToken", data.refreshToken);
 
   // 서버 값이 만료까지 남은 시간(ms)이라고 가정
   const expiresAt = Date.now() + expiresIn;
 
-  localStorage.setItem("accessTokenExpiresAt", String(expiresAt));
+  authStorage.setItem("accessTokenExpiresAt", String(expiresAt));
 
   console.log(hasPreviousToken ? "토큰 재발급 성공" : "로그인 토큰 저장");
   console.log("토큰 만료까지:", Math.round(expiresIn / 1000), "초");
+
+  // 새로 로그인했으니 만료 경고를 다시 띄울 수 있게
+  isHandlingExpired = false;
 
   scheduleAutoReissue(expiresAt);
 };
@@ -58,7 +95,7 @@ export const scheduleAutoReissue = (expiresAt) => {
     reissueTimer = null;
   }
 
-  if (!expiresAt || !localStorage.getItem("refreshToken")) {
+  if (!expiresAt || !authStorage.getItem("refreshToken")) {
     return;
   }
 
@@ -80,9 +117,7 @@ export const scheduleAutoReissue = (expiresAt) => {
       console.error("자동 재발급 실패:", error);
 
       if ([401, 403].includes(error.response?.status)) {
-        clearAuth();
-        alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
-        window.location.href = "/login";
+        handleAuthExpired();
       } else {
         reissueTimer = setTimeout(() => {
           reissueWithLock().catch(console.error);
@@ -94,7 +129,7 @@ export const scheduleAutoReissue = (expiresAt) => {
 // 토큰 재발급 요청
 const requestReissue = async (previousAccessToken) => {
   // 다른 탭에서 이미 갱신했다면 새 토큰 사용
-  const currentAccessToken = localStorage.getItem("accessToken");
+  const currentAccessToken = authStorage.getItem("accessToken");
 
   if (previousAccessToken && currentAccessToken !== previousAccessToken) {
     return {
@@ -102,7 +137,7 @@ const requestReissue = async (previousAccessToken) => {
     };
   }
 
-  const refreshToken = localStorage.getItem("refreshToken");
+  const refreshToken = authStorage.getItem("refreshToken");
 
   if (!refreshToken) {
     throw new Error("Refresh Token이 없습니다.");
@@ -123,7 +158,7 @@ const reissueWithLock = async () => {
     return reissuePromise;
   }
 
-  const previousAccessToken = localStorage.getItem("accessToken");
+  const previousAccessToken = authStorage.getItem("accessToken");
 
   const execute = async () => {
     return requestReissue(previousAccessToken);
@@ -158,7 +193,7 @@ window.addEventListener("storage", (event) => {
 });
 // 모든 요청에 JWT 자동 첨부
 AxiosInstance.interceptors.request.use((config) => {
-  const accessToken = localStorage.getItem("accessToken");
+  const accessToken = authStorage.getItem("accessToken");
 
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
@@ -167,9 +202,9 @@ AxiosInstance.interceptors.request.use((config) => {
   return config;
 });
 // 페이지 새로고침 후에도 자동 재발급 타이머 복구
-const savedExpiry = localStorage.getItem("accessTokenExpiresAt");
+const savedExpiry = authStorage.getItem("accessTokenExpiresAt");
 
-if (savedExpiry && localStorage.getItem("refreshToken")) {
+if (savedExpiry && authStorage.getItem("refreshToken")) {
   scheduleAutoReissue(savedExpiry);
 }
 
@@ -196,6 +231,11 @@ AxiosInstance.interceptors.response.use(
       return Promise.reject(err);
     }
 
+    // 로그인하지 않은 상태(토큰 없음)면 재발급·경고 없이 그냥 실패 처리
+    if (!authStorage.getItem("refreshToken")) {
+      return Promise.reject(err);
+    }
+
     original._retry = true;
 
     try {
@@ -205,10 +245,8 @@ AxiosInstance.interceptors.response.use(
 
       return AxiosInstance(original);
     } catch (e) {
-      clearAuth();
-      alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
-      window.location.href = "/login";
-      localStorage.removeItem("authority");
+      handleAuthExpired();
+
       return Promise.reject(e);
     }
   },

@@ -64,7 +64,7 @@ function Login() {
       footer={
         <>
           아직 계정이 없나요?
-          <Link to="/signup">회원가입</Link>
+          <Link to="/terms">회원가입</Link>
         </>
       }
     >

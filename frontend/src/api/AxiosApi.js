@@ -7,7 +7,16 @@ const AxiosApi = {
 
   // 아이디 중복 확인 (true면 이미 사용 중)
   memberExist: async (userId) => {
-    return await AxiosInstance.get(`/auth/exists/id/${userId}`);
+    return await AxiosInstance.get(
+      `/auth/exists/id/${encodeURIComponent(userId)}`,
+    );
+  },
+
+  // 닉네임 중복 확인 (true면 이미 사용 중)
+  nicknameExist: async (nickname) => {
+    return await AxiosInstance.get(
+      `/auth/exists/nickname/${encodeURIComponent(nickname)}`,
+    );
   },
 
   // 회원가입
@@ -37,6 +46,23 @@ const AxiosApi = {
     return await AxiosInstance.get("/auth/mypage");
   },
 
+  accountPhoto: async () => {
+    const res = await AxiosInstance.get("/auth/mypage/photo", { responseType: "blob" });
+    return res.status === 204 ? null : res.data;
+  },
+
+  updateAccountInfo: ({ userId, nickname, photo, removePhoto }) => {
+    if (!photo && !removePhoto) {
+      return AxiosInstance.put("/auth/mypage", { userId, nickname });
+    }
+    const form = new FormData();
+    form.append("userId", userId);
+    form.append("nickname", nickname);
+    if (photo) form.append("photo", photo, "profile.png");
+    if (removePhoto) form.append("removePhoto", "true");
+    return AxiosInstance.put("/auth/mypage", form);
+  },
+
   // ==============================
   // 채팅방 관련
   // ==============================
@@ -59,6 +85,11 @@ const AxiosApi = {
   // 게임방 종료
   chatDelete: async (roomId) => {
     return await AxiosInstance.delete(`/chat/room/${roomId}`);
+  },
+
+  // 같은 게임의 일반/AI 채팅방 ID 조회 { gameRoomId, generalRoomId, agentRoomId }
+  chatGameRooms: async (roomId) => {
+    return await AxiosInstance.get(`/chat/room/${roomId}/game`);
   },
 
   // 게임방 참가자 목록 조회
