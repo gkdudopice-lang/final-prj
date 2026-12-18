@@ -182,7 +182,11 @@ public class ChatService {
                 generalRoomId = r.getRoomId();
             }
         }
-        return new ChatGameRoomsDto(room.getGameRoomId(), generalRoomId, agentRoomId);
+        long used = agentRoomId == null ? 0 : agentQuestionsUsed(agentRoomId);
+        return new ChatGameRoomsDto(
+                room.getGameRoomId(), generalRoomId, agentRoomId,
+                AGENT_QUESTION_LIMIT, used
+        );
     }
 
     // 메시지를 보낼 수 있는지 확인. 보낼 수 있으면 null, 아니면 거부 사유
@@ -200,7 +204,52 @@ public class ChatService {
         String senderUserId = memberRepository.findById(sessionMemberId(session))
                 .map(Member::getUserId)
                 .orElse(null);
-        return room.getOwnerUserId().equals(senderUserId) ? null : "방장만 입력할 수 있습니다.";
+        if (!room.getOwnerUserId().equals(senderUserId)) {
+            return "방장만 입력할 수 있습니다.";
+        }
+        // 질문 수 제한 (게임 하나당 AGENT_QUESTION_LIMIT 개)
+        if (agentQuestionsUsed(roomId) >= AGENT_QUESTION_LIMIT) {
+            return "질문은 최대 " + AGENT_QUESTION_LIMIT + "개까지 할 수 있습니다.";
+        }
+        return null;
+    }
+
+    // AI 에이전트 답변 (AI 방에서 방장이 질문하면 호출)
+    // 지금은 남은 질문 수만 안내하고, RAG 답변이 준비되면 answer 에 답변을 넣어 앞에 붙인다.
+    // sender 를 "AI_AGENT" 로 저장하므로 질문 수에는 포함되지 않음.
+    @Transactional
+    public void replyFromAgent(String agentRoomId) {
+        ChatRoom room = chatRoomRepository.findByRoomIdAndDeletedFalse(agentRoomId).orElse(null);
+        if (room == null || room.getRoomType() != ChatRoom.RoomType.AGENT) return;
+
+        long left = Math.max(AGENT_QUESTION_LIMIT - agentQuestionsUsed(agentRoomId), 0);
+
+        String answer = null;   // TODO: RAG 답변 연결 (RagService 결과)
+        String remain = left > 0
+                ? "남은 질문은 " + left + "개입니다."
+                : "남은 질문은 0개입니다. 더 이상 질문할 수 없어요.";
+
+        ChatMessageDto reply = new ChatMessageDto();
+        reply.setType(MessageType.TALK);
+        reply.setRoomId(agentRoomId);
+        reply.setSender("AI_AGENT");
+        reply.setNickname("AI Agent");
+        reply.setMessage(answer == null ? remain : answer + "\n\n" + remain);
+
+        saveChatMessage(reply);                  // DB 저장 → 재접속 때도 보임
+        sendMessageToAll(agentRoomId, reply);    // 지금 접속한 사람에게 전송
+    }
+
+    // AI 에이전트에게 할 수 있는 질문 수 (게임 하나당, 프론트 표시와 같은 값)
+    public static final int AGENT_QUESTION_LIMIT = 20;
+
+    // 질문으로 세지 않는 보낸 사람: AI 답변, 시스템 안내
+    // (AI 답변을 저장할 때 sender 를 "AI_AGENT" 로 하면 질문 수에서 빠짐)
+    private static final List<String> NOT_QUESTION_SENDERS = List.of("AI_AGENT", "SYSTEM", "시스템");
+
+    // AI 에이전트 방에서 지금까지 한 질문 수 (DB 에 저장된 메시지 기준이라 재접속해도 유지)
+    private long agentQuestionsUsed(String agentRoomId) {
+        return chatMessageRepository.countByChatRoom_RoomIdAndSenderNotIn(agentRoomId, NOT_QUESTION_SENDERS);
     }
 
     // 보낸 사람 한 명에게만 거부 안내 전송
