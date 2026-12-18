@@ -11,7 +11,7 @@ import Layout from "./components/Layout";
 import AxiosApi from "./api/AxiosApi";
 
 import Home from "./pages/Home";
-import Chatting from "./chat/Chatting";
+import Chatting from "./pages/Chatting";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import MyPage from "./pages/MyPage";
