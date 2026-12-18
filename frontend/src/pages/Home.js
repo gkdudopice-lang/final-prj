@@ -584,18 +584,29 @@ const notices = [
 ];
 
 const rules = [
-  { id: 1, icon: "chat", text: "질문은 방장만 가능" },
-  { id: 2, icon: "users", text: "인원수는 2인, 4인, 6인" },
+  {
+    id: 1,
+    icon: "chat",
+    text: (
+      <>
+        방장 <br />
+        일반 대화방 및 AI채팅 이용 가능
+        <br />
+        <br />
+        참여자 <br /> 일반 대화방 이용 및 방장의 AI대화 내용 확인 가능
+      </>
+    ),
+  },
+  { id: 2, icon: "users", text: "최대 6명까지 참여 가능" },
   {
     id: 3,
     icon: "alert",
     text: (
       <>
-        게임 도중 나갈 경우,
+        방장이 방을 나가면 방이 종료되고 게임도 함께 종료됩니다.
         <br />
-        10분 안에 접속하지 않으면
         <br />
-        게임이 초기화됩니다.
+        재접속, 중간에 참여시 게임 진행 상황은 참여자를 통해 공유받아야 합니다.
       </>
     ),
   },
@@ -729,9 +740,11 @@ function Home() {
           : (data?.rooms ?? data?.content ?? data?.data ?? []);
         // 게임마다 함께 생성된 AI 전용 방은 목록에 따로 표시하지 않는다.
         if (active) {
-          setRooms(Array.isArray(roomList)
-            ? roomList.filter((room) => room.roomType !== "AGENT")
-            : []);
+          setRooms(
+            Array.isArray(roomList)
+              ? roomList.filter((room) => room.roomType !== "AGENT")
+              : [],
+          );
         }
       } catch (error) {
         if (active) console.error("게임방 목록 조회 실패:", error);
