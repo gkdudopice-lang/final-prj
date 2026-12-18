@@ -1,0 +1,38 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Backend",
+    "main_task": "방장 ID 반환 기능 추가",
+    "code_changes": [
+      "backend/src/main/java/com/example/backend/dto/ChatRoomResDto.java의 ownerUserID 필드 추가",
+      "backend/src/main/java/com/example/backend/service/ChatService.java의 ownerUserID 매개변수 추가"
+    ],
+    "purpose": "채팅방의 방장 ID를 반환하는 기능을 추가하여 채팅방 관리 시스템의 완성도를 높임",
+    "test_result": "테스트 결과 또는 실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "sgm",
+    "commit_hash": "8e649e7eb1466453f65522661263d63527a7fcce",
+    "short_hash": "8e649e7",
+    "commit_date": "2026-12-11T11:46:34+09:00",
+    "commit_message": "방장 ID 반환 되게 추가",
+    "files": [
+      {
+        "path": "backend/src/main/java/com/example/backend/dto/ChatRoomResDto.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/service/ChatService.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: backend/src/main/java/com/example/backend/dto/ChatRoomResDto.java =====\n@@ -14,16 +14,18 @@ public class ChatRoomResDto {\n     private final String roomId;\n     private final String name;\n     private final LocalDateTime regDate;\n+    private final String ownerUserID; // 방장 아이디\n \n     @JsonIgnore //직렬화 방지용\n     // 중복 방지, 멀티 스레드 환경 보장 * 동시성 이슈 방지/ 채팅방에 여러 사용자가 동시에 입장하거나 퇴장할수 있음\n     private final Set<WebSocketSession> sessions = ConcurrentHashMap.newKeySet();\n \n     @Builder\n-    private ChatRoomResDto(String roomId,String name, LocalDateTime regDate) {\n+    private ChatRoomResDto(String roomId,String name, LocalDateTime regDate,String ownerUserID) {\n         this.roomId = roomId;\n         this.name = name;\n         this.regDate = regDate;\n+        this.ownerUserID = ownerUserID;     // db\n     }\n     @JsonIgnore\n     public boolean isSessionEmpty() {return sessions.isEmpty();}\n\n===== FILE: backend/src/main/java/com/example/backend/service/ChatService.java =====\n@@ -65,6 +65,7 @@ public class ChatService {\n                 .roomId(room.getRoomId())\n                 .name(room.getName())\n                 .regDate(room.getRegDate())\n+                .ownerUserID((room.getOwnerUserId()))\n                 .build();\n \n         return chatRooms.computeIfAbsent(room.getRoomId(), id -> dto);\n",
+    "diff_length": 1316
+  }
+}

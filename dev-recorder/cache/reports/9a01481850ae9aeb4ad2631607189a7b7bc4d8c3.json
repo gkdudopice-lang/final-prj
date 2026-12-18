@@ -1,0 +1,38 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Frontend",
+    "main_task": "채팅방 구현",
+    "code_changes": [
+      "App.js에서 Route의 경로 변경",
+      "AxiosInstance.js에서 JWT 토큰 자동 첨부 추가"
+    ],
+    "purpose": "채팅방 기능을 구현하여 사용자들이 간편하게 채팅을 할 수 있도록 하기 위한 개발",
+    "test_result": "테스트 결과 또는 실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "sgm",
+    "commit_hash": "9a01481850ae9aeb4ad2631607189a7b7bc4d8c3",
+    "short_hash": "9a01481",
+    "commit_date": "2026-12-14T11:04:12+09:00",
+    "commit_message": "채팅방 구현",
+    "files": [
+      {
+        "path": "frontend/src/App.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "frontend/src/api/AxiosInstance.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: frontend/src/App.js =====\n@@ -1,9 +1,5 @@\n import React from \"react\";\n-import {\n-  BrowserRouter as Router,\n-  Routes,\n-  Route,\n-} from \"react-router-dom\";\n+import { BrowserRouter as Router, Routes, Route } from \"react-router-dom\";\n \n import Layout from \"./components/Layout\";\n \n@@ -15,7 +11,7 @@ import MyPage from \"./pages/MyPage\";\n \n /* =========================\n    임시 페이지\n-\n+========================= */\n const RoomList = () => {\n   return <div>채팅방 목록 페이지</div>;\n };\n@@ -26,7 +22,7 @@ const ChatRoom = () => {\n \n /* =========================\n    페이지 라우팅\n-\n+========================= */\n function App() {\n   return (\n     <Router>\n@@ -43,14 +39,11 @@ function App() {\n \n           <Route path=\"/rooms\" element={<RoomList />} />\n \n-          <Route\n-            path=\"/room/:roomId\"\n-            element={<ChatRoom />}\n-          />\n+          <Route path=\"/room/:roomId\" element={<ChatRoom />} />\n         </Route>\n       </Routes>\n     </Router>\n   );\n }\n \n-export default App;\n\\ No newline at end of file\n+export default App;\n\n===== FILE: frontend/src/api/AxiosInstance.js =====\n@@ -6,5 +6,18 @@ export const WS_URL = \"ws://localhost:8111/ws\";\n const AxiosInstance = axios.create({\n   baseURL: HM_DOMAIN,\n });\n+// 모든 요청에 JWT 자동 첨부\n+AxiosInstance.interceptors.request.use(\n+  (config) => {\n+    const accessToken = localStorage.getItem(\"accessToken\");\n+\n+    if (accessToken) {\n+      config.headers.Authorization = `Bearer ${accessToken}`;\n+    }\n+\n+    return config;\n+  },\n+  (error) => Promise.reject(error),\n+);\n \n export default AxiosInstance;\n",
+    "diff_length": 1568
+  }
+}

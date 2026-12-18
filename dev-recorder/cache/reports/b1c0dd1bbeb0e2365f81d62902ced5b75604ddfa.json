@@ -1,0 +1,22 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "기타",
+    "main_task": "실제 코드 변경 없음",
+    "code_changes": [],
+    "purpose": "커밋 메시지만으로 개발 목적을 확정할 수 없음",
+    "test_result": "실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "sgm",
+    "commit_hash": "b1c0dd1bbeb0e2365f81d62902ced5b75604ddfa",
+    "short_hash": "b1c0dd1",
+    "commit_date": "2026-12-17T12:16:10+09:00",
+    "commit_message": "test: 개발 기록 자동 수집 테스트",
+    "files": [],
+    "diff": "",
+    "diff_length": 0
+  }
+}

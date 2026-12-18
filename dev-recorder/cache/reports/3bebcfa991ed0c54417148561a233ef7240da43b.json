@@ -1,0 +1,150 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Backend",
+    "main_task": "닉네임 중복 방지 및 FastAPI 연결",
+    "code_changes": [
+      "Member.java의 닉네임 컬럼에 unique 속성을 추가",
+      "AsyncConfig.java에서 EnableAsync를 추가",
+      "RagClient.java에서 indexChat 메서드를 추가",
+      "RagConfig.java에서 기본 설정을 추가",
+      "RagController.java에서 기본 설정을 추가",
+      "ChatIndexReqDto.java에서 messageId, roomId, sender, message, sentAt 필드를 추가",
+      "RagQueryReqDto.java에서 기본 설정을 추가",
+      "RagQueryResDto.java에서 기본 설정을 추가",
+      "ChatIndexEvent.java에서 request 필드를 추가",
+      "ChatIndexEventListener.java에서 handleChatIndex 메서드를 추가",
+      "RagService.java에서 ChatMessage 객체를 사용하여 메시지 저장 추가",
+      "MemberRepository.java에서 existsByNickname 메서드를 추가",
+      "AuthService.java에서 signUp 메서드에서 닉네임 중복 확인 추가",
+      "ChatService.java에서 addSessionAndHandleEnter 메서드에서 ChatMessage 객체를 사용하여 메시지 저장 추가",
+      "app.py에서 ChatIndexRequest 클래스와 관련 메서드 추가",
+      "database/__init__.py에서 기본 설정 추가",
+      "database/mongodb.py에서 MONGODB_URI, MONGODB_DATABASE, MONGODB_COLLECTION 환경 변수를 사용하여 MongoDB 연결 추가",
+      "requirements.txt에서 FastAPI, uvicorn, python-dotenv, pymongo 패키지 추가"
+    ],
+    "purpose": "닉네임 중복 방지 기능과 FastAPI와의 통신을 위한 설정을 추가하여 전체적인 서비스의 안정성을 향상시키고, 사용자 경험을 개선합니다.",
+    "test_result": "테스트 결과 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "sgm",
+    "commit_hash": "3bebcfa991ed0c54417148561a233ef7240da43b",
+    "short_hash": "3bebcfa",
+    "commit_date": "2026-12-16T14:53:36+09:00",
+    "commit_message": "닉네임 중복 방지,fastAPI연결중",
+    "files": [
+      {
+        "path": "backend/src/main/java/com/example/backend/config/AsyncConfig.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/entity/Member.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/rag/client/RagClient.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/rag/config/RagConfig.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/rag/controller/RagController.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/rag/dto/ChatIndexReqDto.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/rag/dto/RagQueryReqDto.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/rag/dto/RagQueryResDto.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/rag/event/ChatIndexEvent.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/rag/event/ChatIndexEventListener.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/rag/service/RagService.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/repository/MemberRepository.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/service/AuthService.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/service/ChatService.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "rag/app.py",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "rag/database/__init__.py",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "rag/database/mongodb.py",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "rag/requirements.txt",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: backend/src/main/java/com/example/backend/config/AsyncConfig.java =====\n@@ -0,0 +1,9 @@\n+package com.example.backend.config;\n+\n+import org.springframework.context.annotation.Configuration;\n+import org.springframework.scheduling.annotation.EnableAsync;\n+\n+@Configuration\n+@EnableAsync\n+public class AsyncConfig {\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/entity/Member.java =====\n@@ -23,7 +23,7 @@ public class Member {\n     @Column(nullable = false)\n     private String pwd;\n \n-    @Column(nullable = false, length = 30)\n+    @Column(nullable = false, unique = true, length = 30)\n     private String nickname;\n \n     @Enumerated(EnumType.STRING)\n\n===== FILE: backend/src/main/java/com/example/backend/rag/client/RagClient.java =====\n@@ -0,0 +1,38 @@\n+package com.example.backend.rag.client;\n+\n+import com.example.backend.rag.dto.ChatIndexReqDto;\n+import org.springframework.beans.factory.annotation.Value;\n+import lombok.extern.slf4j.Slf4j;\n+import org.springframework.stereotype.Component;\n+import org.springframework.web.client.RestClient;\n+import org.springframework.web.client.RestClientException;\n+\n+\n+@Slf4j\n+@Component\n+public class RagClient {\n+    private final RestClient restClient;\n+\n+    public RagClient(@Value(\"${rag.api.url}\") String ragApiUrl) {\n+        this.restClient = RestClient.builder()\n+                .baseUrl(ragApiUrl)\n+                .build();\n+    }\n+\n+    // 채팅 메시지를 FastAPI로 전송\n+    public void indexChat(ChatIndexReqDto request) {\n+        try {\n+            restClient.post()\n+                    .uri(\"/index/chat\")\n+                    .body(request)\n+                    .retrieve()\n+                    .toBodilessEntity();\n+\n+            log.info(\"RAG 채팅 메시지 색인 요청 성공. messageId={}\",\n+                    request.message());\n+        } catch (RestClientException e) {\n+            log.error(\"RAG 채팅 메시지 색인 요청 실패. messageId={}\",\n+                request.messageId(), e);\n+        }\n+    }\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/rag/config/RagConfig.java =====\n@@ -0,0 +1,4 @@\n+package com.example.backend.rag.config;\n+\n+public class RagConfig {\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/rag/controller/RagController.java =====\n@@ -0,0 +1,4 @@\n+package com.example.backend.rag.controller;\n+\n+public class RagController {\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/rag/dto/ChatIndexReqDto.java =====\n@@ -0,0 +1,12 @@\n+\n+package com.example.backend.rag.dto;\n+\n+import java.time.LocalDateTime;\n+\n+public record ChatIndexReqDto(\n+        Long messageId,\n+        String roomId,\n+        String sender,\n+        String message,\n+        LocalDateTime sentAt\n+) {}\n\n===== FILE: backend/src/main/java/com/example/backend/rag/dto/RagQueryReqDto.java =====\n@@ -0,0 +1,4 @@\n+package com.example.backend.rag.dto;\n+\n+public class RagQueryReqDto {\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/rag/dto/RagQueryResDto.java =====\n@@ -0,0 +1,5 @@\n+package com.example.backend.rag.dto;\n+\n+public class RagQueryResDto\n+{\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/rag/event/ChatIndexEvent.java =====\n@@ -0,0 +1,7 @@\n+package com.example.backend.rag.event;\n+\n+import com.example.backend.rag.dto.ChatIndexReqDto;\n+\n+public record ChatIndexEvent(\n+        ChatIndexReqDto request\n+) {}\n\\ No newline at end of file\n\n===== FILE: backend/src/main/java/com/example/backend/rag/event/ChatIndexEventListener.java =====\n@@ -0,0 +1,25 @@\n+package com.example.backend.rag.event;\n+\n+import com.example.backend.rag.client.RagClient;\n+import lombok.RequiredArgsConstructor;\n+import lombok.extern.slf4j.Slf4j;\n+import org.springframework.scheduling.annotation.Async;\n+import org.springframework.stereotype.Component;\n+import org.springframework.transaction.event.TransactionPhase;\n+import org.springframework.transaction.event.TransactionalEventListener;\n+\n+@Slf4j\n+@Component\n+@RequiredArgsConstructor\n+public class ChatIndexEventListener {\n+    private final RagClient ragClient;\n+\n+    @Async\n+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)\n+    public void handleChatIndex(ChatIndexEvent event) {\n+\n+        log.info(\"RAG 색인 이벤트 수신.messageId={}\",\n+                event.request().messageId());\n+        ragClient.indexChat(event.request());\n+    }\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/rag/service/RagService.java =====\n@@ -0,0 +1,4 @@\n+package com.example.backend.rag.service;\n+\n+public class RagService {\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/repository/MemberRepository.java =====\n@@ -10,4 +10,6 @@ public interface MemberRepository extends JpaRepository<Member, Long> {\n     Optional<Member> findByUserId(String userId);\n \n     boolean existsByUserId(String userId);\n+    // 닉네임 중복 확인\n+    boolean existsByNickname(String nickname);\n }\n\\ No newline at end of file\n\n===== FILE: backend/src/main/java/com/example/backend/service/AuthService.java =====\n@@ -49,6 +49,11 @@ public class AuthService {\n     // 회원 가입\n     public boolean signUp(SignUpReqDto dto) {\n         try {\n+            // 닉네임 중복 확인\n+            if (memberRepository.existsByNickname(dto.getNickname())) {\n+                log.warn(\"회원 가입 실패: 중복된 닉네임={}\", dto.getNickname());\n+                return false;\n+            }\n             Member member = toEntity(dto);\n             member.setAuthority(Authority.valueOf(\"ROLE_USER\"));\n             memberRepository.save(member);\n\n===== FILE: backend/src/main/java/com/example/backend/service/ChatService.java =====\n@@ -6,12 +6,14 @@ import com.example.backend.entity.ChatMessage;\n import com.example.backend.entity.ChatRoom;\n import com.example.backend.entity.ChatRoomParticipant;\n import com.example.backend.entity.MessageType;\n+import com.example.backend.rag.dto.ChatIndexReqDto;\n import com.example.backend.repository.ChatMessageRepository;\n import com.example.backend.repository.ChatRoomParticipantRepository;\n import com.example.backend.repository.ChatRoomRepository;\n import com.example.backend.security.SecurityUtil;\n import lombok.RequiredArgsConstructor;\n import lombok.extern.slf4j.Slf4j;\n+import org.springframework.context.ApplicationEventPublisher;\n import org.springframework.stereotype.Service;\n import org.springframework.transaction.annotation.Transactional;\n import org.springframework.web.socket.TextMessage;\n@@ -35,7 +37,7 @@ public class ChatService {\n     private final ChatRoomParticipantRepository participantRepository;\n     private final ChatRoomRepository chatRoomRepository;\n     private final ChatMessageRepository chatMessageRepository;\n-\n+    private final ApplicationEventPublisher eventPublisher;\n     // 현재 접속한 WebSocket 세션 관리\n     private final Map<String, ChatRoomResDto> chatRooms = new ConcurrentHashMap<>();\n \n@@ -133,15 +135,26 @@ public class ChatService {\n                 .orElseThrow(() ->\n                         new IllegalArgumentException(\"존재하지 않는 채팅방입니다.\")\n                 );\n+\n         ChatMessage message = new ChatMessage(\n                 room,\n                 chat.getSender() == null ? \"시스템\" : chat.getSender(),\n                 chat.getMessage()\n         );\n \n-        chatMessageRepository.save(message);\n-    }\n+        ChatMessage savedMessage = chatMessageRepository.save(message);\n+        // 실제 대화 메시지만 RAG 색인 대상으로 등록\n+        if (chat.getType() == MessageType.TALK) {\n \n+            ChatIndexReqDto request = new ChatIndexReqDto(\n+                    savedMessage.getMessageId(),\n+                    room.getRoomId(),\n+                    savedMessage.getSender(),\n+                    savedMessage.getMessage(),\n+                    savedMessage.getSentAT()\n+            );\n+        }\n+    }\n     // 입장: 세션 등록 + DB 참가자 기록 + 입장 메시지\n     @Transactional\n     public void addSessionAndHandleEnter(\n\n===== FILE: rag/app.py =====\n@@ -0,0 +1,75 @@\n+from fastapi import FastAPI, HTTPException\n+from datetime import datetime\n+from pydantic import BaseModel\n+from database.mongodb import (\n+    check_mongodb_connection,\n+    chat_collection,\n+)\n+\n+app = FastAPI(\n+    title=\"Mystery Game RAG API\",\n+    description=\"AI 미스터리 게임 RAG 서버\",\n+    version=\"1.0.0\",\n+)\n+\n+\n+# Spring Boot에서 전달하는 채팅 데이터\n+class ChatIndexRequest(BaseModel):\n+    message: str\n+    roomId: str\n+    sender: str\n+    messageId: int\n+    sentAt: datetime\n+@app.on_event(\"startup\")\n+def startup_event():\n+    check_mongodb_connection()\n+\n+    # messageId 중복 저장 방지\n+    chat_collection.create_index(\n+        \"messageId\",\n+        unique=True\n+    )\n+\n+@app.get(\"/\")\n+def home():\n+    return {\"message\": \"Mystery Game RAG Server is running\"}\n+\n+@app.get(\"/health\")\n+def health():\n+    return {\"status\": \"ok\"}\n+\n+# 채팅 메시지 색인\n+@app.post(\"/index/chat\")\n+def index_chat(request: ChatIndexRequest):\n+    try:\n+        chat_data= {\n+            \"messageId\": request.messageId,\n+            \"roomId\": request.roomId,\n+            \"sender\": request.sender,\n+            \"message\": request.message,\n+            \"sentAt\": request.sentAt,\n+        }\n+        result = chat_collection.update_one(\n+            {\"messageId\": request.messageId},\n+            {\"$setOnInsert\": chat_data},\n+            upsert=True\n+        )\n+\n+        if result.upserted_id is not None:\n+            return {\n+                \"status\": \"success\",\n+                \"message\": \"채팅 메시지 저장 완료\",\n+                \"messageId\": request.messageId,\n+            }\n+\n+        return {\n+            \"status\" : \"duplicate\",\n+            \"message\": \"이미 저장된 메세지입니다.\",\n+            \"messageId\": request.messageId,\n+        }\n+\n+    except Exception as e:\n+        raise HTTPException(\n+            status_code =500,\n+            detail =f\"채팅 메시지 저장 실패: {str(e)}\"\n+        )\n\\ No newline at end of file\n\n===== FILE: rag/database/__init__.py =====\n\n===== FILE: rag/database/mongodb.py =====\n@@ -0,0 +1,39 @@\n+\n+import os\n+from pathlib import Path\n+\n+from dotenv import load_dotenv\n+from pymongo import MongoClient\n+\n+# rag 폴더에 있는 .env 파일을 명시적으로 로드\n+ENV_PATH = Path(__file__).resolve().parent.parent / \".env\"\n+load_dotenv(ENV_PATH)\n+\n+MONGODB_URI = os.getenv(\"MONGODB_URI\")\n+MONGODB_DATABASE = os.getenv(\"MONGODB_DATABASE\")\n+MONGODB_COLLECTION = os.getenv(\"MONGODB_COLLECTION\")\n+\n+if not MONGODB_URI:\n+    raise ValueError(\"MONGODB_URI 환경변수가 설정되지 않았습니다.\")\n+\n+if not MONGODB_DATABASE:\n+    raise ValueError(\"MONGODB_DATABASE 환경변수가 설정되지 않았습니다.\")\n+\n+if not MONGODB_COLLECTION:\n+    raise ValueError(\"MONGODB_COLLECTION 환경변수가 설정되지 않았습니다.\")\n+\n+client = MongoClient(MONGODB_URI)\n+\n+db = client[MONGODB_DATABASE]\n+chat_collection = db[MONGODB_COLLECTION]\n+\n+\n+def check_mongodb_connection():\n+    try:\n+        client.admin.command(\"ping\")\n+        print(\"MongoDB Atlas 연결 성공!\")\n+        return True\n+\n+    except Exception as e:\n+        print(f\"MongoDB 연결 실패: {e}\")\n+        return False\n\n===== FILE: rag/requirements.txt =====\n@@ -0,0 +1,4 @@\n+fastapi\n+uvicorn[standard]\n+python-dotenv\n+pymongo\n\\ No newline at end of file\n",
+    "diff_length": 10891
+  }
+}

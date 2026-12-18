@@ -1,0 +1,38 @@
+{
+  "checked_at": "2026-12-18T10:06:34+09:00",
+  "scope": "현재 로컬 작업 트리/실행 서버 (과거 커밋의 테스트 결과가 아님)",
+  "checks": [
+    {
+      "name": "React 서버",
+      "status": "성공",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Spring Boot 서버",
+      "status": "성공",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "FastAPI 서버",
+      "status": "성공",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Spring Boot JUnit",
+      "status": "통과",
+      "detail": "exit=0",
+      "output_tail": "> Task :processTestResources UP-TO-DATE\n> Task :testClasses UP-TO-DATE\n> Task :processTestAot UP-TO-DATE\n> Task :compileAotTestJava UP-TO-DATE\n> Task :processAotTestResources UP-TO-DATE\n> Task :aotTestClasses UP-TO-DATE\n> Task :test UP-TO-DATE\n\nBUILD SUCCESSFUL in 12s\n9 actionable tasks: 9 up-to-date\nConsider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html\n"
+    },
+    {
+      "name": "React 테스트",
+      "status": "통과",
+      "detail": "exit=0",
+      "output_tail": "$ react-scripts test --watchAll=false --passWithNoTests\nDone in 5.13s.\n\nPASS src/pages/Achievements.test.js\nPASS src/App.test.js\nPASS src/pages/MyPage.test.js\n\nTest Suites: 3 passed, 3 total\nTests:       12 passed, 12 total\nSnapshots:   0 total\nTime:        4.116 s\nRan all test suites."
+    },
+    {
+      "name": "FastAPI pytest",
+      "status": "미실행",
+      "detail": "테스트 파일 없음"
+    }
+  ]
+}

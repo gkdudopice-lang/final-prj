@@ -1,0 +1,127 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Backend",
+    "main_task": "웹소켓 기능 추가 및 수정",
+    "code_changes": [
+      "ChatController.java: 채팅방 생성, 목록, 정보 조회 메서드 추가",
+      "ChatMessageDto.java: 메시지 타입, 채팅방 ID, 보내는 사람, 메시지 정보 추가",
+      "ChatRoomReqDto.java: 채팅방 이름만 포함한 불변 객체 추가",
+      "ChatRoomResDto.java: 채팅방 정보와 세션 관리 추가",
+      "ChatMessage.java: 메시지 정보와 시간 추가",
+      "ChatRoom.java: 채팅방 정보와 삭제 여부 추가",
+      "MessageType.java: 메시지 타입 추가",
+      "CustomException.java: 예외 처리 메서드 추가",
+      "ErrorResponse.java: 오류 응답 객체 추가",
+      "GlobalExceptionHandler.java: HTTP 요청 오류 처리 추가",
+      "WebSocketHandler.java: WebSocket 핸들러 메서드 추가",
+      "ChatMessageRepository.java: 메시지 저장 메서드 추가",
+      "ChatRoomRepository.java: 채팅방 목록 조회 메서드 추가"
+    ],
+    "purpose": "웹소켓 기능을 추가하여 채팅 서비스를 구현",
+    "test_result": "테스트 결과 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "sgm",
+    "commit_hash": "266d93263e64673b0a85318b59eac27438cddd21",
+    "short_hash": "266d932",
+    "commit_date": "2026-12-11T11:21:08+09:00",
+    "commit_message": "웹소켓 작업",
+    "files": [
+      {
+        "path": "backend/src/main/java/com/example/backend/controller/ChatController.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/dto/ChatMessageDto.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/dto/ChatRoomReqDto.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/dto/ChatRoomResDto.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/entity/ChatMessage.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/entity/ChatRoom.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/entity/MessageType.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/exception/CustomException.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/exception/ErrorResponse.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/exception/GlobalExceptionHandler.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/handler/WebSocketHandler.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/repository/ChatMessageRepository.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/repository/ChatRoomRepository.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/security/SecurityUtil.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "backend/src/main/java/com/example/backend/service/ChatService.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: backend/src/main/java/com/example/backend/controller/ChatController.java =====\n@@ -0,0 +1,33 @@\n+package com.example.backend.controller;\n+\n+import com.example.backend.dto.ChatRoomReqDto;\n+import com.example.backend.dto.ChatRoomResDto;\n+import com.example.backend.service.ChatService;\n+import lombok.RequiredArgsConstructor;\n+import org.springframework.http.ResponseEntity;\n+import org.springframework.web.bind.annotation.*;\n+\n+import java.util.List;\n+\n+@RestController\n+@RequestMapping(\"/chat\")\n+@RequiredArgsConstructor\n+public class ChatController {\n+    private final ChatService chatService;\n+\n+    // 채팅방 생성\n+    @PostMapping(\"/new\")\n+    public ResponseEntity<String> createRoom(@RequestBody ChatRoomReqDto dto) {\n+        return ResponseEntity.ok(chatService.createRoom(dto.name()).getRoomId());\n+    }\n+\n+    // 채팅방 목록\n+    @GetMapping(\"/list\")\n+    public ResponseEntity<List<ChatRoomResDto>> list() {return ResponseEntity.ok(chatService.findAllRoom());}\n+\n+    //채팅방 정보\n+    @GetMapping(\"/room/{roomId}\")\n+    public ResponseEntity<ChatRoomResDto> room(@PathVariable String roomId) {\n+        return ResponseEntity.ok(chatService.findRoomById(roomId));\n+    }\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/dto/ChatMessageDto.java =====\n@@ -0,0 +1,18 @@\n+\n+package com.example.backend.dto;\n+\n+import com.example.backend.entity.MessageType;\n+import lombok.Getter;\n+import lombok.NoArgsConstructor;\n+import lombok.Setter;\n+\n+@Getter\n+@Setter\n+@NoArgsConstructor\n+public class ChatMessageDto {\n+\n+    private MessageType type;\n+    private String roomId;\n+    private String sender;\n+    private String message;\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/dto/ChatRoomReqDto.java =====\n@@ -0,0 +1,5 @@\n+package com.example.backend.dto;\n+\n+// 채팅방 개설 , 불변 객체\n+public record ChatRoomReqDto(String name) {\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/dto/ChatRoomResDto.java =====\n@@ -0,0 +1,31 @@\n+package com.example.backend.dto;\n+\n+import com.fasterxml.jackson.annotation.JsonIgnore;\n+import lombok.Builder;\n+import lombok.Getter;\n+import org.springframework.web.socket.WebSocketSession;\n+\n+import java.time.LocalDateTime;\n+import java.util.Set;\n+import java.util.concurrent.ConcurrentHashMap;\n+\n+@Getter\n+public class ChatRoomResDto {\n+    private final String roomId;\n+    private final String name;\n+    private final LocalDateTime regDate;\n+\n+    @JsonIgnore //직렬화 방지용\n+    // 중복 방지, 멀티 스레드 환경 보장 * 동시성 이슈 방지/ 채팅방에 여러 사용자가 동시에 입장하거나 퇴장할수 있음\n+    private final Set<WebSocketSession> sessions = ConcurrentHashMap.newKeySet();\n+\n+    @Builder\n+    private ChatRoomResDto(String roomId,String name, LocalDateTime regDate) {\n+        this.roomId = roomId;\n+        this.name = name;\n+        this.regDate = regDate;\n+    }\n+    @JsonIgnore\n+    public boolean isSessionEmpty() {return sessions.isEmpty();}\n+\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/entity/ChatMessage.java =====\n@@ -0,0 +1,40 @@\n+package com.example.backend.entity;\n+\n+import jakarta.persistence.*;\n+import lombok.Getter;\n+import lombok.NoArgsConstructor;\n+import lombok.Setter;\n+\n+import java.time.LocalDateTime;\n+\n+@Entity\n+@Table(name = \"chat_message\")\n+@Getter\n+@Setter\n+@NoArgsConstructor\n+public class ChatMessage {\n+    @Id\n+    @GeneratedValue(strategy = GenerationType.IDENTITY)\n+    @Column(name = \"message_id\")\n+    private Long messageId;\n+\n+    @ManyToOne(fetch = FetchType.LAZY)\n+    @JoinColumn(name = \"room_id\",nullable = false)\n+    private ChatRoom chatRoom;\n+\n+    @Column(nullable = false)\n+    private String sender;\n+\n+    @Column(nullable = false,columnDefinition = \"TEXT\")\n+    private String message;\n+\n+    @Column(name = \"sent_at\",nullable = false)\n+    private LocalDateTime sentAT;\n+\n+    public ChatMessage(ChatRoom chatRoom, String sender, String message) {\n+        this.chatRoom = chatRoom;\n+        this.sender = sender;\n+        this.message = message;\n+        this.sentAT = LocalDateTime.now();\n+    }\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/entity/ChatRoom.java =====\n@@ -0,0 +1,45 @@\n+package com.example.backend.entity;\n+\n+import jakarta.persistence.Column;\n+import jakarta.persistence.Entity;\n+import jakarta.persistence.Id;\n+import jakarta.persistence.Table;\n+import lombok.Getter;\n+import lombok.NoArgsConstructor;\n+import lombok.Setter;\n+\n+import java.time.LocalDateTime;\n+\n+@Entity\n+@Table(name = \"chat_room\")\n+@Setter\n+@Getter\n+@NoArgsConstructor\n+public class ChatRoom {\n+\n+    @Id\n+    @Column(name = \"room_id\",length = 36)\n+    private String roomId;\n+\n+    @Column(nullable = false)\n+    private String name;\n+\n+    @Column(name = \"reg_data\", nullable = false)\n+    private LocalDateTime regDate;\n+\n+    // 방장 userId (수정 가능성 있음)\n+    @Column(name = \"owner_user_id\")\n+    private String ownerUserId;\n+\n+    // 방 삭제 여부( 기존 방은 기본 false\n+    @Column(name = \"deleted\",nullable = false)\n+    private boolean deleted = false;\n+\n+    public ChatRoom(String roomId,String name,String ownerUserId) {\n+        this.roomId = roomId;\n+        this.name = name;\n+        this.ownerUserId =ownerUserId;\n+        this.regDate = LocalDateTime.now();\n+        this.deleted =false;\n+    }\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/entity/MessageType.java =====\n@@ -0,0 +1,7 @@\n+package com.example.backend.entity;\n+\n+public enum MessageType {\n+    ENTER,\n+    TALK,\n+    CLOSE\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/exception/CustomException.java =====\n@@ -0,0 +1,20 @@\n+package com.example.backend.exception;\n+\n+import lombok.Getter;\n+import org.springframework.http.HttpStatus;\n+\n+@Getter\n+public class CustomException extends RuntimeException{\n+    private final String code;\n+    private final HttpStatus status;\n+\n+    public CustomException(String code, String message) {\n+        this(HttpStatus.BAD_REQUEST, code, message);   // null 대신 기본값 400\n+    }\n+    // 새 생성자: 401, 403 등 상태 코드를 직접 지정\n+    public CustomException(HttpStatus status, String code, String message) {\n+        super(message);\n+        this.status = status;\n+        this.code = code;\n+    }\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/exception/ErrorResponse.java =====\n@@ -0,0 +1,11 @@\n+package com.example.backend.exception;\n+\n+import lombok.AllArgsConstructor;\n+import lombok.Getter;\n+\n+@Getter\n+@AllArgsConstructor\n+public class ErrorResponse {\n+    private String message;\n+    private String code;\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/exception/GlobalExceptionHandler.java =====\n@@ -0,0 +1,36 @@\n+package com.example.backend.exception;\n+\n+import lombok.extern.slf4j.Slf4j;\n+import org.springframework.dao.DataAccessException;\n+import org.springframework.http.HttpStatus;\n+import org.springframework.http.ResponseEntity;\n+import org.springframework.web.HttpRequestMethodNotSupportedException;\n+import org.springframework.web.bind.MissingServletRequestParameterException;\n+import org.springframework.web.bind.annotation.ExceptionHandler;\n+import org.springframework.web.bind.annotation.RestControllerAdvice;\n+\n+@Slf4j\n+@RestControllerAdvice\n+public class GlobalExceptionHandler {\n+    @ExceptionHandler(MissingServletRequestParameterException.class)\n+    public ResponseEntity<ErrorResponse> handleMissingParam(MissingServletRequestParameterException ex) {\n+        return ResponseEntity\n+                .badRequest()\n+                .body(new ErrorResponse(\"필수 파라미터가 누락되었습니다: \" + ex.getParameterName(), \"MISSING_PARAM\"));\n+    }\n+    // GET/POST 등 HTTP 메서드를 잘못 호출한 경우 → 500이 아니라 405\n+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)\n+    public ResponseEntity<ErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {\n+        log.warn(\"지원하지 않는 메서드: {}\", ex.getMessage());\n+        return ResponseEntity\n+                .status(HttpStatus.METHOD_NOT_ALLOWED)   // 405\n+                .body(new ErrorResponse(\"지원하지 않는 요청 방식입니다: \" + ex.getMethod(), \"METHOD_NOT_ALLOWED\"));\n+    }\n+    @ExceptionHandler(DataAccessException.class)\n+    public ResponseEntity<ErrorResponse> handleDBError(DataAccessException ex) {\n+        log.error(\"DB 오류 발생\", ex);   // 원인은 로그로 확인 (화면에는 노출하지 않음)\n+        return ResponseEntity\n+                .status(HttpStatus.INTERNAL_SERVER_ERROR)\n+                .body(new ErrorResponse(\"데이터베이스 오류가 발생했습니다.\", \"DB_ERROR\"));\n+    }\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/handler/WebSocketHandler.java =====\n@@ -1,12 +1,110 @@\n package com.example.backend.handler;\n \n+import com.example.backend.dto.ChatMessageDto;\n+import com.example.backend.entity.MessageType;\n+import com.example.backend.service.ChatService;\n import lombok.RequiredArgsConstructor;\n import lombok.extern.slf4j.Slf4j;\n import org.springframework.stereotype.Component;\n+import org.springframework.web.socket.CloseStatus;\n+import org.springframework.web.socket.TextMessage;\n+import org.springframework.web.socket.WebSocketSession;\n+\n import org.springframework.web.socket.handler.TextWebSocketHandler;\n+import tools.jackson.databind.json.JsonMapper;\n+\n+import java.util.Map;\n+import java.util.concurrent.ConcurrentHashMap;\n+\n+\n+\n @Slf4j\n @Component\n @RequiredArgsConstructor\n public class WebSocketHandler extends TextWebSocketHandler {\n+private final JsonMapper jsonMapper;\n+private final ChatService chatService;\n+\n+private final Map<WebSocketSession, String> sessionRoomIdMap =\n+        new ConcurrentHashMap<>();\n+\n+@Override\n+protected void handleTextMessage(\n+        WebSocketSession session,\n+        TextMessage message\n+) {\n+\n+    ChatMessageDto chat =\n+            jsonMapper.readValue(message.getPayload(), ChatMessageDto.class);\n+\n+    log.info(\"수신: {} / {} / {}\",\n+            chat.getType(), chat.getSender(), chat.getMessage());\n+\n+    switch (chat.getType()) {\n+\n+        // 채팅방 입장\n+        case    ENTER -> {\n+            sessionRoomIdMap.put(session, chat.getRoomId());\n+\n+            chatService.addSessionAndHandleEnter(\n+                    chat.getRoomId(), session, chat\n+            );\n+\n+            // 입장 알림 DB 저장\n+            chatService.saveChatMessage(chat);\n+        }\n+\n+        // 일반 메시지 전송\n+        case TALK -> {\n+            chatService.saveChatMessage(chat);\n \n+            chatService.sendMessageToAll(\n+                    chat.getRoomId(), chat\n+            );\n+        }\n+\n+        // 채팅방 퇴장\n+        case CLOSE -> {\n+            String roomId = sessionRoomIdMap.remove(session);\n+\n+            if (roomId != null) {\n+\n+                chatService.removeSessionAndHandleExit(\n+                        roomId, session, chat\n+                );\n+\n+                // 퇴장 알림 DB 저장\n+                chatService.saveChatMessage(chat);\n+            }\n+        }\n+    }\n+}\n+\n+// 브라우저 종료 등으로 연결이 끊긴 경우\n+@Override\n+public void afterConnectionClosed(\n+        WebSocketSession session,\n+        CloseStatus status\n+) {\n+\n+    String roomId = sessionRoomIdMap.remove(session);\n+\n+    if (roomId != null) {\n+\n+        ChatMessageDto chat = new ChatMessageDto();\n+\n+        chat.setType(MessageType.CLOSE);\n+        chat.setRoomId(roomId);\n+        chat.setSender(\"시스템\");\n+\n+        chatService.removeSessionAndHandleExit(\n+                roomId, session, chat\n+        );\n+\n+        // 브라우저 종료 퇴장 알림 DB 저장\n+        chatService.saveChatMessage(chat);\n+    }\n+\n+    log.info(\"연결 종료: {} ({})\", session.getId(), status);\n+}\n }\n\n===== FILE: backend/src/main/java/com/example/backend/repository/ChatMessageRepository.java =====\n@@ -0,0 +1,12 @@\n+\n+package com.example.backend.repository;\n+\n+import org.springframework.data.jpa.repository.JpaRepository;\n+import com.example.backend.entity.ChatMessage;\n+\n+import java.util.List;\n+\n+public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {\n+\n+    List<ChatMessage> findByChatRoom_RoomIdOrderBySentATAsc(String roomId);\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/repository/ChatRoomRepository.java =====\n@@ -0,0 +1,11 @@\n+package com.example.backend.repository;\n+\n+import com.example.backend.entity.ChatRoom;\n+import org.springframework.data.jpa.repository.JpaRepository;\n+\n+import java.util.List;\n+\n+public interface ChatRoomRepository extends JpaRepository<ChatRoom,String> {\n+    // 삭제되지 않은 채팅방만 조회\n+    List<ChatRoom> findAllByDeletedFalse();\n+}\n\n===== FILE: backend/src/main/java/com/example/backend/security/SecurityUtil.java =====\n@@ -0,0 +1,21 @@\n+package com.example.backend.security;\n+\n+import com.example.backend.exception.CustomException;\n+import org.springframework.http.HttpStatus;\n+import org.springframework.security.authentication.AnonymousAuthenticationToken;\n+import org.springframework.security.core.Authentication;\n+import org.springframework.security.core.context.SecurityContextHolder;\n+\n+public final class SecurityUtil {\n+    private SecurityUtil() {}\n+\n+    public static String currentUserId() {\n+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();\n+        // permitAll 경로에서는 \"anonymousUser\"가 들어 있으므로 함께 걸러냄\n+        if (auth == null || auth instanceof AnonymousAuthenticationToken) {\n+            throw new CustomException(HttpStatus.UNAUTHORIZED, \"UNAUTHORIZED\", \"로그인이 필요합니다.\");\n+        }\n+        return auth.getName();   // 토큰의 sub = userId\n+    }\n+}\n+\n\n===== FILE: backend/src/main/java/com/example/backend/service/ChatService.java =====\n@@ -0,0 +1,181 @@\n+package com.example.backend.service;\n+\n+import com.example.backend.dto.ChatMessageDto;\n+import com.example.backend.dto.ChatRoomResDto;\n+import com.example.backend.entity.ChatMessage;\n+import com.example.backend.entity.ChatRoom;\n+import com.example.backend.repository.ChatMessageRepository;\n+import com.example.backend.repository.ChatRoomRepository;\n+import com.example.backend.security.SecurityUtil;\n+import lombok.RequiredArgsConstructor;\n+import lombok.extern.slf4j.Slf4j;\n+import org.springframework.stereotype.Service;\n+import org.springframework.transaction.annotation.Transactional;\n+import org.springframework.web.socket.TextMessage;\n+import org.springframework.web.socket.WebSocketSession;\n+import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;\n+import tools.jackson.databind.json.JsonMapper;\n+\n+import java.io.IOException;\n+import java.util.List;\n+import java.util.Map;\n+import java.util.UUID;\n+import java.util.concurrent.ConcurrentHashMap;\n+\n+@Slf4j\n+@Service\n+@RequiredArgsConstructor\n+public class ChatService {\n+\n+    private final JsonMapper jsonMapper;\n+\n+    private final ChatRoomRepository chatRoomRepository;\n+    private final ChatMessageRepository chatMessageRepository;\n+\n+    // 현재 접속한 WebSocket 세션 관리\n+    private final Map<String, ChatRoomResDto> chatRooms = new ConcurrentHashMap<>();\n+\n+    @Transactional(readOnly = true)\n+    public List<ChatRoomResDto> findAllRoom() {\n+        return chatRoomRepository.findAllByDeletedFalse()\n+                .stream()\n+                .map(this::toDto)\n+                .toList();\n+    }\n+\n+    // 채팅방 조회\n+    @Transactional(readOnly = true)\n+    public ChatRoomResDto findRoomById(String roomId) {\n+\n+        ChatRoomResDto cachedRoom = chatRooms.get(roomId);\n+\n+        if (cachedRoom != null) {\n+            return cachedRoom;\n+        }\n+\n+        return chatRoomRepository.findById(roomId)\n+                .map(this::toDto)\n+                .orElse(null);\n+    }\n+\n+    // Entity를 DTO로 변환\n+    private ChatRoomResDto toDto(ChatRoom room) {\n+\n+        ChatRoomResDto dto = ChatRoomResDto.builder()\n+                .roomId(room.getRoomId())\n+                .name(room.getName())\n+                .regDate(room.getRegDate())\n+                .build();\n+\n+        return chatRooms.computeIfAbsent(room.getRoomId(), id -> dto);\n+    }\n+\n+    // 채팅방 생성\n+    @Transactional\n+    public ChatRoomResDto createRoom(String name) {\n+\n+        String roomId = UUID.randomUUID().toString();\n+\n+        // 현재 로그인한 사용자를 방장으로 지정\n+        String ownerUserId = SecurityUtil.currentUserId();\n+\n+        ChatRoom room = new ChatRoom(roomId, name, ownerUserId);\n+\n+        chatRoomRepository.save(room);\n+\n+        ChatRoomResDto dto = ChatRoomResDto.builder()\n+                .roomId(roomId)\n+                .name(name)\n+                .regDate(room.getRegDate())\n+                .build();\n+\n+        chatRooms.put(roomId, dto);\n+\n+        return dto;\n+    }\n+\n+    @Transactional\n+    public void saveChatMessage(ChatMessageDto chat) {\n+\n+        ChatRoom room = chatRoomRepository.findById(chat.getRoomId())\n+                .orElseThrow(() ->\n+                        new IllegalArgumentException(\"존재하지 않는 채팅방입니다.\")\n+                );\n+\n+        ChatMessage message = new ChatMessage(\n+                room,\n+                chat.getSender() == null ? \"시스템\" : chat.getSender(),\n+                chat.getMessage()\n+        );\n+\n+        chatMessageRepository.save(message);\n+    }\n+    // 입장: 세션 등록 + 입장 메시지\n+    public void addSessionAndHandleEnter(\n+            String roomId,\n+            WebSocketSession session,\n+            ChatMessageDto chat\n+    ) {\n+\n+        ChatRoomResDto room = findRoomById(roomId);\n+\n+        if (room == null) return;\n+\n+        room.getSessions().add(\n+                new ConcurrentWebSocketSessionDecorator(session, 5000, 64 * 1024)\n+        );\n+\n+        if (chat.getSender() != null) {\n+            chat.setMessage(chat.getSender() + \"님이 입장했습니다.\");\n+            sendMessageToAll(roomId, chat);\n+        }\n+    }\n+\n+    // 퇴장: 세션 제거 + 퇴장 메시지\n+    public void removeSessionAndHandleExit(\n+            String roomId,\n+            WebSocketSession session,\n+            ChatMessageDto chat\n+    ) {\n+\n+        ChatRoomResDto room = findRoomById(roomId);\n+\n+        if (room == null) return;\n+\n+        room.getSessions().removeIf(\n+                s -> s.getId().equals(session.getId())\n+        );\n+\n+        if (chat.getSender() != null) {\n+            chat.setMessage(chat.getSender() + \"님이 퇴장했습니다.\");\n+            sendMessageToAll(roomId, chat);\n+        }\n+\n+        // 마지막 사용자가 나가도 채팅방은 삭제하지 않음\n+    }\n+\n+    // 같은 방 세션 전체에 전송\n+    public void sendMessageToAll(String roomId, ChatMessageDto chat) {\n+\n+        ChatRoomResDto room = findRoomById(roomId);\n+\n+        if (room == null) return;\n+\n+        TextMessage text = new TextMessage(\n+                jsonMapper.writeValueAsString(chat)\n+        );\n+\n+        for (WebSocketSession s : room.getSessions()) {\n+\n+            try {\n+                if (s.isOpen()) {\n+                    s.sendMessage(text);\n+                }\n+            } catch (IOException e) {\n+                log.error(\"전송 실패: {}\", e.getMessage());\n+            }\n+        }\n+    }\n+}\n+\n+\n",
+    "diff_length": 18574
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "기타",
+    "main_task": "실제 코드 변경 없음",
+    "code_changes": [],
+    "purpose": "커밋 메시지만으로 개발 목적을 확정할 수 없음",
+    "test_result": "실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "sgm",
+    "commit_hash": "19d7bba3e04f6450e72849115c34b271809d7c02",
+    "short_hash": "19d7bba",
+    "commit_date": "2026-12-15T09:02:16+09:00",
+    "commit_message": "index on rbals217: 9acc1a4 Merge branch 'main' of https://github.com/gkdudopice-lang/final-prj into rbals217 # Please enter a commit message to explain why this merge is necessary, # especially if it merges an updated upstream into a topic branch. # # Lines starting with '#' will be ignored, and an empty message aborts # the commit.",
+    "files": [],
+    "diff": "",
+    "diff_length": 0
+  }
+}
