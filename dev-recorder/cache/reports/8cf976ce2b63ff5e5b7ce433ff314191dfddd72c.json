@@ -1,0 +1,31 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Test",
+    "main_task": "Backend Application 테스트 코드 작성",
+    "code_changes": [
+      "BackendApplicationTests 클래스에 테스트 메소드 추가"
+    ],
+    "purpose": "Backend Application의 테스트 코드를 추가하여 테스트 커버리지 향상",
+    "test_result": "테스트 결과 또는 실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "sgm",
+    "commit_hash": "8cf976ce2b63ff5e5b7ce433ff314191dfddd72c",
+    "short_hash": "8cf976c",
+    "commit_date": "2026-12-10T15:50:29+09:00",
+    "commit_message": "test",
+    "files": [
+      {
+        "path": "backend/src/test/java/com/example/backend/BackendApplicationTests.java",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: backend/src/test/java/com/example/backend/BackendApplicationTests.java =====\n@@ -0,0 +1,13 @@\n+package com.example.backend;\n+\n+import org.junit.jupiter.api.Test;\n+import org.springframework.boot.test.context.SpringBootTest;\n+\n+@SpringBootTest\n+class BackendApplicationTests {\n+\n+    @Test\n+    void contextLoads() {\n+    }\n+\n+}\n",
+    "diff_length": 340
+  }
+}

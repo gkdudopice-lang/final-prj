@@ -1,0 +1,32 @@
+{
+  "cache_version": 1,
+  "model": "qwen2.5:3b",
+  "max_diff_length": 12000,
+  "report": {
+    "work_type": "Frontend",
+    "main_task": "헤더와 푸터의 폰트 및 디자인 변경",
+    "code_changes": [
+      "헤더와 푸터에 새로운 폰트 적용",
+      "푸터의 디자인 변경: 일자로 나열 후 중앙 배치"
+    ],
+    "purpose": "헤더와 푸터의 디자인을 개선하여 사용자 경험 향상",
+    "test_result": "테스트 결과 또는 실행 여부 확인 필요",
+    "wbs_candidates": [],
+    "new_task_candidate": false,
+    "author": "gkdud",
+    "commit_hash": "7458627f168d84eb044f3277e8bbafabaaf69c58",
+    "short_hash": "7458627",
+    "commit_date": "2026-12-15T13:42:42+09:00",
+    "commit_message": "헤더 푸터에 폰트 적용 + 푸터 일자로 나열 후 중앙배치",
+    "files": [
+      {
+        "path": "frontend/src/components/Layout.js",
+        "change_type": null,
+        "insertions": 0,
+        "deletions": 0
+      }
+    ],
+    "diff": "===== FILE: frontend/src/components/Layout.js =====\n@@ -14,6 +14,7 @@ const Container = styled.div`\n   flex-direction: column;\n   background-color: var(--bg);\n   color: var(--text);\n+  font-family: \"Noto Serif KR\", \"Batang\", serif;\n `;\n \n const Header = styled.header`\n@@ -73,7 +74,7 @@ const Main = styled.main`\n \n const Footer = styled.footer`\n   width: 100%;\n-  min-height: 110px;\n+  min-height: 90px;\n   padding: 24px 40px;\n   display: flex;\n   flex-direction: column;\n@@ -82,7 +83,9 @@ const Footer = styled.footer`\n   background-color: var(--surface);\n   border-top: 1px solid var(--border);\n   color: var(--text-2);\n-  font-size: 13px;\n+  font-size: 12px;\n+  align-items: center;\n+  text-align: center;\n `;\n \n /* ==============================\n@@ -194,11 +197,11 @@ export default function Layout() {\n       </Main>\n \n       <Footer>\n-        <div>회사명 | 주식회사 래그플레이 (RAG PLAY)</div>\n-        <div>대표자 | 김민준</div>\n-        <div>문의전화 | 02-555-8271</div>\n-        <div>주소 | 서울특별시 강남구 테헤란로 152, 8층</div>\n-        <div>Copyright © RAG PLAY. All rights reserved.</div>\n+        <div>\n+          회사명 | 주식회사 래그플레이 (RAG PLAY) &nbsp; 대표자 | 김민준 &nbsp;\n+          문의전화 | 02-555-8271 &nbsp; 주소 | 서울특별시 강남구 테헤란로 152,\n+          8층 &nbsp; Copyright © RAG PLAY. All rights reserved.\n+        </div>\n       </Footer>\n     </Container>\n   );\n",
+    "diff_length": 1330
+  }
+}
