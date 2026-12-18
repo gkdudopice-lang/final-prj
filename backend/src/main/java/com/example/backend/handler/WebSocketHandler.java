@@ -75,6 +75,9 @@ public class WebSocketHandler extends TextWebSocketHandler {
                 chatService.sendMessageToAll(
                         chat.getRoomId(), chat
                 );
+
+                // AI 에이전트 방이면 AI Agent 가 답변 (남은 질문 수 안내)
+                chatService.replyFromAgent(chat.getRoomId());
             }
 
             // 채팅방 퇴장

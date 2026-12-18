@@ -352,6 +352,38 @@ const CountBadge = styled.span`
   font-variant-numeric: tabular-nums;
 `;
 
+/* AI Agent 남은 질문 수: 제목보다 작고 옅게
+   가운데 장식(리본) 오른쪽 선이 끝나는 지점 바로 옆에 배치
+   - 가운데 장식(DividerWrap)은 너비 120px, 가운데 정렬 → 오른쪽 끝 = 50% + 60px
+   - 세로는 제목 줄(아래 여백 22px 제외)의 가운데 */
+const QuestionBadge = styled.span`
+  position: absolute;
+  left: calc(50% + 66px);
+  top: calc((100% - 22px) / 2);
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  white-space: nowrap;
+
+  span {
+    color: var(--text-3);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  strong {
+    color: ${({ $empty }) => ($empty ? "var(--danger)" : "var(--text-2)")};
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+`;
+
 const ConnectionStatus = styled.span`
   color: ${({ $connected }) =>
     $connected ? "var(--success)" : "var(--danger)"};
@@ -360,7 +392,7 @@ const ConnectionStatus = styled.span`
 `;
 
 /* 패널 제목 + 장식 구분선 */
-function ChatPanelHeader({ icon, title, count }) {
+function ChatPanelHeader({ icon, title, count, badge }) {
   return (
     <PanelHeader>
       <HomeIcon name={icon} size={30} />
@@ -368,6 +400,7 @@ function ChatPanelHeader({ icon, title, count }) {
       {count != null && (
         <CountBadge aria-label={`참가 중 ${count}명`}>{count}</CountBadge>
       )}
+      {badge}
       <DividerWrap>
         <Divider />
       </DividerWrap>
@@ -383,6 +416,11 @@ const buildWsUrl = (accessToken) => {
   wsUrl.searchParams.set("token", accessToken);
   return wsUrl.toString();
 };
+
+// AI 에이전트 질문 수 제한 기본값 (서버가 questionLimit 을 보내면 그 값 사용)
+const AI_QUESTION_LIMIT = 20;
+// 질문으로 세지 않는 보낸 사람 (서버 ChatService 와 같은 기준)
+const NOT_QUESTION_SENDERS = ["AI_AGENT", "SYSTEM", "시스템"];
 
 // AI Agent 패널 첫 안내 (화면에만 표시, 서버로 보내지 않음)
 const AI_GREETINGS = [
@@ -419,6 +457,11 @@ function Chatting() {
   const [aiMessages, setAiMessages] = useState(AI_GREETINGS);
   // 같은 게임의 AI 에이전트 방 ID (undefined: 조회 중, null: AI 방이 없는 예전 방)
   const [agentRoomId, setAgentRoomId] = useState(undefined);
+  // AI 질문 수 (DB 기준으로 불러오고, 질문이 올 때마다 1씩 증가)
+  const [questionLimit, setQuestionLimit] = useState(AI_QUESTION_LIMIT);
+  const [questionsUsed, setQuestionsUsed] = useState(null);
+  const questionsLeft =
+    questionsUsed == null ? null : Math.max(questionLimit - questionsUsed, 0);
 
   // 채팅방 정보 조회
   useEffect(() => {
@@ -635,7 +678,10 @@ function Chatting() {
 
     AxiosApi.chatGameRooms(roomId)
       .then(({ data }) => {
-        if (!cancelled) setAgentRoomId(data?.agentRoomId ?? null);
+        if (cancelled) return;
+        setAgentRoomId(data?.agentRoomId ?? null);
+        setQuestionLimit(data?.questionLimit ?? AI_QUESTION_LIMIT);
+        setQuestionsUsed(data?.questionsUsed ?? 0);
       })
       .catch((error) => {
         console.error("AI 채팅방 조회 실패:", error);
@@ -692,6 +738,11 @@ function Chatting() {
 
         if (data.type === "TALK") {
           setAiMessages((prev) => [...prev, data]);
+
+          // 방장의 질문이면 질문 수 +1 (AI 답변은 세지 않음)
+          if (!NOT_QUESTION_SENDERS.includes(data.sender)) {
+            setQuestionsUsed((prev) => (prev ?? 0) + 1);
+          }
         }
       } catch (error) {
         console.error("AI 채팅 메시지 변환 실패:", error);
@@ -847,6 +898,11 @@ function Chatting() {
 
     if (!message || !isOwner || !agentRoomId) return;
 
+    if (questionsLeft === 0) {
+      alert(`질문은 최대 ${questionLimit}개까지 할 수 있습니다.`);
+      return;
+    }
+
     const ws = agentWsRef.current;
 
     if (!ws || ws.readyState !== WebSocket.OPEN) {
@@ -959,7 +1015,24 @@ function Chatting() {
 
           {/* AI Agent */}
           <ChatPanel forwardedAs="section">
-            <ChatPanelHeader icon="book" title="AI Agent" />
+            {/* 남은 질문 수: 제목 줄 오른쪽 끝에 남은 개수 / 전체 (예: 남은 질문 18/20) */}
+            <ChatPanelHeader
+              icon="book"
+              title="AI Agent"
+              badge={
+                agentRoomId && questionsLeft != null ? (
+                  <QuestionBadge
+                    $empty={questionsLeft === 0}
+                    aria-label={`남은 질문 ${questionsLeft}개 / ${questionLimit}개`}
+                  >
+                    <span>남은 질문</span>
+                    <strong>
+                      {questionsLeft}/{questionLimit}
+                    </strong>
+                  </QuestionBadge>
+                ) : null
+              }
+            />
 
             <Content ref={aiContentRef}>
               {/* 메인 채팅과 같은 줄 간격(MessageRow) 적용 */}
@@ -1004,9 +1077,11 @@ function Chatting() {
                         ? "불러오는 중…"
                         : agentRoomId === null
                           ? "AI 채팅방이 없는 방입니다."
-                          : "AI에게 질문하세요."
+                          : questionsLeft === 0
+                            ? "질문을 모두 사용했습니다."
+                            : "AI에게 질문하세요."
                   }
-                  disabled={!isOwner || !agentRoomId}
+                  disabled={!isOwner || !agentRoomId || questionsLeft === 0}
                 />
               </ChatInputArea>
             )}
