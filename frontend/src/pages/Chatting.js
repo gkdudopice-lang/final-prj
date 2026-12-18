@@ -8,7 +8,7 @@ import PageShell from "../components/pagedesign/PageShell";
 import Panel from "../components/pagedesign/Panel";
 import Divider from "../components/pagedesign/Divider";
 import ChatInput from "../components/ChatInput";
-import { HomeIcon } from "../pages/Home";
+import { HomeIcon } from "./Home";
 
 /* ==============================
    디자인 (홈 화면과 같은 테마 변수 사용)
