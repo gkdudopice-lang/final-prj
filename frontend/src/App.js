@@ -8,6 +8,10 @@ import Chatting from "./chat/Chatting";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import MyPage from "./pages/MyPage";
+import Admin from "./pages/Admin";
+import Community from "./pages/Community.js";
+console.log("Community 값:", Community);
+console.log("Community타입:", typeof Community);
 
 /* =========================
    임시 페이지
@@ -30,16 +34,13 @@ function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/room/:roomId" element={<Chatting />} />
-
           <Route path="/login" element={<Login />} />
-
           <Route path="/signup" element={<Signup />} />
-
           <Route path="/profile" element={<MyPage />} />
-
           <Route path="/rooms" element={<RoomList />} />
-
           <Route path="/room/:roomId" element={<ChatRoom />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/community" element={<Community />} />
         </Route>
       </Routes>
     </Router>

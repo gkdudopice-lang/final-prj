@@ -22,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.backend.dto.LoginResDto;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -276,6 +277,7 @@ public class AuthService {
         dto.setId(member.getId());
         dto.setUserId(member.getUserId());
         dto.setNickname(member.getNickname());
+        dto.setAuthority(member.getAuthority());
 //        dto.setImage(member.getImage());
 
         return dto;
@@ -297,7 +299,7 @@ public class AuthService {
 
     private CustomException loginFailed() {
         // 이메일/비밀번호 중 무엇이 틀렸는지 알려주지 않는 것이 보안상 안전
-        return new CustomException(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED", "이메일 또는 비밀번호가 올바르지 않습니다.");
+        return new CustomException(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED", "아이디 또는 비밀번호가 올바르지 않습니다.");
     }
 
     private CustomException invalidRefresh() {

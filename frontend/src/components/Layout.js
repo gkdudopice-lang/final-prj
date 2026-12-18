@@ -98,6 +98,7 @@ export default function Layout() {
   // 1. 로그인 상태 및 사용자 아이디 상태 관리
   const [isLogIn, setIsLogIn] = useState(false);
   const [nickname, setNickname] = useState("");
+  const [authority, setAuthority] = useState(null);
 
   // 2. 테마 상태 관리
   const [theme, setTheme] = useState("dark");
@@ -120,6 +121,7 @@ export default function Layout() {
       if (!accessToken) {
         setIsLogIn(false);
         setNickname("");
+        setAuthority(null);
         return;
       }
 
@@ -128,10 +130,19 @@ export default function Layout() {
 
         setIsLogIn(true);
         setNickname(res.data.nickname);
+        // 서버 응답에 권한이 있으면 우선 사용
+        // 없으면 로그인 시 저장한 권한 사용
+        const userAuthority =
+          res.data.authority || localStorage.getItem("authority");
+
+        setAuthority(userAuthority);
       } catch (error) {
         clearAuth();
+        localStorage.removeItem("authority");
+
         setIsLogIn(false);
         setNickname("");
+        setAuthority(null);
       }
     };
 
@@ -154,8 +165,10 @@ export default function Layout() {
       console.error("로그아웃 요청 실패:", error);
     } finally {
       clearAuth();
+      localStorage.removeItem("authority");
       setIsLogIn(false);
       setNickname("");
+      setAuthority(null);
       navigate("/");
     }
   };
@@ -193,7 +206,7 @@ export default function Layout() {
       </Header>
 
       <Main>
-        <Outlet />
+        <Outlet context={{ authority, isLogIn }} />
       </Main>
 
       <Footer>
