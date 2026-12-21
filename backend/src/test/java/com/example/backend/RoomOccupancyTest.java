@@ -48,7 +48,7 @@ class RoomOccupancyTest {
     @Transactional
     void roomListCountsPresentMembersOnceAcrossTabsAndReentry() throws Exception {
         Member host = member("occupant1");
-        authorization = "Bearer " + tokens.createToken(host.getId(), host.getAuthority()).accessToken();
+        authorization = "Bearer " + tokens.createToken(host.getUserId(), host.getAuthority()).accessToken();
         Member guest = member("occupant2");
         rooms.save(new ChatRoom(ROOM, "진행 중", host.getUserId()));
         rooms.save(new ChatRoom("occupancy-empty", "진행 중", host.getUserId(), ChatRoom.RoomType.AGENT, ROOM));
@@ -83,7 +83,7 @@ class RoomOccupancyTest {
         WebSocketSession session = mock(WebSocketSession.class);
         when(session.getId()).thenReturn(id);
         when(session.isOpen()).thenReturn(true);
-        when(session.getAttributes()).thenReturn(Map.of(WebSocketAuthInterceptor.MEMBER_ID_ATTR, member.getId()));
+        when(session.getAttributes()).thenReturn(Map.of(WebSocketAuthInterceptor.USER_ID_ATTR, member.getUserId()));
         chat.addSessionAndHandleEnter(ROOM, session, message(MessageType.ENTER));
         return session;
     }

@@ -193,6 +193,38 @@ const Content = styled.div`
   overscroll-behavior: contain;
 `;
 
+/* 채팅 목록 + "새 메시지" 버튼을 겹쳐 놓기 위한 영역 */
+const ChatScrollArea = styled.div`
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+`;
+
+/* 위로 올려 읽는 중에 새 메시지가 오면 아래에 뜨는 버튼 */
+const NewMessageButton = styled.button`
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 6px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px var(--shadow);
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.15);
+  }
+`;
+
 const MessageRow = styled.div`
   display: flex;
   width: 100%;
@@ -428,15 +460,61 @@ const AI_GREETINGS = [
   { local: true, message: "게임 중 단서와 상황을 분석해 드리겠습니다." },
 ];
 
+// 맨 아래에서 이 거리(px) 안이면 "맨 아래를 보는 중"으로 판단
+const NEAR_BOTTOM_PX = 80;
+
+/* 채팅 자동 스크롤
+   - 맨 아래를 보고 있을 때만 새 메시지를 따라 내려감
+   - 위로 올려 읽는 중이면 보던 위치 그대로 두고, 안 읽은 새 메시지 수만 셈
+   - 내가 보낸 메시지는 항상 맨 아래로 */
+function useChatAutoScroll(messages, isMine) {
+  const ref = useRef(null);
+  const atBottomRef = useRef(true);
+  const prevLengthRef = useRef(messages.length);
+  const [unread, setUnread] = useState(0);
+
+  const handleScroll = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    atBottomRef.current =
+      el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR_BOTTOM_PX;
+    if (atBottomRef.current) setUnread(0);
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    const added = messages.length - prevLengthRef.current;
+    prevLengthRef.current = messages.length;
+    if (!el || added <= 0) return;
+
+    const last = messages[messages.length - 1];
+    if (atBottomRef.current || isMine(last)) {
+      el.scrollTop = el.scrollHeight;
+      atBottomRef.current = true;
+      setUnread(0);
+    } else {
+      setUnread((n) => n + added);
+    }
+  }, [messages, isMine]);
+
+  const scrollToBottom = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    atBottomRef.current = true;
+    setUnread(0);
+  }, []);
+
+  return { ref, handleScroll, unread, scrollToBottom };
+}
+
 function Chatting() {
   const { roomId } = useParams();
   const navigate = useNavigate();
 
   const wsRef = useRef(null);
-  const mainContentRef = useRef(null);
   // AI 에이전트 채팅방 전용 WebSocket (일반 채팅과 연결을 분리)
   const agentWsRef = useRef(null);
-  const aiContentRef = useRef(null);
   const loginAlertShownRef = useRef(false);
   // 방장이 직접 방을 종료하는 중인지 (서버의 ROOM_CLOSED 알림과 중복 안내 방지)
   const closingRef = useRef(false);
@@ -658,18 +736,13 @@ function Chatting() {
     };
   }, [roomId, navigate, fetchParticipants]);
 
-  // 메시지 수신 시 아래로 스크롤
-  useEffect(() => {
-    if (mainContentRef.current) {
-      mainContentRef.current.scrollTop = mainContentRef.current.scrollHeight;
-    }
-  }, [mainMessages]);
-
-  useEffect(() => {
-    if (aiContentRef.current) {
-      aiContentRef.current.scrollTop = aiContentRef.current.scrollHeight;
-    }
-  }, [aiMessages]);
+  // 새 메시지 스크롤: 맨 아래를 보고 있을 때만 따라 내려감 (위로 올려 읽는 중이면 위치 유지)
+  const isMyMessage = useCallback(
+    (msg) => !!msg && !msg.local && msg.sender === userId,
+    [userId],
+  );
+  const mainScroll = useChatAutoScroll(mainMessages, isMyMessage);
+  const aiScroll = useChatAutoScroll(aiMessages, isMyMessage);
 
   // 같은 게임의 AI 에이전트 방 ID 조회
   useEffect(() => {
@@ -982,26 +1055,40 @@ function Chatting() {
           <ChatPanel forwardedAs="section">
             <ChatPanelHeader icon="chat" title="메인 채팅" />
 
-            <Content ref={mainContentRef}>
-              {mainMessages.map((msg, index) => {
-                const isSystem = !msg.sender;
-                const isMine = msg.sender === userId;
-                // 화면에는 닉네임 (구버전 서버 대비 없으면 userId)
-                const name = msg.nickname || msg.sender;
+            <ChatScrollArea>
+              <Content ref={mainScroll.ref} onScroll={mainScroll.handleScroll}>
+                {mainMessages.map((msg, index) => {
+                  const isSystem = !msg.sender;
+                  const isMine = msg.sender === userId;
+                  // 화면에는 닉네임 (구버전 서버 대비 없으면 userId)
+                  const name = msg.nickname || msg.sender;
 
-                return (
-                  <MessageRow key={index} $isMine={isMine} $isSystem={isSystem}>
-                    <Message $isMine={isMine} $isSystem={isSystem}>
-                      <strong>
-                        {isSystem ? "시스템" : isMine ? `${name} (나)` : name}
-                      </strong>
+                  return (
+                    <MessageRow
+                      key={index}
+                      $isMine={isMine}
+                      $isSystem={isSystem}
+                    >
+                      <Message $isMine={isMine} $isSystem={isSystem}>
+                        <strong>
+                          {isSystem ? "시스템" : isMine ? `${name} (나)` : name}
+                        </strong>
 
-                      <div>{msg.message}</div>
-                    </Message>
-                  </MessageRow>
-                );
-              })}
-            </Content>
+                        <div>{msg.message}</div>
+                      </Message>
+                    </MessageRow>
+                  );
+                })}
+              </Content>
+              {mainScroll.unread > 0 && (
+                <NewMessageButton
+                  type="button"
+                  onClick={mainScroll.scrollToBottom}
+                >
+                  새 메시지 {mainScroll.unread}개 ↓
+                </NewMessageButton>
+              )}
+            </ChatScrollArea>
 
             <ChatInputArea>
               <ChatInput
@@ -1034,33 +1121,43 @@ function Chatting() {
               }
             />
 
-            <Content ref={aiContentRef}>
-              {/* 메인 채팅과 같은 줄 간격(MessageRow) 적용 */}
-              {aiMessages.map((msg, index) => {
-                // 화면 안내(첫 인사·거부 안내)는 AI Agent 이름으로 왼쪽에 표시
-                const isMine = !msg.local && msg.sender === userId;
-                // 방장이 보낸 질문: 모든 사람 화면에서 오른쪽·강조색으로 표시
-                const isOwnerMsg =
-                  !msg.local && msg.sender === room?.ownerUserId;
-                const name = msg.local
-                  ? "AI Agent"
-                  : msg.nickname || msg.sender;
-                const label = isMine
-                  ? `${name} (나)`
-                  : isOwnerMsg
-                    ? `${name} (방장)`
-                    : name;
+            <ChatScrollArea>
+              <Content ref={aiScroll.ref} onScroll={aiScroll.handleScroll}>
+                {/* 메인 채팅과 같은 줄 간격(MessageRow) 적용 */}
+                {aiMessages.map((msg, index) => {
+                  // 화면 안내(첫 인사·거부 안내)는 AI Agent 이름으로 왼쪽에 표시
+                  const isMine = !msg.local && msg.sender === userId;
+                  // 방장이 보낸 질문: 모든 사람 화면에서 오른쪽·강조색으로 표시
+                  const isOwnerMsg =
+                    !msg.local && msg.sender === room?.ownerUserId;
+                  const name = msg.local
+                    ? "AI Agent"
+                    : msg.nickname || msg.sender;
+                  const label = isMine
+                    ? `${name} (나)`
+                    : isOwnerMsg
+                      ? `${name} (방장)`
+                      : name;
 
-                return (
-                  <MessageRow key={index} $isMine={isOwnerMsg || isMine}>
-                    <Message $isMine={isOwnerMsg || isMine}>
-                      <strong>{label}</strong>
-                      <div>{msg.message}</div>
-                    </Message>
-                  </MessageRow>
-                );
-              })}
-            </Content>
+                  return (
+                    <MessageRow key={index} $isMine={isOwnerMsg || isMine}>
+                      <Message $isMine={isOwnerMsg || isMine}>
+                        <strong>{label}</strong>
+                        <div>{msg.message}</div>
+                      </Message>
+                    </MessageRow>
+                  );
+                })}
+              </Content>
+              {aiScroll.unread > 0 && (
+                <NewMessageButton
+                  type="button"
+                  onClick={aiScroll.scrollToBottom}
+                >
+                  새 메시지 {aiScroll.unread}개 ↓
+                </NewMessageButton>
+              )}
+            </ChatScrollArea>
 
             {/* AI 에이전트 입력: 방장만 입력·전송 가능
                 참가자는 비활성 입력창만 보이고 전송 버튼은 숨김 (서버에서도 한 번 더 확인) */}

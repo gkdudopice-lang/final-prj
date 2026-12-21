@@ -86,18 +86,23 @@ class MemberProfileTest {
     }
 
     @Test
-    void renamingAndReusingOldLoginIdPreservesTokenOwnership() throws Exception {
+    void loginIdCannotBeChangedAndTokenKeepsWorking() throws Exception {
         signUp("oldlogin", "첫번째").andExpect(status().isOk());
         Long id = member("oldlogin").getId();
         TokenDto original = login("oldlogin");
-        expectProfile(update(original, "newlogin", "새별명"), id, "newlogin", "새별명");
 
-        signUp("oldlogin", "두번째").andExpect(status().isOk());
-        assertThat(member("oldlogin").getId()).isNotEqualTo(id);
-        expectProfile(profile(original), id, "newlogin", "새별명");
+        // 아이디 변경 요청은 거부되고 아무것도 바뀌지 않음
+        update(original, "newlogin", "새별명").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("USER_ID_IMMUTABLE"));
+        expectProfile(profile(original), id, "oldlogin", "첫번째");
+
+        // 같은 아이디(앞뒤 공백 포함)로 닉네임만 바꾸는 건 허용
+        expectProfile(update(original, " oldlogin ", "새별명"), id, "oldlogin", "새별명");
+
+        // 토큰 주체(userId)가 그대로라 재발급·재로그인 모두 같은 회원
         TokenDto renewed = tokens("/auth/reissue", Map.of("refreshToken", original.refreshToken()));
-        expectProfile(profile(renewed), id, "newlogin", "새별명");
-        expectProfile(profile(login("newlogin")), id, "newlogin", "새별명");
+        expectProfile(profile(renewed), id, "oldlogin", "새별명");
+        expectProfile(profile(login("oldlogin")), id, "oldlogin", "새별명");
     }
 
     @Test
@@ -106,8 +111,9 @@ class MemberProfileTest {
         signUp("writer", "작가").andExpect(status().isOk());
         TokenDto tokens = login("reader");
 
-        expectConflict(update(tokens, "writer", "새독자"), "DUPLICATE_USER_ID");
-        expectConflict(update(tokens, "newreader", "작가"), "DUPLICATE_NICKNAME");
+        update(tokens, "writer", "새독자").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("USER_ID_IMMUTABLE"));
+        expectConflict(update(tokens, "reader", "작가"), "DUPLICATE_NICKNAME");
         expectConflict(signUp("writer", "새작가"), "DUPLICATE_USER_ID");
         expectConflict(signUp("another", "작가"), "DUPLICATE_NICKNAME");
         expectProfile(profile(tokens), member("reader").getId(), "reader", "독자");
@@ -119,10 +125,10 @@ class MemberProfileTest {
         TokenDto tokens = login("tester");
         for (String userId : new String[]{"   ", "\u00a0\u00a0", "a".repeat(51)}) {
             update(tokens, userId, "정상별명").andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_USER_ID"));
+                    .andExpect(jsonPath("$.code").value("USER_ID_IMMUTABLE"));
         }
         for (String nickname : new String[]{"   ", "한", "가".repeat(11)}) {
-            update(tokens, "newtester", nickname).andExpect(status().isBadRequest())
+            update(tokens, "tester", nickname).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_NICKNAME"));
         }
         expectProfile(profile(tokens), member("tester").getId(), "tester", "테스터");
@@ -152,7 +158,7 @@ class MemberProfileTest {
     }
 
     @Test
-    void renamingKeepsRoomOwnershipAndOpenSocketIdentity() throws Exception {
+    void roomOwnershipAndSocketIdentityFollowLoginId() throws Exception {
         signUp("host", "방주인").andExpect(status().isOk());
         TokenDto owner = login("host");
         String bearer = "Bearer " + owner.accessToken();
@@ -165,18 +171,22 @@ class MemberProfileTest {
                 .andReturn().getResponse().getContentAsByteArray();
         String room = json.readTree(created).get(0).get("roomId").asString();
         WebSocketSession session = mock(WebSocketSession.class);
-        when(session.getAttributes()).thenReturn(Map.of(WebSocketAuthInterceptor.MEMBER_ID_ATTR, id));
+        when(session.getAttributes()).thenReturn(Map.of(WebSocketAuthInterceptor.USER_ID_ATTR, "host"));
         when(session.getId()).thenReturn("session");
         ChatMessageDto message = new ChatMessageDto();
         message.setRoomId(room);
         chat.addSessionAndHandleEnter(room, session, message);
-        expectProfile(update(owner, " newhost ", " 새방장 "), id, "newhost", "새방장");
-        assertThat(chat.findRoomById(room).getOwnerUserId()).isEqualTo("newhost");
-        assertThat(chat.findParticipants(room)).extracting("userId").containsExactly("newhost");
+
+        // 닉네임만 변경 가능, 방장·참가자·보낸 사람은 아이디 그대로
+        expectProfile(update(owner, " host ", " 새방장 "), id, "host", "새방장");
+        assertThat(chat.findRoomById(room).getOwnerUserId()).isEqualTo("host");
+        assertThat(chat.findParticipants(room)).extracting("userId").containsExactly("host");
         chat.saveChatMessage(session, message);
-        assertThat(message.getSender()).isEqualTo("newhost");
-        signUp("host", "새회원").andExpect(status().isOk());
-        mvc.perform(delete("/chat/room/" + room).header(AUTHORIZATION, "Bearer " + login("host").accessToken()))
+        assertThat(message.getSender()).isEqualTo("host");
+
+        // 다른 회원은 방을 종료할 수 없고, 방장은 종료 가능
+        signUp("guest", "손님").andExpect(status().isOk());
+        mvc.perform(delete("/chat/room/" + room).header(AUTHORIZATION, "Bearer " + login("guest").accessToken()))
                 .andExpect(status().isConflict());
         mvc.perform(delete("/chat/room/" + room).header(AUTHORIZATION, bearer))
                 .andExpect(status().isNoContent());
@@ -212,7 +222,8 @@ class MemberProfileTest {
     }
 
     private void expectProfile(ResultActions result, Long id, String userId, String nickname) throws Exception {
-        String profile = json.writeValueAsString(Map.of("id", id, "userId", userId, "nickname", nickname));
+        String profile = json.writeValueAsString(Map.of(
+                "id", id, "userId", userId, "nickname", nickname, "authority", "ROLE_USER"));
         result.andExpect(status().isOk()).andExpect(content().json(profile, STRICT));
     }
 

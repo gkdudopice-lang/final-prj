@@ -16,6 +16,8 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import MyPage from "./pages/MyPage";
 import Terms from "./pages/Terms";
+import Admin from "./pages/Admin";
+import Community from "./pages/Community";
 
 function ProfileRoute() {
   const { profile, status, saveProfile, reload } = useOutletContext();
@@ -70,6 +72,8 @@ function App() {
           <Route path="/room/:roomId" element={<ChatRoom />} />
 
           <Route path="/terms" element={<Terms />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/community" element={<Community />} />
         </Route>
       </Routes>
     </Router>

@@ -24,9 +24,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     boolean existsByNicknameAndIdNot(String nickname, Long id);
 
+    // 같은 회원의 입장·퇴장이 동시에 일어나도 순서대로 처리되도록 회원 행을 잠금
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Member> findForUpdateById(Long id);
-
-    @Lock(LockModeType.PESSIMISTIC_READ)
-    Optional<Member> findForShareById(Long id);
+    Optional<Member> findForUpdateByUserId(String userId);
 }

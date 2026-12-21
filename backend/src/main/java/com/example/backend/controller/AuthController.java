@@ -80,7 +80,7 @@ public class AuthController {
     // 로그아웃
     @PostMapping("/logout")
     public ResponseEntity<Void> logout() {
-        authService.logout(SecurityUtil.currentMemberId());
+        authService.logout(SecurityUtil.currentUserId());
         return ResponseEntity.noContent().build();
     }
 //    // 카카오 로그인: 인가 코드 -> 우리 서비스 토큰 발행
