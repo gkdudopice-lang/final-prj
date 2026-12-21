@@ -24,7 +24,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class WebSocketAuthInterceptor implements HandshakeInterceptor {
 
-    public static final String MEMBER_ID_ATTR = "memberId";
+    public static final String USER_ID_ATTR = "userId";
 
     private final TokenProvider tokenProvider;
 
@@ -45,7 +45,7 @@ public class WebSocketAuthInterceptor implements HandshakeInterceptor {
             return false;
         }
 
-        attributes.put(MEMBER_ID_ATTR, tokenProvider.getMemberId(token));
+        attributes.put(USER_ID_ATTR, tokenProvider.getUserId(token));
         return true;
     }
 

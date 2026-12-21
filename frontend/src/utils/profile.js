@@ -19,6 +19,7 @@ export function profileFieldError(error, messages = {}) {
   switch (code) {
     case "DUPLICATE_USER_ID":
     case "INVALID_USER_ID":
+    case "USER_ID_IMMUTABLE":
       return { userId: messages[code] ?? message };
     case "DUPLICATE_NICKNAME":
     case "INVALID_NICKNAME":

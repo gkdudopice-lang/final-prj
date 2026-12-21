@@ -634,7 +634,10 @@ const AdminWrapper = styled.div`
 `;
 
 const AdminPage = () => {
-  const { authority, isLogIn } = useOutletContext() ?? {};
+  // 공통 Layout 이 내려주는 값(status, profile)으로 로그인·권한 판단 (Layout 은 수정하지 않음)
+  const { status, profile } = useOutletContext() ?? {};
+  const isLogIn = status === "ready";
+  const authority = profile?.authority ?? null;
   const navigate = useNavigate();
 
   const isAdmin = Boolean(isLogIn && authority === "ROLE_ADMIN");

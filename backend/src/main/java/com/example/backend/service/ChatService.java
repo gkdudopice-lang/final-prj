@@ -80,24 +80,21 @@ public class ChatService {
         return active;
     }
 
-    // 방장과 참가자 변경 중에는 아이디가 동시에 변경되지 않도록 공유 잠금을 사용한다.
-    private String loginId(Long memberId) {
-        return memberRepository.findForShareById(memberId).orElseThrow().getUserId();
-    }
-
-    private Long sessionMemberId(WebSocketSession session) {
-        return (Long) session.getAttributes().get(WebSocketAuthInterceptor.MEMBER_ID_ATTR);
+    // WebSocket 연결에 저장된 로그인 아이디 (WebSocketAuthInterceptor 가 토큰에서 꺼내 저장)
+    private String sessionUserId(WebSocketSession session) {
+        return (String) session.getAttributes().get(WebSocketAuthInterceptor.USER_ID_ATTR);
     }
 
     // 같은 회원의 재접속과 이전 연결 종료가 겹쳐도 참가 상태는 순서대로 변경한다.
-    private String participantLoginId(Long memberId) {
-        return memberRepository.findForUpdateById(memberId).orElseThrow().getUserId();
+    // (회원 행을 잠근 뒤 아이디 반환, 없는 회원이면 예외)
+    private String participantLoginId(String userId) {
+        return memberRepository.findForUpdateByUserId(userId).orElseThrow().getUserId();
     }
 
     // 채팅방 종료: 같은 게임에 속한 일반 채팅방과 AI 에이전트 채팅방을 함께 종료
     @Transactional
     public void deleteRoom(String roomId) {
-        String currentUserId = loginId(SecurityUtil.currentMemberId());
+        String currentUserId = SecurityUtil.currentUserId();
 
         ChatRoom room = chatRoomRepository
                 .findByRoomIdAndDeletedFalse(roomId)
@@ -201,9 +198,7 @@ public class ChatService {
         if (room.getRoomType() != ChatRoom.RoomType.AGENT) {
             return null;
         }
-        String senderUserId = memberRepository.findById(sessionMemberId(session))
-                .map(Member::getUserId)
-                .orElse(null);
+        String senderUserId = sessionUserId(session);
         if (!room.getOwnerUserId().equals(senderUserId)) {
             return "방장만 입력할 수 있습니다.";
         }
@@ -276,9 +271,9 @@ public class ChatService {
 
     @Transactional
     public void saveChatMessage(WebSocketSession session, ChatMessageDto chat) {
-        chat.setSender(loginId(sessionMemberId(session)));
+        chat.setSender(sessionUserId(session));
         // 닉네임은 클라이언트 값 대신 서버에서 조회한 값으로 고정
-        chat.setNickname(nicknameOf(sessionMemberId(session)));
+        chat.setNickname(nicknameOf(sessionUserId(session)));
         saveChatMessage(chat);
     }
 
@@ -322,8 +317,8 @@ public class ChatService {
             ChatMessageDto chat
     ) {
 
-        chat.setSender(participantLoginId(sessionMemberId(session)));
-        chat.setNickname(nicknameOf(sessionMemberId(session)));
+        chat.setSender(participantLoginId(sessionUserId(session)));
+        chat.setNickname(nicknameOf(sessionUserId(session)));
         ChatRoomResDto room = findRoomById(roomId);
 
         if (room == null) return false;
@@ -393,9 +388,9 @@ public class ChatService {
             ChatMessageDto chat
     ) {
 
-        Long memberId = sessionMemberId(session);
-        chat.setSender(participantLoginId(memberId));
-        chat.setNickname(nicknameOf(memberId));
+        String userId = sessionUserId(session);
+        chat.setSender(participantLoginId(userId));
+        chat.setNickname(nicknameOf(userId));
         ChatRoomResDto room = findRoomById(roomId);
 
         if (room == null) return;
@@ -406,7 +401,7 @@ public class ChatService {
 
         // 같은 회원의 다른 탭이 남아 있으면 마지막 연결이 닫힐 때만 퇴장 처리한다.
         if (room.getSessions().stream()
-                .anyMatch(s -> s.isOpen() && memberId.equals(sessionMemberId(s)))) {
+                .anyMatch(s -> s.isOpen() && userId.equals(sessionUserId(s)))) {
             return;
         }
 
@@ -484,7 +479,7 @@ public class ChatService {
     public List<ChatRoomResDto> createRoom(String name) {
 
         String gameRoomId = UUID.randomUUID().toString();
-        String ownerUserId = loginId(SecurityUtil.currentMemberId());
+        String ownerUserId = SecurityUtil.currentUserId();
 
         // 왼쪽 일반 채팅방
         String generalRoomId = UUID.randomUUID().toString();
@@ -517,10 +512,10 @@ public class ChatService {
     }
 
 
-    // 회원 번호 → 닉네임 (같은 트랜잭션에서 이미 조회한 회원이면 추가 쿼리 없음)
-    private String nicknameOf(Long memberId) {
-        if (memberId == null) return null;
-        return memberRepository.findById(memberId)
+    // 아이디 → 닉네임
+    private String nicknameOf(String userId) {
+        if (userId == null) return null;
+        return memberRepository.findByUserId(userId)
                 .map(Member::getNickname)
                 .orElse(null);
     }

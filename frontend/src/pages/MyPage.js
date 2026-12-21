@@ -645,7 +645,7 @@ function ProfileForm({ userId, nickname, status, onSave, onRetry, profileImage, 
   const originalPhoto = savedPhoto === undefined ? profileImage : savedPhoto;
   const photo = draft?.removePhoto ? null : draft?.photo || originalPhoto;
   const changed = editing && (
-    draft.userId.trim() !== userId || draft.nickname.trim() !== nickname ||
+    draft.nickname.trim() !== nickname ||
     !!draft.photo || !!draft.removePhoto
   );
 
@@ -692,23 +692,21 @@ function ProfileForm({ userId, nickname, status, onSave, onRetry, profileImage, 
     event.preventDefault();
     if (!changed || busy) return;
 
-    const nextErrors = validateProfile(draft);
+    // 아이디는 변경할 수 없으므로 항상 현재 아이디로 검사·전송
+    const nextErrors = validateProfile({ ...draft, userId });
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
 
-    const nextId = draft.userId.trim();
     setSaving(true);
     try {
-      const changes = { userId: nextId, nickname: draft.nickname.trim() };
+      const changes = { userId, nickname: draft.nickname.trim() };
       if (draft.removePhoto) changes.removePhoto = true;
       else if (draft.photo) changes.photo = draft.photo;
       await onSave(changes);
       if (draft.removePhoto || draft.photo) setSavedPhoto(photo);
       setPhotoError("");
       setDraft(null);
-      setNotice(nextId === userId
-        ? "회원 정보를 저장했어요."
-        : "저장했어요. 다음 로그인부터 새 아이디를 사용해 주세요.");
+      setNotice("회원 정보를 저장했어요.");
     } catch (error) {
       if (["PHOTO_TOO_LARGE", "INVALID_PHOTO"].includes(error.response?.data?.code)) {
         setPhotoError(error.response.data.message);
@@ -742,12 +740,11 @@ function ProfileForm({ userId, nickname, status, onSave, onRetry, profileImage, 
         <ProfileField
           title="아이디"
           name="userId"
-          value={draft?.userId ?? userId}
+          value={userId}
           icon="profile-id"
           onChange={handleChange}
-          disabled={!editing || busy}
+          disabled   // 아이디는 로그인·토큰 기준값이라 변경 불가
           error={errors.userId}
-          inputRef={firstInput}
         />
         <ProfileField
           title="닉네임"
@@ -757,6 +754,7 @@ function ProfileForm({ userId, nickname, status, onSave, onRetry, profileImage, 
           onChange={handleChange}
           disabled={!editing || busy}
           error={errors.nickname}
+          inputRef={firstInput}
         />
         <div className="mypage-actions" data-editing={editing}>
           {status === "loading" && (

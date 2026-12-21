@@ -48,8 +48,8 @@ public class TokenProvider {
         log.info("현재 서버 식별값: {}", serverInstanceId);
     }
 
-    // 로그인 아이디를 변경하거나 그 아이디를 다른 회원이 사용해도 토큰의 주체는 동일하다.
-    public TokenDto createToken(Long memberId, Authority authority) {
+    // 토큰의 주체(sub)는 로그인 아이디(userId). 아이디는 변경할 수 없으므로 항상 같은 회원을 가리킨다.
+    public TokenDto createToken(String userId, Authority authority) {
 
         long now = System.currentTimeMillis();
 
@@ -62,7 +62,7 @@ public class TokenProvider {
         log.info("Access 만료 시간: {}", accessExp);
 
         String accessToken = Jwts.builder()
-                .subject(memberId.toString())
+                .subject(userId)
                 .claim(AUTH_KEY, authority.name())
                 .claim(TYPE_KEY, ACCESS)
                 .claim(INSTANCE_KEY, serverInstanceId)
@@ -72,7 +72,7 @@ public class TokenProvider {
                 .compact();
 
         String refreshToken = Jwts.builder()
-                .subject(memberId.toString())
+                .subject(userId)
                 .claim(TYPE_KEY, REFRESH)
                 .claim(INSTANCE_KEY, serverInstanceId)
                 .id(UUID.randomUUID().toString())
@@ -126,8 +126,8 @@ public class TokenProvider {
         return false;
     }
 
-    public Long getMemberId(String token) {
-        return Long.valueOf(parse(token).getSubject());
+    public String getUserId(String token) {
+        return parse(token).getSubject();
     }
 
     public Authentication getAuthentication(String token) {

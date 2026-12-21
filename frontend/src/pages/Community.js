@@ -373,13 +373,14 @@ const CommunityWrapper = styled.div`
 `;
 
 const Community = ({ pinnedNotices = defaultPinnedNotices }) => {
-  const outletCtx = useOutletContext() ?? {};
+  // 공통 Layout 이 내려주는 값(status, profile)으로 로그인 상태 판단 (Layout 은 수정하지 않음)
+  const { status, profile } = useOutletContext() ?? {};
   const navigate = useNavigate();
 
-  const isLogIn = Boolean(outletCtx.isLogIn);
-  const currentUser = outletCtx.user ?? {
-    userId: outletCtx.userId ?? "",
-    nickname: outletCtx.nickname ?? "회원",
+  const isLogIn = status === "ready";
+  const currentUser = {
+    userId: profile?.userId ?? "",
+    nickname: profile?.nickname ?? "회원",
   };
 
   const [posts, setPosts] = useState(defaultPosts);

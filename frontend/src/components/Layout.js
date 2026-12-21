@@ -16,7 +16,6 @@ const Container = styled.div`
   flex-direction: column;
   background-color: var(--bg);
   color: var(--text);
-  font-family: "Noto Serif KR", "Batang", serif;
 `;
 
 const Header = styled.header`
