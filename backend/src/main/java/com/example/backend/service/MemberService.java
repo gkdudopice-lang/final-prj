@@ -5,8 +5,6 @@ import com.example.backend.dto.UpdateProfileReqDto;
 import com.example.backend.entity.Member;
 import com.example.backend.entity.MemberPhoto;
 import com.example.backend.exception.CustomException;
-import com.example.backend.repository.ChatRoomParticipantRepository;
-import com.example.backend.repository.ChatRoomRepository;
 import com.example.backend.repository.MemberRepository;
 import com.example.backend.repository.MemberPhotoRepository;
 import com.example.backend.security.SecurityUtil;
@@ -31,19 +29,20 @@ public class MemberService {
 
     private final MemberRepository memberRepository;
     private final MemberPhotoRepository photos;
-    private final ChatRoomRepository rooms;
-    private final ChatRoomParticipantRepository participants;
 
     @Transactional(readOnly = true)
     public MemberResDto getMemberInfo() {
-        Member member = memberRepository.findById(SecurityUtil.currentMemberId())
+        Member member = memberRepository.findByUserId(SecurityUtil.currentUserId())
                 .orElseThrow(this::memberNotFound);
         return toResponse(member);
     }
 
     @Transactional(readOnly = true)
     public Optional<byte[]> getPhoto() {
-        return photos.findById(SecurityUtil.currentMemberId()).map(MemberPhoto::getPhoto);
+        // 사진은 회원 행(member.id)에 연결돼 있으므로 아이디로 회원을 찾은 뒤 조회
+        return memberRepository.findByUserId(SecurityUtil.currentUserId())
+                .flatMap(member -> photos.findById(member.getId()))
+                .map(MemberPhoto::getPhoto);
     }
 
     public MemberResDto updateMemberInfo(UpdateProfileReqDto dto, MultipartFile photo, boolean removePhoto) {
@@ -51,16 +50,16 @@ public class MemberService {
             throw new CustomException("INVALID_PHOTO", "사진을 등록하거나 기본 이미지 사용을 선택해 주세요.");
         }
         byte[] png = photo == null ? null : ProfilePhotoCodec.toPng(photo);
-        Member member = memberRepository.findForUpdateById(SecurityUtil.currentMemberId())
+        Member member = memberRepository.findByUserId(SecurityUtil.currentUserId())
                 .orElseThrow(this::memberNotFound);
-        String oldUserId = member.getUserId();
-        saveProfile(member, dto.userId(), dto.nickname());
 
-        // 채팅방은 로그인 아이디를 저장하므로 회원 정보와 같은 트랜잭션에서 변경한다.
-        if (!oldUserId.equals(member.getUserId())) {
-            rooms.renameOwner(oldUserId, member.getUserId());
-            participants.renameParticipant(oldUserId, member.getUserId());
+        // 아이디는 로그인 토큰(JWT)의 주체라서 변경할 수 없다. 닉네임과 사진만 수정 가능.
+        // (값을 안 보내면 현재 아이디를 그대로 사용)
+        String requestedUserId = dto.userId() == null ? member.getUserId() : trim(dto.userId());
+        if (!member.getUserId().equals(requestedUserId)) {
+            throw new CustomException("USER_ID_IMMUTABLE", "아이디는 변경할 수 없어요.");
         }
+        saveProfile(member, member.getUserId(), dto.nickname());
 
         // 사진만 변경하는 경우에도 동일한 회원 잠금 및 저장 트랜잭션을 사용한다.
         if (removePhoto) {
@@ -119,6 +118,7 @@ public class MemberService {
         dto.setId(member.getId());
         dto.setUserId(member.getUserId());
         dto.setNickname(member.getNickname());
+        dto.setAuthority(member.getAuthority());   // 관리자 메뉴 표시용 (kub)
         return dto;
     }
 

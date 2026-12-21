@@ -96,6 +96,50 @@ const AxiosApi = {
   chatParticipants: async (roomId) => {
     return await AxiosInstance.get(`/chat/room/${roomId}/participants`);
   },
+
+  // ==============================
+  // 시나리오 관련
+  // ==============================
+
+  // 시나리오 제출
+  scenarioCreate: async (data) => {
+    return await AxiosInstance.post("/scenarios", data);
+  },
+
+  // 내가 제출한 시나리오 조회
+  scenarioMy: async () => {
+    return await AxiosInstance.get("/scenarios/my");
+  },
+
+  // 내 시나리오 수정
+  scenarioUpdate: async (id, data) => {
+    return await AxiosInstance.put(`/scenarios/${id}`, data);
+  },
+
+  // 내 시나리오 삭제
+  scenarioDelete: async (id) => {
+    return await AxiosInstance.delete(`/scenarios/${id}`);
+  },
+
+  // 관리자 전체 시나리오 조회
+  scenarioAdminList: async () => {
+    return await AxiosInstance.get("/scenarios/admin");
+  },
+
+  // 관리자 승인 및 반려
+  scenarioUpdateStatus: async (id, data) => {
+    return await AxiosInstance.put(`/scenarios/admin/${id}/status`, data);
+  },
+  // 시나리오 PDF 다운로드
+  scenarioPdf: async (id) => {
+    return await AxiosInstance.get(`/scenarios/${id}/pdf`, {
+      responseType: "blob",
+    });
+  },
+  // 관리자 시나리오 직접 등록
+  scenarioAdminCreate: async (data) => {
+    return await AxiosInstance.post("/scenarios/admin", data);
+  },
 };
 
 export default AxiosApi;

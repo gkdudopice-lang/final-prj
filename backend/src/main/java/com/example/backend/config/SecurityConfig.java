@@ -51,6 +51,28 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/board/**", "/comment/**").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN") // * 추가
                         .requestMatchers("/ws").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/error").permitAll()
+
+
+                        // 로그인 및 인증
+                        .requestMatchers("/auth/logout").authenticated()
+                        .requestMatchers("/auth/mypage").authenticated()
+
+                        // 커뮤니티: 조회는 전체 공개
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/community",
+                                "/community/**"
+                        ).permitAll()
+
+                        // 시나리오 관리자 기능: 관리자만
+                        .requestMatchers(
+                                "/scenarios/admin",
+                                "/scenarios/admin/**"
+                        ).hasRole("ADMIN")
+
+                        // 나머지는 로그인 필요
                         .anyRequest().authenticated()
                 )
 
