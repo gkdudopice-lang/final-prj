@@ -27,8 +27,6 @@ const Container = styled.div`
   padding: 10px;
   overflow-x: auto;
   color: var(--text);
-  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
-
   > * {
     min-width: ${MIN_LAYOUT_WIDTH};
   }
@@ -59,7 +57,6 @@ const Title = styled.h2`
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--text);
-  font-family: "Noto Serif KR", "Batang", serif;
   font-size: clamp(24px, 2.1vw, 32px);
   font-weight: 700;
   letter-spacing: -0.8px;
@@ -150,7 +147,6 @@ const PanelHeader = styled.div`
   h3 {
     margin: 0;
     color: var(--text);
-    font-family: "Noto Serif KR", "Batang", serif;
     font-size: clamp(20px, 1.6vw, 26px);
     font-weight: 700;
     letter-spacing: -0.6px;
