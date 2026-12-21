@@ -189,6 +189,38 @@ const Content = styled.div`
   overscroll-behavior: contain;
 `;
 
+/* 채팅 목록 + "새 메시지" 버튼을 겹쳐 놓기 위한 영역 */
+const ChatScrollArea = styled.div`
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+`;
+
+/* 위로 올려 읽는 중에 새 메시지가 오면 아래에 뜨는 버튼 */
+const NewMessageButton = styled.button`
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 6px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px var(--shadow);
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.15);
+  }
+`;
+
 const MessageRow = styled.div`
   display: flex;
   width: 100%;
@@ -348,6 +380,38 @@ const CountBadge = styled.span`
   font-variant-numeric: tabular-nums;
 `;
 
+/* AI Agent 남은 질문 수: 제목보다 작고 옅게
+   가운데 장식(리본) 오른쪽 선이 끝나는 지점 바로 옆에 배치
+   - 가운데 장식(DividerWrap)은 너비 120px, 가운데 정렬 → 오른쪽 끝 = 50% + 60px
+   - 세로는 제목 줄(아래 여백 22px 제외)의 가운데 */
+const QuestionBadge = styled.span`
+  position: absolute;
+  left: calc(50% + 66px);
+  top: calc((100% - 22px) / 2);
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  white-space: nowrap;
+
+  span {
+    color: var(--text-3);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  strong {
+    color: ${({ $empty }) => ($empty ? "var(--danger)" : "var(--text-2)")};
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+`;
+
 const ConnectionStatus = styled.span`
   color: ${({ $connected }) =>
     $connected ? "var(--success)" : "var(--danger)"};
@@ -356,7 +420,7 @@ const ConnectionStatus = styled.span`
 `;
 
 /* 패널 제목 + 장식 구분선 */
-function ChatPanelHeader({ icon, title, count }) {
+function ChatPanelHeader({ icon, title, count, badge }) {
   return (
     <PanelHeader>
       <HomeIcon name={icon} size={30} />
@@ -364,6 +428,7 @@ function ChatPanelHeader({ icon, title, count }) {
       {count != null && (
         <CountBadge aria-label={`참가 중 ${count}명`}>{count}</CountBadge>
       )}
+      {badge}
       <DividerWrap>
         <Divider />
       </DividerWrap>
@@ -380,21 +445,72 @@ const buildWsUrl = (accessToken) => {
   return wsUrl.toString();
 };
 
+// AI 에이전트 질문 수 제한 기본값 (서버가 questionLimit 을 보내면 그 값 사용)
+const AI_QUESTION_LIMIT = 20;
+// 질문으로 세지 않는 보낸 사람 (서버 ChatService 와 같은 기준)
+const NOT_QUESTION_SENDERS = ["AI_AGENT", "SYSTEM", "시스템"];
+
 // AI Agent 패널 첫 안내 (화면에만 표시, 서버로 보내지 않음)
 const AI_GREETINGS = [
   { local: true, message: "안녕하세요. AI Agent입니다." },
   { local: true, message: "게임 중 단서와 상황을 분석해 드리겠습니다." },
 ];
 
+// 맨 아래에서 이 거리(px) 안이면 "맨 아래를 보는 중"으로 판단
+const NEAR_BOTTOM_PX = 80;
+
+/* 채팅 자동 스크롤
+   - 맨 아래를 보고 있을 때만 새 메시지를 따라 내려감
+   - 위로 올려 읽는 중이면 보던 위치 그대로 두고, 안 읽은 새 메시지 수만 셈
+   - 내가 보낸 메시지는 항상 맨 아래로 */
+function useChatAutoScroll(messages, isMine) {
+  const ref = useRef(null);
+  const atBottomRef = useRef(true);
+  const prevLengthRef = useRef(messages.length);
+  const [unread, setUnread] = useState(0);
+
+  const handleScroll = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    atBottomRef.current =
+      el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR_BOTTOM_PX;
+    if (atBottomRef.current) setUnread(0);
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    const added = messages.length - prevLengthRef.current;
+    prevLengthRef.current = messages.length;
+    if (!el || added <= 0) return;
+
+    const last = messages[messages.length - 1];
+    if (atBottomRef.current || isMine(last)) {
+      el.scrollTop = el.scrollHeight;
+      atBottomRef.current = true;
+      setUnread(0);
+    } else {
+      setUnread((n) => n + added);
+    }
+  }, [messages, isMine]);
+
+  const scrollToBottom = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    atBottomRef.current = true;
+    setUnread(0);
+  }, []);
+
+  return { ref, handleScroll, unread, scrollToBottom };
+}
+
 function Chatting() {
   const { roomId } = useParams();
   const navigate = useNavigate();
 
   const wsRef = useRef(null);
-  const mainContentRef = useRef(null);
   // AI 에이전트 채팅방 전용 WebSocket (일반 채팅과 연결을 분리)
   const agentWsRef = useRef(null);
-  const aiContentRef = useRef(null);
   const loginAlertShownRef = useRef(false);
   // 방장이 직접 방을 종료하는 중인지 (서버의 ROOM_CLOSED 알림과 중복 안내 방지)
   const closingRef = useRef(false);
@@ -415,6 +531,11 @@ function Chatting() {
   const [aiMessages, setAiMessages] = useState(AI_GREETINGS);
   // 같은 게임의 AI 에이전트 방 ID (undefined: 조회 중, null: AI 방이 없는 예전 방)
   const [agentRoomId, setAgentRoomId] = useState(undefined);
+  // AI 질문 수 (DB 기준으로 불러오고, 질문이 올 때마다 1씩 증가)
+  const [questionLimit, setQuestionLimit] = useState(AI_QUESTION_LIMIT);
+  const [questionsUsed, setQuestionsUsed] = useState(null);
+  const questionsLeft =
+    questionsUsed == null ? null : Math.max(questionLimit - questionsUsed, 0);
 
   // 채팅방 정보 조회
   useEffect(() => {
@@ -539,6 +660,14 @@ function Chatting() {
           return;
         }
 
+        // 정원(최대 6명)이 차서 입장 거부됨 → 안내 후 홈으로
+        if (data.type === "ROOM_FULL") {
+          closedByServer = true;
+          alert(data.message || "방이 가득 찼습니다.");
+          navigate("/", { replace: true });
+          return;
+        }
+
         // 서버가 거부한 경우(보낸 사람에게만 옴)
         if (data.type === "ERROR") {
           alert(data.message);
@@ -603,18 +732,13 @@ function Chatting() {
     };
   }, [roomId, navigate, fetchParticipants]);
 
-  // 메시지 수신 시 아래로 스크롤
-  useEffect(() => {
-    if (mainContentRef.current) {
-      mainContentRef.current.scrollTop = mainContentRef.current.scrollHeight;
-    }
-  }, [mainMessages]);
-
-  useEffect(() => {
-    if (aiContentRef.current) {
-      aiContentRef.current.scrollTop = aiContentRef.current.scrollHeight;
-    }
-  }, [aiMessages]);
+  // 새 메시지 스크롤: 맨 아래를 보고 있을 때만 따라 내려감 (위로 올려 읽는 중이면 위치 유지)
+  const isMyMessage = useCallback(
+    (msg) => !!msg && !msg.local && msg.sender === userId,
+    [userId],
+  );
+  const mainScroll = useChatAutoScroll(mainMessages, isMyMessage);
+  const aiScroll = useChatAutoScroll(aiMessages, isMyMessage);
 
   // 같은 게임의 AI 에이전트 방 ID 조회
   useEffect(() => {
@@ -623,7 +747,10 @@ function Chatting() {
 
     AxiosApi.chatGameRooms(roomId)
       .then(({ data }) => {
-        if (!cancelled) setAgentRoomId(data?.agentRoomId ?? null);
+        if (cancelled) return;
+        setAgentRoomId(data?.agentRoomId ?? null);
+        setQuestionLimit(data?.questionLimit ?? AI_QUESTION_LIMIT);
+        setQuestionsUsed(data?.questionsUsed ?? 0);
       })
       .catch((error) => {
         console.error("AI 채팅방 조회 실패:", error);
@@ -663,8 +790,8 @@ function Chatting() {
       try {
         const data = JSON.parse(event.data);
 
-        // 방 종료 안내·화면 이동은 일반 채팅 연결에서 처리
-        if (data.type === "ROOM_CLOSED") {
+        // 방 종료·정원 초과 안내와 화면 이동은 일반 채팅 연결에서 처리
+        if (data.type === "ROOM_CLOSED" || data.type === "ROOM_FULL") {
           closedByServer = true;
           return;
         }
@@ -680,6 +807,11 @@ function Chatting() {
 
         if (data.type === "TALK") {
           setAiMessages((prev) => [...prev, data]);
+
+          // 방장의 질문이면 질문 수 +1 (AI 답변은 세지 않음)
+          if (!NOT_QUESTION_SENDERS.includes(data.sender)) {
+            setQuestionsUsed((prev) => (prev ?? 0) + 1);
+          }
         }
       } catch (error) {
         console.error("AI 채팅 메시지 변환 실패:", error);
@@ -835,6 +967,11 @@ function Chatting() {
 
     if (!message || !isOwner || !agentRoomId) return;
 
+    if (questionsLeft === 0) {
+      alert(`질문은 최대 ${questionLimit}개까지 할 수 있습니다.`);
+      return;
+    }
+
     const ws = agentWsRef.current;
 
     if (!ws || ws.readyState !== WebSocket.OPEN) {
@@ -914,26 +1051,40 @@ function Chatting() {
           <ChatPanel forwardedAs="section">
             <ChatPanelHeader icon="chat" title="메인 채팅" />
 
-            <Content ref={mainContentRef}>
-              {mainMessages.map((msg, index) => {
-                const isSystem = !msg.sender;
-                const isMine = msg.sender === userId;
-                // 화면에는 닉네임 (구버전 서버 대비 없으면 userId)
-                const name = msg.nickname || msg.sender;
+            <ChatScrollArea>
+              <Content ref={mainScroll.ref} onScroll={mainScroll.handleScroll}>
+                {mainMessages.map((msg, index) => {
+                  const isSystem = !msg.sender;
+                  const isMine = msg.sender === userId;
+                  // 화면에는 닉네임 (구버전 서버 대비 없으면 userId)
+                  const name = msg.nickname || msg.sender;
 
-                return (
-                  <MessageRow key={index} $isMine={isMine} $isSystem={isSystem}>
-                    <Message $isMine={isMine} $isSystem={isSystem}>
-                      <strong>
-                        {isSystem ? "시스템" : isMine ? `${name} (나)` : name}
-                      </strong>
+                  return (
+                    <MessageRow
+                      key={index}
+                      $isMine={isMine}
+                      $isSystem={isSystem}
+                    >
+                      <Message $isMine={isMine} $isSystem={isSystem}>
+                        <strong>
+                          {isSystem ? "시스템" : isMine ? `${name} (나)` : name}
+                        </strong>
 
-                      <div>{msg.message}</div>
-                    </Message>
-                  </MessageRow>
-                );
-              })}
-            </Content>
+                        <div>{msg.message}</div>
+                      </Message>
+                    </MessageRow>
+                  );
+                })}
+              </Content>
+              {mainScroll.unread > 0 && (
+                <NewMessageButton
+                  type="button"
+                  onClick={mainScroll.scrollToBottom}
+                >
+                  새 메시지 {mainScroll.unread}개 ↓
+                </NewMessageButton>
+              )}
+            </ChatScrollArea>
 
             <ChatInputArea>
               <ChatInput
@@ -947,35 +1098,62 @@ function Chatting() {
 
           {/* AI Agent */}
           <ChatPanel forwardedAs="section">
-            <ChatPanelHeader icon="book" title="AI Agent" />
+            {/* 남은 질문 수: 제목 줄 오른쪽 끝에 남은 개수 / 전체 (예: 남은 질문 18/20) */}
+            <ChatPanelHeader
+              icon="book"
+              title="AI Agent"
+              badge={
+                agentRoomId && questionsLeft != null ? (
+                  <QuestionBadge
+                    $empty={questionsLeft === 0}
+                    aria-label={`남은 질문 ${questionsLeft}개 / ${questionLimit}개`}
+                  >
+                    <span>남은 질문</span>
+                    <strong>
+                      {questionsLeft}/{questionLimit}
+                    </strong>
+                  </QuestionBadge>
+                ) : null
+              }
+            />
 
-            <Content ref={aiContentRef}>
-              {/* 메인 채팅과 같은 줄 간격(MessageRow) 적용 */}
-              {aiMessages.map((msg, index) => {
-                // 화면 안내(첫 인사·거부 안내)는 AI Agent 이름으로 왼쪽에 표시
-                const isMine = !msg.local && msg.sender === userId;
-                // 방장이 보낸 질문: 모든 사람 화면에서 오른쪽·강조색으로 표시
-                const isOwnerMsg =
-                  !msg.local && msg.sender === room?.ownerUserId;
-                const name = msg.local
-                  ? "AI Agent"
-                  : msg.nickname || msg.sender;
-                const label = isMine
-                  ? `${name} (나)`
-                  : isOwnerMsg
-                    ? `${name} (방장)`
-                    : name;
+            <ChatScrollArea>
+              <Content ref={aiScroll.ref} onScroll={aiScroll.handleScroll}>
+                {/* 메인 채팅과 같은 줄 간격(MessageRow) 적용 */}
+                {aiMessages.map((msg, index) => {
+                  // 화면 안내(첫 인사·거부 안내)는 AI Agent 이름으로 왼쪽에 표시
+                  const isMine = !msg.local && msg.sender === userId;
+                  // 방장이 보낸 질문: 모든 사람 화면에서 오른쪽·강조색으로 표시
+                  const isOwnerMsg =
+                    !msg.local && msg.sender === room?.ownerUserId;
+                  const name = msg.local
+                    ? "AI Agent"
+                    : msg.nickname || msg.sender;
+                  const label = isMine
+                    ? `${name} (나)`
+                    : isOwnerMsg
+                      ? `${name} (방장)`
+                      : name;
 
-                return (
-                  <MessageRow key={index} $isMine={isOwnerMsg || isMine}>
-                    <Message $isMine={isOwnerMsg || isMine}>
-                      <strong>{label}</strong>
-                      <div>{msg.message}</div>
-                    </Message>
-                  </MessageRow>
-                );
-              })}
-            </Content>
+                  return (
+                    <MessageRow key={index} $isMine={isOwnerMsg || isMine}>
+                      <Message $isMine={isOwnerMsg || isMine}>
+                        <strong>{label}</strong>
+                        <div>{msg.message}</div>
+                      </Message>
+                    </MessageRow>
+                  );
+                })}
+              </Content>
+              {aiScroll.unread > 0 && (
+                <NewMessageButton
+                  type="button"
+                  onClick={aiScroll.scrollToBottom}
+                >
+                  새 메시지 {aiScroll.unread}개 ↓
+                </NewMessageButton>
+              )}
+            </ChatScrollArea>
 
             {/* AI 에이전트 입력: 방장만 입력·전송 가능
                 참가자는 비활성 입력창만 보이고 전송 버튼은 숨김 (서버에서도 한 번 더 확인) */}
@@ -992,9 +1170,11 @@ function Chatting() {
                         ? "불러오는 중…"
                         : agentRoomId === null
                           ? "AI 채팅방이 없는 방입니다."
-                          : "AI에게 질문하세요."
+                          : questionsLeft === 0
+                            ? "질문을 모두 사용했습니다."
+                            : "AI에게 질문하세요."
                   }
-                  disabled={!isOwner || !agentRoomId}
+                  disabled={!isOwner || !agentRoomId || questionsLeft === 0}
                 />
               </ChatInputArea>
             )}

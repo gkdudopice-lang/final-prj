@@ -47,19 +47,25 @@ class MemberPhotoTest {
     void oneSaveChangesProfileAndPhotoAndKeepsThemWithTheSameMember() throws Exception {
         String owner = register("photoowner", "사진주인");
         mvc.perform(get(PHOTO).header(AUTHORIZATION, owner)).andExpect(status().isNoContent());
-        mvc.perform(update("renamedowner", "새사진", photo(image("png"))).header(AUTHORIZATION, owner))
+        // 아이디는 그대로, 닉네임과 사진을 한 번에 저장
+        mvc.perform(update("photoowner", "새사진", photo(image("png"))).header(AUTHORIZATION, owner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.userId").value("renamedowner"))
+                .andExpect(jsonPath("$.userId").value("photoowner"))
                 .andExpect(jsonPath("$.nickname").value("새사진"));
-        String other = register("photoowner", "다른사람");
+        // 아이디 변경은 사진과 함께 보내도 거부
+        mvc.perform(update("renamedowner", "새사진", photo(image("png"))).header(AUTHORIZATION, owner))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("USER_ID_IMMUTABLE"));
+        // 다른 회원에게는 내 사진이 보이지 않음
+        String other = register("otherowner", "다른사람");
         mvc.perform(get(PHOTO).header(AUTHORIZATION, other)).andExpect(status().isNoContent());
-        String renamed = login("renamedowner");
-        expectPhoto(renamed);
+        // 다시 로그인해도 같은 회원의 사진
+        String again = login("photoowner");
+        expectPhoto(again);
 
-        mvc.perform(multipart(HttpMethod.PUT, PROFILE).header(AUTHORIZATION, renamed)
-                        .param("userId", "renamedowner").param("nickname", "사진삭제").param("removePhoto", "true"))
+        mvc.perform(multipart(HttpMethod.PUT, PROFILE).header(AUTHORIZATION, again)
+                        .param("userId", "photoowner").param("nickname", "사진삭제").param("removePhoto", "true"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("사진삭제"));
-        mvc.perform(get(PHOTO).header(AUTHORIZATION, renamed)).andExpect(status().isNoContent());
+        mvc.perform(get(PHOTO).header(AUTHORIZATION, again)).andExpect(status().isNoContent());
     }
 
     @Test
@@ -71,12 +77,12 @@ class MemberPhotoTest {
                 .andExpect(status().isOk());
 
         mvc.perform(multipart(HttpMethod.PUT, PROFILE).header(AUTHORIZATION, owner)
-                        .param("userId", "badedit").param("nickname", "예약별명").param("removePhoto", "true"))
+                        .param("userId", "photoeditor").param("nickname", "예약별명").param("removePhoto", "true"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE_NICKNAME"));
-        mvc.perform(update("badedit", "오류별명", photo(Arrays.copyOf(png, 16)))
+        mvc.perform(update("photoeditor", "오류별명", photo(Arrays.copyOf(png, 16)))
                         .header(AUTHORIZATION, owner))
                 .andExpect(status().isBadRequest());
-        mvc.perform(update("badedit", "오류별명", photo(Arrays.copyOf(png, 1024 * 1024 + 1)))
+        mvc.perform(update("photoeditor", "오류별명", photo(Arrays.copyOf(png, 1024 * 1024 + 1)))
                         .header(AUTHORIZATION, owner))
                 .andExpect(status().is(413));
         mvc.perform(get(PROFILE).header(AUTHORIZATION, owner)).andExpect(status().isOk())

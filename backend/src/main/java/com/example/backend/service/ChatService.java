@@ -80,24 +80,21 @@ public class ChatService {
         return active;
     }
 
-    // 방장과 참가자 변경 중에는 아이디가 동시에 변경되지 않도록 공유 잠금을 사용한다.
-    private String loginId(Long memberId) {
-        return memberRepository.findForShareById(memberId).orElseThrow().getUserId();
-    }
-
-    private Long sessionMemberId(WebSocketSession session) {
-        return (Long) session.getAttributes().get(WebSocketAuthInterceptor.MEMBER_ID_ATTR);
+    // WebSocket 연결에 저장된 로그인 아이디 (WebSocketAuthInterceptor 가 토큰에서 꺼내 저장)
+    private String sessionUserId(WebSocketSession session) {
+        return (String) session.getAttributes().get(WebSocketAuthInterceptor.USER_ID_ATTR);
     }
 
     // 같은 회원의 재접속과 이전 연결 종료가 겹쳐도 참가 상태는 순서대로 변경한다.
-    private String participantLoginId(Long memberId) {
-        return memberRepository.findForUpdateById(memberId).orElseThrow().getUserId();
+    // (회원 행을 잠근 뒤 아이디 반환, 없는 회원이면 예외)
+    private String participantLoginId(String userId) {
+        return memberRepository.findForUpdateByUserId(userId).orElseThrow().getUserId();
     }
 
     // 채팅방 종료: 같은 게임에 속한 일반 채팅방과 AI 에이전트 채팅방을 함께 종료
     @Transactional
     public void deleteRoom(String roomId) {
-        String currentUserId = loginId(SecurityUtil.currentMemberId());
+        String currentUserId = SecurityUtil.currentUserId();
 
         ChatRoom room = chatRoomRepository
                 .findByRoomIdAndDeletedFalse(roomId)
@@ -182,7 +179,11 @@ public class ChatService {
                 generalRoomId = r.getRoomId();
             }
         }
-        return new ChatGameRoomsDto(room.getGameRoomId(), generalRoomId, agentRoomId);
+        long used = agentRoomId == null ? 0 : agentQuestionsUsed(agentRoomId);
+        return new ChatGameRoomsDto(
+                room.getGameRoomId(), generalRoomId, agentRoomId,
+                AGENT_QUESTION_LIMIT, used
+        );
     }
 
     // 메시지를 보낼 수 있는지 확인. 보낼 수 있으면 null, 아니면 거부 사유
@@ -197,10 +198,53 @@ public class ChatService {
         if (room.getRoomType() != ChatRoom.RoomType.AGENT) {
             return null;
         }
-        String senderUserId = memberRepository.findById(sessionMemberId(session))
-                .map(Member::getUserId)
-                .orElse(null);
-        return room.getOwnerUserId().equals(senderUserId) ? null : "방장만 입력할 수 있습니다.";
+        String senderUserId = sessionUserId(session);
+        if (!room.getOwnerUserId().equals(senderUserId)) {
+            return "방장만 입력할 수 있습니다.";
+        }
+        // 질문 수 제한 (게임 하나당 AGENT_QUESTION_LIMIT 개)
+        if (agentQuestionsUsed(roomId) >= AGENT_QUESTION_LIMIT) {
+            return "질문은 최대 " + AGENT_QUESTION_LIMIT + "개까지 할 수 있습니다.";
+        }
+        return null;
+    }
+
+    // AI 에이전트 답변 (AI 방에서 방장이 질문하면 호출)
+    // 지금은 남은 질문 수만 안내하고, RAG 답변이 준비되면 answer 에 답변을 넣어 앞에 붙인다.
+    // sender 를 "AI_AGENT" 로 저장하므로 질문 수에는 포함되지 않음.
+    @Transactional
+    public void replyFromAgent(String agentRoomId) {
+        ChatRoom room = chatRoomRepository.findByRoomIdAndDeletedFalse(agentRoomId).orElse(null);
+        if (room == null || room.getRoomType() != ChatRoom.RoomType.AGENT) return;
+
+        long left = Math.max(AGENT_QUESTION_LIMIT - agentQuestionsUsed(agentRoomId), 0);
+
+        String answer = null;   // TODO: RAG 답변 연결 (RagService 결과)
+        String remain = left > 0
+                ? "남은 질문은 " + left + "개입니다."
+                : "남은 질문은 0개입니다. 더 이상 질문할 수 없어요.";
+
+        ChatMessageDto reply = new ChatMessageDto();
+        reply.setType(MessageType.TALK);
+        reply.setRoomId(agentRoomId);
+        reply.setSender("AI_AGENT");
+        reply.setNickname("AI Agent");
+        reply.setMessage(answer == null ? remain : answer + "\n\n" + remain);
+
+        saveChatMessage(reply);                  // DB 저장 → 재접속 때도 보임
+        sendMessageToAll(agentRoomId, reply);    // 지금 접속한 사람에게 전송
+    }
+
+    // AI 에이전트에게 할 수 있는 질문 수 (게임 하나당, 프론트 표시와 같은 값)
+    public static final int AGENT_QUESTION_LIMIT = 20;
+
+    // 질문으로 세지 않는 보낸 사람: AI 답변, 시스템 안내
+    // (AI 답변을 저장할 때 sender 를 "AI_AGENT" 로 하면 질문 수에서 빠짐)
+    private static final List<String> NOT_QUESTION_SENDERS = List.of("AI_AGENT", "SYSTEM", "시스템");
+
+    // AI 에이전트 방에서 지금까지 한 질문 수 (DB 에 저장된 메시지 기준이라 재접속해도 유지)
+    private long agentQuestionsUsed(String agentRoomId) {
+        return chatMessageRepository.countByChatRoom_RoomIdAndSenderNotIn(agentRoomId, NOT_QUESTION_SENDERS);
     }
 
     // 보낸 사람 한 명에게만 거부 안내 전송
@@ -227,9 +271,9 @@ public class ChatService {
 
     @Transactional
     public void saveChatMessage(WebSocketSession session, ChatMessageDto chat) {
-        chat.setSender(loginId(sessionMemberId(session)));
+        chat.setSender(sessionUserId(session));
         // 닉네임은 클라이언트 값 대신 서버에서 조회한 값으로 고정
-        chat.setNickname(nicknameOf(sessionMemberId(session)));
+        chat.setNickname(nicknameOf(sessionUserId(session)));
         saveChatMessage(chat);
     }
 
@@ -262,18 +306,28 @@ public class ChatService {
         }
     }
     // 입장: 세션 등록 + DB 참가자 기록 + 입장 메시지
+    // 한 게임방 최대 인원 (프론트 Home.js 의 MAX_PARTICIPANTS 와 같게 유지할 것)
+    public static final int MAX_PARTICIPANTS = 6;
+
+    // 입장 처리. 입장했으면 true, 정원이 차서 거부했으면 false
     @Transactional
-    public void addSessionAndHandleEnter(
+    public boolean addSessionAndHandleEnter(
             String roomId,
             WebSocketSession session,
             ChatMessageDto chat
     ) {
 
-        chat.setSender(participantLoginId(sessionMemberId(session)));
-        chat.setNickname(nicknameOf(sessionMemberId(session)));
+        chat.setSender(participantLoginId(sessionUserId(session)));
+        chat.setNickname(nicknameOf(sessionUserId(session)));
         ChatRoomResDto room = findRoomById(roomId);
 
-        if (room == null) return;
+        if (room == null) return false;
+
+        // 정원 확인: 이미 참가 중인 사람(다른 탭 재접속 포함)은 통과, 새로 들어오는 사람만 확인
+        if (chat.getSender() != null && isRoomFull(roomId, chat.getSender())) {
+            sendRoomFull(session, roomId);
+            return false;
+        }
 
         room.getSessions().add(
                 new ConcurrentWebSocketSessionDecorator(
@@ -286,11 +340,42 @@ public class ChatService {
             enterParticipant(roomId, chat.getSender());
 
             // AI 에이전트 방은 입장 안내를 남기지 않음 (AI 대화 기록을 깨끗하게 유지)
-            if (isAgentRoom(room)) return;
+            if (isAgentRoom(room)) return true;
 
             chat.setMessage(displayName(chat) + "님이 입장했습니다.");
             saveChatMessage(chat);
             sendMessageToAll(roomId, chat);
+        }
+        return true;
+    }
+
+    // 정원이 찼는지 확인 (나를 뺀 참가 중 인원이 최대 인원 이상이면 가득 참)
+    // 방 행을 잠가서, 여러 명이 동시에 입장해도 한 명씩 확인·입장 처리됨
+    private boolean isRoomFull(String roomId, String userId) {
+        if (chatRoomRepository.findForUpdateByRoomId(roomId).isEmpty()) {
+            return false;   // 없는 방은 아래 enterParticipant 에서 처리
+        }
+        long others = participantRepository
+                .findByChatRoom_RoomIdAndStatus(roomId, "JOINED")
+                .stream()
+                .filter(p -> !p.getUserId().equals(userId))
+                .count();
+        return others >= MAX_PARTICIPANTS;
+    }
+
+    // 입장 거부 안내 (보낸 사람에게만)
+    private void sendRoomFull(WebSocketSession session, String roomId) {
+        ChatMessageDto full = new ChatMessageDto();
+        full.setType(MessageType.ROOM_FULL);
+        full.setRoomId(roomId);
+        full.setSender("SYSTEM");
+        full.setMessage("방이 가득 찼습니다. (최대 " + MAX_PARTICIPANTS + "명)");
+        try {
+            if (session.isOpen()) {
+                session.sendMessage(new TextMessage(jsonMapper.writeValueAsString(full)));
+            }
+        } catch (IOException e) {
+            log.error("정원 초과 안내 전송 실패: {}", e.getMessage());
         }
     }
 
@@ -303,9 +388,9 @@ public class ChatService {
             ChatMessageDto chat
     ) {
 
-        Long memberId = sessionMemberId(session);
-        chat.setSender(participantLoginId(memberId));
-        chat.setNickname(nicknameOf(memberId));
+        String userId = sessionUserId(session);
+        chat.setSender(participantLoginId(userId));
+        chat.setNickname(nicknameOf(userId));
         ChatRoomResDto room = findRoomById(roomId);
 
         if (room == null) return;
@@ -316,7 +401,7 @@ public class ChatService {
 
         // 같은 회원의 다른 탭이 남아 있으면 마지막 연결이 닫힐 때만 퇴장 처리한다.
         if (room.getSessions().stream()
-                .anyMatch(s -> s.isOpen() && memberId.equals(sessionMemberId(s)))) {
+                .anyMatch(s -> s.isOpen() && userId.equals(sessionUserId(s)))) {
             return;
         }
 
@@ -394,7 +479,7 @@ public class ChatService {
     public List<ChatRoomResDto> createRoom(String name) {
 
         String gameRoomId = UUID.randomUUID().toString();
-        String ownerUserId = loginId(SecurityUtil.currentMemberId());
+        String ownerUserId = SecurityUtil.currentUserId();
 
         // 왼쪽 일반 채팅방
         String generalRoomId = UUID.randomUUID().toString();
@@ -427,10 +512,10 @@ public class ChatService {
     }
 
 
-    // 회원 번호 → 닉네임 (같은 트랜잭션에서 이미 조회한 회원이면 추가 쿼리 없음)
-    private String nicknameOf(Long memberId) {
-        if (memberId == null) return null;
-        return memberRepository.findById(memberId)
+    // 아이디 → 닉네임
+    private String nicknameOf(String userId) {
+        if (userId == null) return null;
+        return memberRepository.findByUserId(userId)
                 .map(Member::getNickname)
                 .orElse(null);
     }

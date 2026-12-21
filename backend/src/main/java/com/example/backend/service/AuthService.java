@@ -20,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.backend.dto.LoginResDto;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -79,7 +80,7 @@ public class AuthService {
         if (member.getPwd() == null || !passwordEncoder.matches(pwd, member.getPwd())) {   // 평문 vs 해시 비교
             throw loginFailed();
         }
-        TokenDto tokenDto = tokenProvider.createToken(member.getId(), member.getAuthority());
+        TokenDto tokenDto = tokenProvider.createToken(member.getUserId(), member.getAuthority());
         saveRefreshToken(member, tokenDto);   // 추가
         return tokenDto;
     }
@@ -237,8 +238,8 @@ public class AuthService {
         if (!tokenProvider.validate(refreshToken, TokenProvider.REFRESH)) {
             throw invalidRefresh();
         }
-        Long memberId = tokenProvider.getMemberId(refreshToken);
-        Member member = memberRepository.findById(memberId)
+        String userId = tokenProvider.getUserId(refreshToken);
+        Member member = memberRepository.findByUserId(userId)
                 .orElseThrow(this::invalidRefresh);
 
         // ② DB에 저장된 토큰 조회 (로그아웃·강제 만료됐다면 없음)
@@ -248,21 +249,21 @@ public class AuthService {
         // ③ 서명은 유효한데 DB 값과 다름 = 이미 교체된 옛 토큰 재사용 → 탈취로 판단
         if (!saved.getToken().equals(refreshToken)) {
             refreshTokenRepository.delete(saved);   // 공격자·사용자 모두 재로그인 필요
-            log.warn("Refresh Token 재사용 감지 → DB 토큰 삭제: {}", memberId);
+            log.warn("Refresh Token 재사용 감지 → DB 토큰 삭제: {}", userId);
             throw new CustomException(HttpStatus.UNAUTHORIZED, "REFRESH_REUSED",
                     "토큰 재사용이 감지되어 로그아웃되었습니다. 다시 로그인하세요.");
         }
 
         // ④ 새 토큰 쌍 발급 + DB 값 교체 → 방금 쓴 Refresh는 더 이상 사용할 수 없음
-        TokenDto newToken = tokenProvider.createToken(member.getId(), member.getAuthority());
+        TokenDto newToken = tokenProvider.createToken(member.getUserId(), member.getAuthority());
         saved.setToken(newToken.refreshToken());
         saved.setExpiresAt(toLocalDateTime(newToken.refreshTokenExpiresIn()));
         return newToken;   // 변경 감지(Dirty Checking)로 UPDATE
     }
 
     // 로그아웃: 내 Refresh Token 삭제 → 더 이상 재발급 불가
-    public void logout(Long memberId) {
-        memberRepository.findById(memberId)
+    public void logout(String userId) {
+        memberRepository.findByUserId(userId)
                 .ifPresent(refreshTokenRepository::deleteByMember);
     }
 
@@ -287,7 +288,7 @@ public class AuthService {
 
     private CustomException loginFailed() {
         // 이메일/비밀번호 중 무엇이 틀렸는지 알려주지 않는 것이 보안상 안전
-        return new CustomException(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED", "이메일 또는 비밀번호가 올바르지 않습니다.");
+        return new CustomException(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED", "아이디 또는 비밀번호가 올바르지 않습니다.");
     }
 
     private CustomException invalidRefresh() {

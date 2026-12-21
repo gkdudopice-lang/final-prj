@@ -44,9 +44,15 @@ public class WebSocketHandler extends TextWebSocketHandler {
             case ENTER -> {
                 sessionRoomIdMap.put(session, chat.getRoomId());
 
-                chatService.addSessionAndHandleEnter(
+                boolean entered = chatService.addSessionAndHandleEnter(
                         chat.getRoomId(), session, chat
                 );
+
+                // 정원 초과로 거부되면 입장 기록을 지움
+                // (연결이 끊겨도 퇴장 처리·안내가 생기지 않고, 이 연결로는 메시지도 못 보냄)
+                if (!entered) {
+                    sessionRoomIdMap.remove(session);
+                }
 
             }
 
@@ -69,6 +75,9 @@ public class WebSocketHandler extends TextWebSocketHandler {
                 chatService.sendMessageToAll(
                         chat.getRoomId(), chat
                 );
+
+                // AI 에이전트 방이면 AI Agent 가 답변 (남은 질문 수 안내)
+                chatService.replyFromAgent(chat.getRoomId());
             }
 
             // 채팅방 퇴장
