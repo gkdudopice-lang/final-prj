@@ -2,6 +2,7 @@
 package com.example.backend.service;
 
 import com.example.backend.constant.ScenarioStatus;
+import com.example.backend.constant.ScenarioType;
 import com.example.backend.dto.ScenarioReqDto;
 import com.example.backend.dto.ScenarioResDto;
 import com.example.backend.dto.ScenarioStatusReqDto;
@@ -56,7 +57,9 @@ public class ScenarioService {
                 .title(dto.getTitle())
                 .content(dto.getContent())
                 .status(ScenarioStatus.PENDING)
+                .type(ScenarioType.PROPOSAL)
                 .build();
+
 
         if (file != null && !file.isEmpty()) {
             try {
@@ -89,6 +92,7 @@ public class ScenarioService {
                 .title(dto.getTitle())
                 .content(dto.getContent())
                 .status(ScenarioStatus.PENDING)
+                .type(ScenarioType.ADMIN)
                 .build();
 
         try {
@@ -127,11 +131,12 @@ public class ScenarioService {
                 .toList();
     }
 
-    // 관리자: 전체 시나리오 조회
+    // 관리자: 일반 회원 제안 목록 조회
     @Transactional(readOnly = true)
     public List<ScenarioResDto> findAll() {
 
-        return scenarioRepository.findAllByOrderByIdDesc()
+        return scenarioRepository
+                .findByTypeOrderByIdDesc(ScenarioType.PROPOSAL)
                 .stream()
                 .map(ScenarioResDto::new)
                 .toList();

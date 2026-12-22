@@ -56,35 +56,6 @@ const initialNotices = [
   },
 ];
 
-const initialProposals = [
-  {
-    id: 101,
-    title: "한밤중의 미술관 도난 사건",
-    authorNickname: "추리왕",
-    authorUserId: "user_101",
-    summary: "경비원이 순찰을 돌던 중 사라진 그림과 잠긴 전시실의 비밀",
-    content:
-      "[문제 상황]\n자정이 지나고 미술관 경보가 울렸지만 모든 출입문은 안에서 잠겨 있었다.\n\n[진상 및 정답]\n범인은 외부에서 침입한 것이 아니라 관람 시간 종료 전 전시실 내부 조형물 뒤에 숨어 있었으며, 창문 환기구를 통해 그림만 먼저 밖으로 내보냈다.",
-    status: "대기",
-    adminMemo: "",
-    date: "오늘",
-    pdf: null,
-  },
-  {
-    id: 102,
-    title: "멈춰버린 심야 열차의 승객",
-    authorNickname: "탐정지망생",
-    authorUserId: "user_102",
-    summary: "터널 한가운데 멈춘 마지막 열차에서 사라진 차장",
-    content:
-      "[문제 상황]\n막차가 터널 안에서 정차한 뒤 차장이 흔적도 없이 사라졌다.\n\n[진상 및 정답]\n차장은 비상 연락을 위해 선로 옆 점검 통로로 이동했으나 무전기 배터리가 방전되어 복귀가 지연되었다.",
-    status: "채택",
-    adminMemo: "질문 유도 흐름이 깔끔해서 시즌 1 추가 시나리오로 채택",
-    date: "12.14",
-    pdf: null,
-  },
-];
-
 const formatFileSize = (bytes = 0) => {
   if (!bytes) return "0 KB";
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -338,7 +309,6 @@ const AdminWrapper = styled.div`
     border-bottom: 1px solid var(--border-soft);
     background: transparent;
     text-align: left;
-    cursor: pointer;
     transition: background-color 0.2s ease;
   }
 
@@ -364,6 +334,13 @@ const AdminWrapper = styled.div`
     display: flex;
     flex-direction: column;
     gap: 4px;
+    border: none;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
   }
 
   .admin-row-title-wrap {
@@ -680,6 +657,13 @@ const AdminPage = () => {
   const [proposalStatusFilter, setProposalStatusFilter] = useState("전체");
   const [proposalPdfUrl, setProposalPdfUrl] = useState("");
   const [proposalPdfLoading, setProposalPdfLoading] = useState(false);
+  // 관리자 시나리오 직접 등록
+  const [isDirectScenarioOpen, setIsDirectScenarioOpen] = useState(false);
+  const [directTitle, setDirectTitle] = useState("");
+  const [directContent, setDirectContent] = useState("");
+  const [directPdfFile, setDirectPdfFile] = useState(null);
+  const [directErrorMsg, setDirectErrorMsg] = useState("");
+  const [isDirectSubmitting, setIsDirectSubmitting] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -716,7 +700,6 @@ const AdminPage = () => {
         String(item.nickname ?? "")
           .toLowerCase()
           .includes(q) ||
-        String(item.memberId ?? "").includes(q) ||
         item.content.toLowerCase().includes(q);
       return matchStatus && matchKw;
     });
@@ -746,8 +729,7 @@ const AdminPage = () => {
     setIsNoticeEditorOpen(true);
   };
 
-  const openEditNotice = (event, notice) => {
-    event.stopPropagation();
+  const openEditNotice = (notice) => {
     clearDraftPdf();
     setEditingNotice(notice);
     setFormCategory(notice.category);
@@ -846,8 +828,7 @@ const AdminPage = () => {
     setIsNoticeEditorOpen(false);
   };
 
-  const handleDeleteNotice = (event, noticeId) => {
-    event.stopPropagation();
+  const handleDeleteNotice = (noticeId) => {
     setNotices((prev) => {
       const target = prev.find((item) => item.id === noticeId);
       if (target?.pdf?.url) URL.revokeObjectURL(target.pdf.url);
@@ -880,6 +861,11 @@ const AdminPage = () => {
   };
 
   const handleUpdateProposalStatus = async (proposal, nextStatus, memoText) => {
+    if (proposal.status !== "PENDING") {
+      alert("이미 처리된 시나리오입니다.");
+      return false;
+    }
+
     try {
       const data = {
         status: nextStatus,
@@ -888,7 +874,6 @@ const AdminPage = () => {
 
       await AxiosApi.scenarioUpdateStatus(proposal.id, data);
 
-      // DB 변경 성공 후 화면 갱신
       setProposals((prev) =>
         prev.map((item) =>
           item.id === proposal.id
@@ -904,9 +889,130 @@ const AdminPage = () => {
       );
 
       alert("시나리오 상태가 변경되었습니다.");
+      return true;
     } catch (error) {
       console.error("시나리오 상태 변경 실패:", error);
       alert("시나리오 상태 변경에 실패했습니다.");
+      return false;
+    }
+  };
+
+  // 관리자 직접 등록 모달 열기
+  const openDirectScenario = () => {
+    setDirectTitle("");
+    setDirectContent("");
+    setDirectPdfFile(null);
+    setDirectErrorMsg("");
+    setIsDirectScenarioOpen(true);
+  };
+
+  // 관리자 직접 등록 모달 닫기
+  const closeDirectScenario = () => {
+    if (isDirectSubmitting) return;
+
+    setIsDirectScenarioOpen(false);
+    setDirectTitle("");
+    setDirectContent("");
+    setDirectPdfFile(null);
+    setDirectErrorMsg("");
+  };
+
+  // 직접 등록 PDF 선택
+  const handleSelectDirectPdf = (event) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    const isPdf =
+      file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+
+    if (!isPdf) {
+      setDirectErrorMsg("PDF 파일(.pdf)만 첨부할 수 있습니다.");
+      setDirectPdfFile(null);
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_PDF_BYTES) {
+      setDirectErrorMsg(`최대 ${MAX_PDF_MB}MB까지 첨부할 수 있습니다.`);
+      setDirectPdfFile(null);
+      event.target.value = "";
+      return;
+    }
+
+    setDirectErrorMsg("");
+    setDirectPdfFile(file);
+  };
+
+  // 관리자 시나리오 직접 등록
+  const handleDirectScenarioSubmit = async (event) => {
+    event.preventDefault();
+
+    const cleanTitle = directTitle.trim();
+    const cleanContent = directContent.trim();
+
+    if (!cleanTitle) {
+      setDirectErrorMsg("시나리오 제목을 입력해 주세요.");
+      return;
+    }
+
+    if (!cleanContent) {
+      setDirectErrorMsg("시나리오 내용을 입력해 주세요.");
+      return;
+    }
+
+    if (!directPdfFile) {
+      setDirectErrorMsg("시나리오 PDF 파일을 첨부해 주세요.");
+      return;
+    }
+
+    const formData = new FormData();
+
+    formData.append(
+      "dto",
+      new Blob(
+        [
+          JSON.stringify({
+            title: cleanTitle,
+            content: cleanContent,
+          }),
+        ],
+        { type: "application/json" },
+      ),
+    );
+
+    formData.append("file", directPdfFile);
+
+    try {
+      setIsDirectSubmitting(true);
+      setDirectErrorMsg("");
+
+      await AxiosApi.scenarioAdminCreate(formData);
+
+      // 등록 성공 후 관리자 시나리오 목록 다시 조회
+      const res = await AxiosApi.scenarioAdminList();
+      setProposals(res.data);
+
+      setIsDirectScenarioOpen(false);
+      setDirectTitle("");
+      setDirectContent("");
+      setDirectPdfFile(null);
+
+      alert("시나리오가 등록되었습니다.");
+    } catch (error) {
+      console.error("관리자 시나리오 직접 등록 실패:", error);
+
+      // 등록 자체는 성공했지만 목록 조회만 실패했을 가능성 구분
+      if (error.config?.url?.includes("/scenarios/admin")) {
+        setDirectErrorMsg(
+          "시나리오 등록 또는 목록 갱신에 실패했습니다. 서버 응답을 확인해 주세요.",
+        );
+      } else {
+        setDirectErrorMsg("시나리오 목록을 갱신하지 못했습니다.");
+      }
+    } finally {
+      setIsDirectSubmitting(false);
     }
   };
 
@@ -1062,6 +1168,15 @@ const AdminPage = () => {
                   + 공지 작성
                 </button>
               )}
+              {activeTab === "proposals" && (
+                <button
+                  type="button"
+                  className="admin-write-btn"
+                  onClick={openDirectScenario}
+                >
+                  + 시나리오 직접 등록
+                </button>
+              )}
             </div>
           </div>
 
@@ -1071,13 +1186,12 @@ const AdminPage = () => {
                 <p className="admin-empty">등록된 공지사항이 없습니다.</p>
               ) : (
                 visibleNotices.map((notice) => (
-                  <button
-                    key={notice.id}
-                    type="button"
-                    className="admin-row"
-                    onClick={() => setViewingNotice(notice)}
-                  >
-                    <div className="admin-row-main">
+                  <div key={notice.id} className="admin-row">
+                    <button
+                      type="button"
+                      className="admin-row-main"
+                      onClick={() => setViewingNotice(notice)}
+                    >
                       <div className="admin-row-title-wrap">
                         {notice.pinned && (
                           <span className="admin-tag">커뮤니티 상단 노출</span>
@@ -1085,33 +1199,34 @@ const AdminPage = () => {
                         <span className="admin-row-title">{notice.title}</span>
                         {notice.pdf && <span className="admin-tag">PDF</span>}
                       </div>
+
                       <span className="admin-row-sub">
                         {notice.pdf
-                          ? `첨부: ${notice.pdf.name} (${formatFileSize(
-                              notice.pdf.size,
-                            )})`
+                          ? `첨부: ${notice.pdf.name} (${formatFileSize(notice.pdf.size)})`
                           : notice.content}
                       </span>
-                    </div>
+                    </button>
 
                     <div className="admin-row-side">
                       <span className="admin-row-date">{notice.date}</span>
+
                       <button
                         type="button"
                         className="admin-mini-btn"
-                        onClick={(e) => openEditNotice(e, notice)}
+                        onClick={() => openEditNotice(notice)}
                       >
                         수정
                       </button>
+
                       <button
                         type="button"
                         className="admin-mini-btn"
-                        onClick={(e) => handleDeleteNotice(e, notice.id)}
+                        onClick={() => handleDeleteNotice(notice.id)}
                       >
                         삭제
                       </button>
                     </div>
-                  </button>
+                  </div>
                 ))
               )}
             </div>
@@ -1121,55 +1236,65 @@ const AdminPage = () => {
                 <p className="admin-empty">접수된 시나리오 제안이 없습니다.</p>
               ) : (
                 visibleProposals.map((proposal) => (
-                  <button
-                    key={proposal.id}
-                    type="button"
-                    className="admin-row"
-                    onClick={() => openProposalDetail(proposal)}
-                  >
-                    <div className="admin-row-main">
+                  <div key={proposal.id} className="admin-row">
+                    <button
+                      type="button"
+                      className="admin-row-main"
+                      onClick={() => openProposalDetail(proposal)}
+                    >
                       <div className="admin-row-title-wrap">
                         <span
                           className={`admin-tag status-${statusToKorean(proposal.status)}`}
                         >
                           {statusToKorean(proposal.status)}
                         </span>
+
                         <span className="admin-row-title">
                           {proposal.title}
                         </span>
+
                         {proposal.hasPdf && (
                           <span className="admin-tag">PDF</span>
                         )}
                       </div>
+
                       <span className="admin-row-sub">
-                        제안자: {proposal.nickname} ({proposal.memberId})
+                        제안자: {proposal.nickname}
                       </span>
-                    </div>
+                    </button>
 
                     <div className="admin-row-side">
-                      <button
-                        type="button"
-                        className="admin-mini-btn is-approve"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleUpdateProposalStatus(proposal, "APPROVED");
-                        }}
-                      >
-                        채택
-                      </button>
+                      {proposal.status === "PENDING" && (
+                        <>
+                          <button
+                            type="button"
+                            className="admin-mini-btn is-approve"
+                            onClick={async () => {
+                              await handleUpdateProposalStatus(
+                                proposal,
+                                "APPROVED",
+                              );
+                            }}
+                          >
+                            채택
+                          </button>
 
-                      <button
-                        type="button"
-                        className="admin-mini-btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleUpdateProposalStatus(proposal, "REJECTED");
-                        }}
-                      >
-                        반려
-                      </button>
+                          <button
+                            type="button"
+                            className="admin-mini-btn"
+                            onClick={async () => {
+                              await handleUpdateProposalStatus(
+                                proposal,
+                                "REJECTED",
+                              );
+                            }}
+                          >
+                            반려
+                          </button>
+                        </>
+                      )}
                     </div>
-                  </button>
+                  </div>
                 ))
               )}
             </div>
@@ -1358,8 +1483,7 @@ const AdminPage = () => {
           <div className="modal-stack">
             <div className="detail-meta">
               <span>
-                제안자: {viewingProposal.nickname} (회원번호:
-                {viewingProposal.memberId}) · 상태:{" "}
+                제안자: {viewingProposal.nickname} · 상태:{" "}
                 <strong>{statusToKorean(viewingProposal.status)}</strong>
               </span>
             </div>
@@ -1414,27 +1538,35 @@ const AdminPage = () => {
             <div className="modal-footer">
               <Btn
                 type="button"
-                onClick={() => {
-                  handleUpdateProposalStatus(
+                onClick={async () => {
+                  const success = await handleUpdateProposalStatus(
                     viewingProposal,
                     "REJECTED",
                     reviewMemo.trim(),
                   );
-                  clearProposalPdf();
-                  setViewingProposal(null);
+
+                  if (success) {
+                    clearProposalPdf();
+                    setViewingProposal(null);
+                  }
                 }}
               >
                 반려 처리
               </Btn>
+
               <Btn
                 type="button"
-                onClick={() => {
-                  handleUpdateProposalStatus(
+                onClick={async () => {
+                  const success = await handleUpdateProposalStatus(
                     viewingProposal,
                     "APPROVED",
                     reviewMemo.trim(),
                   );
-                  setViewingProposal(null);
+
+                  if (success) {
+                    clearProposalPdf();
+                    setViewingProposal(null);
+                  }
                 }}
               >
                 시나리오 채택
@@ -1442,6 +1574,88 @@ const AdminPage = () => {
             </div>
           </div>
         )}
+      </Modal>
+      {/* 관리자 시나리오 직접 등록 모달 */}
+      <Modal
+        isOpen={isDirectScenarioOpen}
+        onClose={closeDirectScenario}
+        title="시나리오 직접 등록"
+      >
+        <form className="modal-stack" onSubmit={handleDirectScenarioSubmit}>
+          <div className="modal-field">
+            <label htmlFor="admin-direct-title">시나리오 제목</label>
+            <Input
+              id="admin-direct-title"
+              type="text"
+              placeholder="시나리오 제목을 입력하세요"
+              value={directTitle}
+              onChange={(e) => setDirectTitle(e.target.value)}
+            />
+          </div>
+
+          <div className="modal-field">
+            <label htmlFor="admin-direct-content">시나리오 내용</label>
+            <textarea
+              id="admin-direct-content"
+              className="modal-textarea"
+              placeholder="시나리오 내용을 입력하세요"
+              value={directContent}
+              onChange={(e) => setDirectContent(e.target.value)}
+            />
+          </div>
+
+          <div className="modal-field">
+            <label htmlFor="admin-direct-pdf">시나리오 PDF 첨부</label>
+
+            {!directPdfFile ? (
+              <label htmlFor="admin-direct-pdf" className="pdf-drop">
+                <span>PDF 파일 선택</span>
+                <small>.pdf 전용 · 최대 {MAX_PDF_MB}MB</small>
+
+                <input
+                  id="admin-direct-pdf"
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={handleSelectDirectPdf}
+                  hidden
+                />
+              </label>
+            ) : (
+              <div className="pdf-chip">
+                <div className="pdf-meta">
+                  <span className="pdf-name">{directPdfFile.name}</span>
+                  <span className="pdf-size">
+                    {formatFileSize(directPdfFile.size)}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  className="admin-mini-btn"
+                  onClick={() => setDirectPdfFile(null)}
+                >
+                  제거
+                </button>
+              </div>
+            )}
+          </div>
+
+          {directErrorMsg && <p className="modal-error">{directErrorMsg}</p>}
+
+          <div className="modal-footer">
+            <Btn
+              type="button"
+              onClick={closeDirectScenario}
+              disabled={isDirectSubmitting}
+            >
+              취소
+            </Btn>
+
+            <Btn type="submit" disabled={isDirectSubmitting}>
+              {isDirectSubmitting ? "등록 중..." : "시나리오 등록"}
+            </Btn>
+          </div>
+        </form>
       </Modal>
     </PageShell>
   );

@@ -37,6 +37,12 @@ function Login() {
       // 토큰 저장 및 자동 재발급 예약
       saveAuth(res.data);
 
+      // 회원 정보 조회
+      const memberRes = await AxiosApi.accountInfo();
+
+      // 회원 권한 저장
+      localStorage.setItem("authority", memberRes.data.authority);
+
       // Layout에 로그인 상태 변경 알림
       window.dispatchEvent(new Event("authChanged"));
       navigate("/");
