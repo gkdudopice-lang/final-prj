@@ -81,6 +81,10 @@ const Menu = styled.nav`
 
 const MenuLink = styled(Link)`
   color: var(--text);
+
+  &:hover {
+    font-weight: 600;
+  }
 `;
 
 const MenuButton = styled.button`
@@ -88,6 +92,10 @@ const MenuButton = styled.button`
   border: none;
   background: none;
   color: var(--text);
+
+  &:hover {
+    font-weight: 600;
+  }
 `;
 
 const ThemeButton = styled.button`
