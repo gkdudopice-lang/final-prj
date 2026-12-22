@@ -11,8 +11,14 @@ import Btn from "./Btn";
    메인의 PageShell / Panel / SectionTitle / Divider 를 그대로 조립한 것 */
 
 const Center = styled.div`
+  width: 100%;
+  min-height: 100vh;
+  box-sizing: border-box;
+
   display: flex;
+  align-items: center;
   justify-content: center;
+
   padding: 40px 16px;
 `;
 
