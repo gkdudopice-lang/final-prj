@@ -1,6 +1,7 @@
 package com.example.backend.dto;
 
 import com.example.backend.constant.ScenarioStatus;
+import com.example.backend.constant.ScenarioType;
 import com.example.backend.entity.Scenario;
 import lombok.Getter;
 
@@ -13,6 +14,7 @@ public class ScenarioResDto {
     private String title;
     private String content;
     private ScenarioStatus status;
+    private ScenarioType type;
     private String adminMemo;
     private String pdfOriginalName;
     private boolean hasPdf;
@@ -27,5 +29,6 @@ public class ScenarioResDto {
         this.adminMemo = scenario.getAdminMemo();
         this.pdfOriginalName = scenario.getPdfOriginalName();
         this.hasPdf = scenario.getPdfData() != null;
+        this.type = scenario.getType();
     }
 }

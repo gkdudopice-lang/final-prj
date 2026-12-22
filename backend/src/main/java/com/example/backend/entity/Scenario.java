@@ -1,6 +1,7 @@
 package com.example.backend.entity;
 
 import com.example.backend.constant.ScenarioStatus;
+import com.example.backend.constant.ScenarioType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -30,6 +31,11 @@ public class Scenario {
     @Column(nullable = false)
     private ScenarioStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private ScenarioType type = ScenarioType.PROPOSAL;
+
     @Column(columnDefinition = "TEXT")
     private String adminMemo;
 
@@ -39,13 +45,6 @@ public class Scenario {
     @Lob
     @Column(columnDefinition = "LONGBLOB")
     private byte[] pdfData;
-
-    @PrePersist
-    protected void onCreate() {
-        if (this.status == null) {
-            this.status = ScenarioStatus.PENDING;
-        }
-    }
 
     public void updateStatus(ScenarioStatus status, String adminMemo) {
         this.status = status;
@@ -59,5 +58,8 @@ public class Scenario {
     public void updatePdf(String pdfOriginalName, byte[] pdfData) {
         this.pdfOriginalName = pdfOriginalName;
         this.pdfData = pdfData;
+    }
+    public void updateType(ScenarioType type) {
+        this.type = type;
     }
 }
