@@ -16,12 +16,8 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import MyPage from "./pages/MyPage";
 import Admin from "./pages/Admin";
-import Community from "./pages/Community.js";
-console.log("Community 값:", Community);
-console.log("Community타입:", typeof Community);
-import Terms from "./pages/Terms";
-import Admin from "./pages/Admin";
 import Community from "./pages/Community";
+import Terms from "./pages/Terms";
 
 function ProfileRoute() {
   const { profile, status, saveProfile, reload } = useOutletContext();
@@ -74,10 +70,7 @@ function App() {
           <Route path="/room/:roomId" element={<ChatRoom />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/community" element={<Community />} />
-
           <Route path="/terms" element={<Terms />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="/community" element={<Community />} />
         </Route>
       </Routes>
     </Router>

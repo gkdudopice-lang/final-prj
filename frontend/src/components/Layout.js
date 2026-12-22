@@ -142,23 +142,6 @@ export default function Layout() {
   const [account, setAccount] = useState({ status: "loading" });
   const requestId = useRef(0);
   const { theme, toggleTheme } = useTheme();
-  // 1. 로그인 상태 및 사용자 아이디 상태 관리
-
-  const [nickname, setNickname] = useState("");
-  const [authority, setAuthority] = useState(null);
-
-  // 2. 테마 상태 관리
-  const [theme, setTheme] = useState("dark");
-
-  // 3. 테마 적용
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
-
-  // 4. 테마 변경
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-  };
 
   const loadUserInfo = useCallback(async () => {
     const current = ++requestId.current;
@@ -175,39 +158,10 @@ export default function Layout() {
     } catch (error) {
       if (current !== requestId.current) return;
       if ([401, 403].includes(error.response?.status)) {
-  // 로그인한 사용자 정보 조회
-  useEffect(() => {
-    const loadUserInfo = async () => {
-      const accessToken = localStorage.getItem("accessToken");
-
-      if (!accessToken) {
-        setIsLogIn(false);
-        setNickname("");
-        setAuthority(null);
-        return;
-      }
-
-      try {
-        const res = await AxiosApi.accountInfo();
-
-        setIsLogIn(true);
-        setNickname(res.data.nickname);
-        // 서버 응답에 권한이 있으면 우선 사용
-        // 없으면 로그인 시 저장한 권한 사용
-        const userAuthority =
-          res.data.authority || localStorage.getItem("authority");
-
-        setAuthority(userAuthority);
-      } catch (error) {
         clearAuth();
         setAccount({ status: "guest" });
       } else {
         setAccount({ status: "error" });
-        localStorage.removeItem("authority");
-
-        setIsLogIn(false);
-        setNickname("");
-        setAuthority(null);
       }
     }
   }, []);
@@ -248,10 +202,6 @@ export default function Layout() {
       setAccount({ status: "guest" });
 
       alert("로그아웃 되었습니다.");
-      localStorage.removeItem("authority");
-      setIsLogIn(false);
-      setNickname("");
-      setAuthority(null);
       navigate("/");
     }
   };
@@ -288,7 +238,6 @@ export default function Layout() {
       </Header>
 
       <Main>
-        <Outlet context={{ authority }} />
         <Outlet context={{ ...account, saveProfile, reload: loadUserInfo }} />
       </Main>
 
