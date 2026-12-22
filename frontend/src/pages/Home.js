@@ -204,10 +204,11 @@ const HomeContainer = styled.div`
     gap: 10px;
     flex-shrink: 0;
     min-width: 0;
+    width: 97%;
     margin-top: 28px;
     padding: 8px 12px;
     border: 1px solid var(--border-strong);
-    border-radius: 4px;
+    border-radius: 25px;
     background: var(--surface);
     box-shadow: inset 0 0 0 2px var(--bg);
   }
@@ -693,9 +694,7 @@ export function HomeRoomRow({ room, onJoin }) {
 
       <div className="home-room-count">
         <RoomUserIcon />
-        <span>
-          {`${participantCount} / ${maxParticipants}`}
-        </span>
+        <span>{`${participantCount} / ${maxParticipants}`}</span>
       </div>
 
       <div className="home-join-button">
@@ -721,6 +720,12 @@ function Home() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [rooms, setRooms] = useState([]);
+
+  /* 검색어에 따라 방 목록 필터링 */
+  const filteredRooms = rooms.filter((room) => {
+    const roomTitle = room.title ?? room.name ?? "";
+    return roomTitle.toLowerCase().includes(searchQuery.trim().toLowerCase());
+  });
 
   // 방 목록도 인증이 필요하다. 로그아웃 후에는 이전 요청의 응답을 무시한다.
   useEffect(() => {
@@ -871,7 +876,20 @@ function Home() {
                   <Divider />
                 </div>
               </div>
-
+              {/* 게임방 제목 검색 */}
+              {status === "ready" && (
+                <div className="home-room-search" role="search">
+                  <HomeIcon name="search" size={24} />
+                  <Input
+                    type="search"
+                    name="roomSearch"
+                    aria-label="게임방 제목 검색"
+                    placeholder="검색어를 입력하세요"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                  />
+                </div>
+              )}
               <div className="home-room-list">
                 {status === "guest" ? (
                   <p>로그인하면 게임방 목록을 볼 수 있습니다.</p>
@@ -880,22 +898,8 @@ function Home() {
                 ) : status === "loading" ? null : rooms.length === 0 ? (
                   <p>생성된 게임방이 없습니다.</p>
                 ) : (
-                  rooms.map((room) => {
+                  filteredRooms.map((room) => {
                     const roomId = room.roomId ?? room.id;
-
-                    /* 게임방 제목 검색 (목록 연동 예정) */
-
-                    <div className="home-room-search" role="search">
-                      <HomeIcon name="search" size={24} />
-                      <Input
-                        type="search"
-                        name="roomSearch"
-                        aria-label="게임방 제목 검색"
-                        placeholder="검색어를 입력하세요"
-                        value={searchQuery}
-                        onChange={(event) => setSearchQuery(event.target.value)}
-                      />
-                    </div>;
 
                     /* 추후 AI 실시간 채팅방 목록 연동 */
 
