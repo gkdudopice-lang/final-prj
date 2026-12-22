@@ -771,6 +771,8 @@ const Community = ({ pinnedNotices = defaultPinnedNotices }) => {
         isOpen={isProposalModalOpen}
         onClose={() => setIsProposalModalOpen(false)}
         title="시나리오 제안하기"
+        maxWidth="600px"
+        maxHeight="100vh"
       >
         <form className="modal-stack" onSubmit={handleSubmitProposal}>
           <div className="modal-field">
