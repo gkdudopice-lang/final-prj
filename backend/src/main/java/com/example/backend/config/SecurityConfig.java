@@ -53,6 +53,10 @@ public class SecurityConfig {
                         .requestMatchers("/ws").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/notices", "/notices/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/notices").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/notices/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/notices/**").hasRole("ADMIN")
 
 
                         // 로그인 및 인증

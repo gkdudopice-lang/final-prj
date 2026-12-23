@@ -15,7 +15,6 @@ public class ScenarioResDto {
     private String content;
     private ScenarioStatus status;
     private ScenarioType type;
-    private String adminMemo;
     private String pdfOriginalName;
     private boolean hasPdf;
 
@@ -26,7 +25,6 @@ public class ScenarioResDto {
         this.title = scenario.getTitle();
         this.content = scenario.getContent();
         this.status = scenario.getStatus();
-        this.adminMemo = scenario.getAdminMemo();
         this.pdfOriginalName = scenario.getPdfOriginalName();
         this.hasPdf = scenario.getPdfData() != null;
         this.type = scenario.getType();

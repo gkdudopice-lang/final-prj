@@ -19,9 +19,9 @@ const ModalContainer = styled.div`
   position: relative;
   isolation: isolate;
 
-  width: 100%;
-  max-width: 420px;
-  max-height: 85vh;
+  width: ${({ $width }) => $width || "100%"};
+  max-width: ${({ $maxWidth }) => $maxWidth || "420px"};
+  max-height: ${({ $maxHeight }) => $maxHeight || "85vh"};
   overflow-y: auto;
 
   padding: 24px;
@@ -76,12 +76,25 @@ const ModalBody = styled.div`
   color: var(--text);
 `;
 
-const Modal = ({ isOpen, onClose, title, children }) => {
+const Modal = ({
+  isOpen,
+  onClose,
+  title,
+  children,
+  width,
+  maxWidth,
+  maxHeight,
+}) => {
   if (!isOpen) return null;
 
   return (
     <Overlay onClick={onClose}>
-      <ModalContainer onClick={(e) => e.stopPropagation()}>
+      <ModalContainer
+        $width={width}
+        $maxWidth={maxWidth}
+        $maxHeight={maxHeight}
+        onClick={(e) => e.stopPropagation()}
+      >
         <PanelCorners size={35} />
         <ModalHeader>
           <ModalTitle>{title}</ModalTitle>
@@ -90,7 +103,6 @@ const Modal = ({ isOpen, onClose, title, children }) => {
             ×
           </CloseButton>
         </ModalHeader>
-
         <ModalBody>{children}</ModalBody>
       </ModalContainer>
     </Overlay>

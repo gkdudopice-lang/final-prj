@@ -90,7 +90,6 @@ public class ScenarioService {
         Scenario scenario = Scenario.builder()
                 .member(member)
                 .title(dto.getTitle())
-                .content(dto.getContent())
                 .status(ScenarioStatus.PENDING)
                 .type(ScenarioType.ADMIN)
                 .build();
@@ -111,7 +110,7 @@ public class ScenarioService {
         gamesService.createGame(gamesDto);
 
         // 게임 저장 성공 후 시나리오 승인
-        scenario.updateStatus(ScenarioStatus.APPROVED, null);
+        scenario.updateStatus(ScenarioStatus.APPROVED);
 
         return scenarioRepository.save(scenario).getId();
     }
@@ -230,7 +229,7 @@ public class ScenarioService {
         }
 
         // 승인 또는 반려 상태 변경
-        scenario.updateStatus(dto.getStatus(), dto.getAdminMemo());
+        scenario.updateStatus(dto.getStatus());
     }
     // 작성자 확인
     private void checkWriter(Scenario scenario, String userId) {
