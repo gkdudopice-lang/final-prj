@@ -86,7 +86,6 @@ const Modal = ({
   maxHeight,
 }) => {
   if (!isOpen) return null;
-
   return (
     <Overlay onClick={onClose}>
       <ModalContainer

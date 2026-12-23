@@ -26,6 +26,11 @@ const TermsContainer = styled.div`
   }
 `;
 
+const TermsDivider = styled.div`
+  margin-bottom: 20px;
+  margin-top: 20px;
+`;
+
 const Intro = styled.p`
   margin: 18px 0 24px;
   color: var(--text-2);
@@ -292,23 +297,14 @@ function Terms() {
           <SectionTitle>Terms</SectionTitle>
 
           <Intro>
-            RAG PLAY 포트폴리오 데모 서비스 이용을 위해 아래 필수 약관을
-            확인하고 동의해 주세요.
+            RAG PLAY 포트폴리오 데모 서비스 이용을 위해
+            <br />
+            아래 필수 약관을 확인하고 동의해 주세요.
           </Intro>
 
-          <Divider />
-
-          <AllCheck>
-            <label>
-              <input
-                type="checkbox"
-                checked={allChecked}
-                onChange={(e) => handleAllCheck(e.target.checked)}
-              />
-              <strong>전체 약관에 동의합니다.</strong>
-            </label>
-            <span>아래 필수 항목에 모두 동의합니다.</span>
-          </AllCheck>
+          <TermsDivider>
+            <Divider />
+          </TermsDivider>
 
           <TermsList>
             {TERMS_LIST.map((term) => (
@@ -349,11 +345,25 @@ function Terms() {
             ))}
           </TermsList>
 
-          <Divider />
+          <TermsDivider>
+            <Divider />
+          </TermsDivider>
 
           <Notice>
             모든 항목은 필수 동의 항목입니다. 내용을 확인한 후 동의해 주세요.
           </Notice>
+
+          <AllCheck>
+            <label>
+              <input
+                type="checkbox"
+                checked={allChecked}
+                onChange={(e) => handleAllCheck(e.target.checked)}
+              />
+              <strong>전체 약관에 동의합니다.</strong>
+            </label>
+            <span>아래 필수 항목에 모두 동의합니다.</span>
+          </AllCheck>
 
           <AgreeButton
             type="button"

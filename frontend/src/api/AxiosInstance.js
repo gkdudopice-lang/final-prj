@@ -2,7 +2,7 @@ import axios from "axios";
 
 export const HM_DOMAIN = "";
 export const WS_URL = process.env.REACT_APP_WS_URL || "ws://localhost:8111/ws";
-
+console.log("실제 WebSocket 주소:", WS_URL);
 const AxiosInstance = axios.create({ baseURL: HM_DOMAIN });
 
 // 로그인 정보 저장소

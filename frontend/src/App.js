@@ -52,12 +52,13 @@ function App() {
   return (
     <Router>
       <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/signup" element={<Signup />} />
+
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/room/:roomId" element={<Chatting />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/profile" element={<MyPage />} />
 
           <Route path="/profile" element={<ProfileRoute />} />
 
