@@ -24,7 +24,7 @@ public class Scenario {
     @Column(nullable = false, length = 100)
     private String title;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(nullable = true, columnDefinition = "TEXT")
     private String content;
 
     @Enumerated(EnumType.STRING)
@@ -36,9 +36,6 @@ public class Scenario {
     @Builder.Default
     private ScenarioType type = ScenarioType.PROPOSAL;
 
-    @Column(columnDefinition = "TEXT")
-    private String adminMemo;
-
     @Column(length = 255)
     private String pdfOriginalName;
 
@@ -46,9 +43,8 @@ public class Scenario {
     @Column(columnDefinition = "LONGBLOB")
     private byte[] pdfData;
 
-    public void updateStatus(ScenarioStatus status, String adminMemo) {
+    public void updateStatus(ScenarioStatus status) {
         this.status = status;
-        this.adminMemo = adminMemo;
     }
 
     public void update(String title, String content) {

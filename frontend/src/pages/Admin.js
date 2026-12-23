@@ -29,44 +29,18 @@ const statusToKorean = (status) => {
       return status;
   }
 };
-const NOTICE_CATEGORIES = ["전체", "공지", "안내", "업데이트", "이벤트"];
+const NOTICE_CATEGORIES = ["전체", "안내", "업데이트"];
 const PROPOSAL_STATUSES = ["전체", "대기", "채택", "반려"];
 
-const initialNotices = [
-  {
-    id: 1,
-    category: "공지",
-    title: "[공지] 시즌 1 운영 및 시나리오 제안 안내",
-    content:
-      "유저 여러분의 시나리오 제안을 받고 있습니다. 채택된 시나리오는 검수 후 정식 게임에 반영됩니다.",
-    pinned: true,
-    author: "관리자",
-    date: "오늘",
-    pdf: null,
-  },
-  {
-    id: 2,
-    category: "안내",
-    title: "[안내] 게임 진행 수칙 및 룰북 가이드",
-    content: "기본 진행 방식과 질문 규칙 안내입니다.",
-    pinned: true,
-    author: "관리자",
-    date: "어제",
-    pdf: null,
-  },
-];
+const NOTICE_CATEGORY_MAP = {
+  안내: "GENERAL",
+  업데이트: "UPDATE",
+};
 
 const formatFileSize = (bytes = 0) => {
   if (!bytes) return "0 KB";
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-};
-
-const getShortDate = () => {
-  const now = new Date();
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
-  return `${mm}.${dd}`;
 };
 
 /* 백틱 CSS 아이콘 컴포넌트 */
@@ -85,6 +59,162 @@ const BoardIconBadge = styled.span`
 const BoardIcon = ({ src, size = 22 }) => (
   <BoardIconBadge aria-hidden="true" $src={src} $size={size} />
 );
+
+const ProposalModalStyles = styled.div`
+  .modal-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  .modal-footer > button {
+    min-width: 110px;
+    flex: 0 0 auto;
+  }
+
+  .modal-textarea {
+    width: 100%;
+    height: 240px;
+    min-height: 240px;
+    max-height: 240px;
+    resize: none;
+    box-sizing: border-box;
+    padding: 12px;
+    line-height: 1.65;
+    overflow-y: auto;
+  }
+
+  .pdf-drop-zone {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 300px;
+    width: 100%;
+    height: 300px;
+    min-height: 300px;
+
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+
+    padding: 24px;
+    border: 2px dashed var(--border-strong);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--text-2);
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s ease;
+  }
+
+  .pdf-drop-zone:hover,
+  .pdf-drop-zone.dragging {
+    border-color: var(--accent);
+    background: var(--primary-soft);
+  }
+
+  .pdf-drop-zone .pdf-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .pdf-drop-zone strong {
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .pdf-drop-zone span {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .pdf-drop-zone .pdf-limit {
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  .direct-pdf-drop {
+    box-sizing: border-box;
+    display: flex;
+    width: 100%;
+    height: 300px;
+    min-height: 300px;
+    flex: 0 0 300px;
+
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+
+    padding: 24px;
+    border: 2px dashed var(--border-strong);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--text-2);
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s ease;
+  }
+
+  .direct-pdf-drop:hover,
+  .direct-pdf-drop.dragging {
+    border-color: var(--accent);
+    background: var(--primary-soft);
+  }
+
+  .direct-pdf-drop .pdf-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .direct-pdf-drop strong {
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .direct-pdf-drop span {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .direct-pdf-drop .pdf-limit {
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 12px;
+  }
+`;
 
 const AdminWrapper = styled.div`
   width: 100%;
@@ -495,32 +625,65 @@ const AdminWrapper = styled.div`
     font-size: 14px;
   }
 
-  .modal-textarea {
-    min-height: 120px;
-    resize: vertical;
-    line-height: 1.65;
-  }
-
   .pdf-drop {
+    box-sizing: border-box;
     display: flex;
+    flex: 0 0 300px;
+    width: 100%;
+    height: 300px;
+    min-height: 300px;
+
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    padding: 16px 12px;
-    border: 1px dashed var(--border-strong);
-    border-radius: 8px;
+    justify-content: center;
+    gap: 15px;
+
+    padding: 24px;
+    border: 2px dashed var(--border-strong);
+    border-radius: 12px;
     background: var(--surface-2);
-    cursor: pointer;
+    color: var(--text-2);
     text-align: center;
+    cursor: pointer;
+    transition: 0.2s ease;
+  }
+
+  .pdf-drop:hover,
+  .pdf-drop.dragging {
+    border-color: var(--accent);
+    background: var(--primary-soft);
+  }
+
+  .pdf-drop .pdf-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .pdf-drop strong {
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.5;
   }
 
   .pdf-drop span {
     font-size: 13px;
+    line-height: 1.6;
   }
 
-  .pdf-drop small {
-    font-size: 11px;
+  .pdf-drop .pdf-limit {
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: var(--surface);
     color: var(--text-2);
+    font-size: 12px;
   }
 
   .pdf-chip,
@@ -608,6 +771,67 @@ const AdminWrapper = styled.div`
     flex-wrap: wrap;
     margin-top: 4px;
   }
+
+  .direct-pdf-drop {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 300px;
+    width: 100%;
+    height: 300px;
+    min-height: 300px;
+
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+
+    padding: 24px;
+    border: 2px dashed var(--border-strong);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--text-2);
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s ease;
+  }
+
+  .direct-pdf-drop:hover,
+  .direct-pdf-drop.dragging {
+    border-color: var(--accent);
+    background: var(--primary-soft);
+  }
+
+  .direct-pdf-drop .pdf-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .direct-pdf-drop strong {
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .direct-pdf-drop span {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .direct-pdf-drop .pdf-limit {
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 12px;
+  }
 `;
 
 const AdminPage = () => {
@@ -623,22 +847,36 @@ const AdminPage = () => {
   const [activeTab, setActiveTab] = useState("notices");
   const [keyword, setKeyword] = useState("");
 
-  const [notices, setNotices] = useState(initialNotices);
+  const [notices, setNotices] = useState([]);
   const [noticeCategory, setNoticeCategory] = useState("전체");
   const [isNoticeEditorOpen, setIsNoticeEditorOpen] = useState(false);
   const [editingNotice, setEditingNotice] = useState(null);
-  const [formCategory, setFormCategory] = useState("공지");
+  const [formCategory, setFormCategory] = useState("안내");
   const [formTitle, setFormTitle] = useState("");
   const [formContent, setFormContent] = useState("");
   const [formPinned, setFormPinned] = useState(true);
-  const [pdfFile, setPdfFile] = useState(null);
+  const [, setPdfFile] = useState(null);
   const [pdfUrl, setPdfUrl] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [viewingNotice, setViewingNotice] = useState(null);
   const [viewingProposal, setViewingProposal] = useState(null);
-  const [reviewMemo, setReviewMemo] = useState("");
-
   const [proposals, setProposals] = useState([]);
+
+  useEffect(() => {
+    const fetchNotices = async () => {
+      try {
+        const res = await AxiosApi.noticeList();
+        setNotices(res.data);
+      } catch (error) {
+        console.error("공지사항 목록 조회 실패:", error);
+      }
+    };
+
+    if (isAdmin) {
+      fetchNotices();
+    }
+  }, [isAdmin]);
+
   useEffect(() => {
     const fetchProposals = async () => {
       try {
@@ -660,10 +898,10 @@ const AdminPage = () => {
   // 관리자 시나리오 직접 등록
   const [isDirectScenarioOpen, setIsDirectScenarioOpen] = useState(false);
   const [directTitle, setDirectTitle] = useState("");
-  const [directContent, setDirectContent] = useState("");
   const [directPdfFile, setDirectPdfFile] = useState(null);
   const [directErrorMsg, setDirectErrorMsg] = useState("");
   const [isDirectSubmitting, setIsDirectSubmitting] = useState(false);
+  const [isDraggingDirectPdf, setIsDraggingDirectPdf] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -677,30 +915,47 @@ const AdminPage = () => {
   );
   const visibleNotices = useMemo(() => {
     const q = keyword.trim().toLowerCase();
-    return notices.filter((item) => {
-      const matchCat =
-        noticeCategory === "전체" || item.category === noticeCategory;
-      const matchKw =
-        !q ||
-        item.title.toLowerCase().includes(q) ||
-        item.content.toLowerCase().includes(q);
-      return matchCat && matchKw;
-    });
+
+    return notices
+      .filter((item) => {
+        const matchCat =
+          noticeCategory === "전체" ||
+          item.category === NOTICE_CATEGORY_MAP[noticeCategory];
+
+        const matchKw =
+          !q ||
+          String(item.title ?? "")
+            .toLowerCase()
+            .includes(q) ||
+          String(item.content ?? "")
+            .toLowerCase()
+            .includes(q);
+
+        return matchCat && matchKw;
+      })
+      .sort((a, b) => Number(b.pinned) - Number(a.pinned));
   }, [notices, noticeCategory, keyword]);
 
   const visibleProposals = useMemo(() => {
     const q = keyword.trim().toLowerCase();
+
     return proposals.filter((item) => {
       const matchStatus =
         proposalStatusFilter === "전체" ||
         statusToKorean(item.status) === proposalStatusFilter;
+
       const matchKw =
         !q ||
-        item.title.toLowerCase().includes(q) ||
+        String(item.title ?? "")
+          .toLowerCase()
+          .includes(q) ||
         String(item.nickname ?? "")
           .toLowerCase()
           .includes(q) ||
-        item.content.toLowerCase().includes(q);
+        String(item.content ?? "")
+          .toLowerCase()
+          .includes(q);
+
       return matchStatus && matchKw;
     });
   }, [proposals, proposalStatusFilter, keyword]);
@@ -719,9 +974,8 @@ const AdminPage = () => {
   };
 
   const openCreateNotice = () => {
-    clearDraftPdf();
     setEditingNotice(null);
-    setFormCategory("공지");
+    setFormCategory("안내");
     setFormTitle("");
     setFormContent("");
     setFormPinned(true);
@@ -730,43 +984,26 @@ const AdminPage = () => {
   };
 
   const openEditNotice = (notice) => {
-    clearDraftPdf();
     setEditingNotice(notice);
-    setFormCategory(notice.category);
-    setFormTitle(notice.title.replace(/^\[[^\]]+\]\s*/, ""));
+    setFormCategory(notice.category === "GENERAL" ? "안내" : "업데이트");
+    setFormTitle(notice.title);
     setFormContent(notice.content);
     setFormPinned(Boolean(notice.pinned));
     setErrorMsg("");
     setIsNoticeEditorOpen(true);
   };
 
-  const handleSelectPdf = (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  // 관리자 직접 등록 PDF 드래그 앤 드롭
+  const handleDirectPdfDrop = (event) => {
+    event.preventDefault();
+    setIsDraggingDirectPdf(false);
 
-    const isPdf =
-      file.type === "application/pdf" ||
-      file.name.toLowerCase().endsWith(".pdf");
-    if (!isPdf) {
-      setErrorMsg("PDF 파일(.pdf)만 첨부할 수 있습니다.");
-      event.target.value = "";
-      return;
-    }
-
-    if (file.size > MAX_PDF_BYTES) {
-      setErrorMsg(`최대 ${MAX_PDF_MB}MB까지 첨부할 수 있습니다.`);
-      event.target.value = "";
-      return;
-    }
-
-    clearDraftPdf();
-    setErrorMsg("");
-    setPdfFile(file);
-    setPdfUrl(URL.createObjectURL(file));
+    handleSelectDirectPdf(event);
   };
 
-  const handleSaveNotice = (event) => {
+  const handleSaveNotice = async (event) => {
     event.preventDefault();
+
     const cleanTitle = formTitle.trim();
     const cleanContent = formContent.trim();
 
@@ -774,74 +1011,60 @@ const AdminPage = () => {
       setErrorMsg("공지 제목을 입력해 주세요.");
       return;
     }
+
     if (!cleanContent) {
       setErrorMsg("공지 내용을 입력해 주세요.");
       return;
     }
 
-    const formattedTitle = cleanTitle.startsWith("[")
-      ? cleanTitle
-      : `[${formCategory}] ${cleanTitle}`;
+    const data = {
+      title: cleanTitle,
+      content: cleanContent,
+      category: NOTICE_CATEGORY_MAP[formCategory],
+      pinned: formPinned,
+    };
 
-    if (editingNotice) {
-      const nextPdf = pdfFile
-        ? { name: pdfFile.name, size: pdfFile.size, url: pdfUrl }
-        : editingNotice.pdf;
-
-      if (pdfFile && editingNotice.pdf?.url) {
-        URL.revokeObjectURL(editingNotice.pdf.url);
+    try {
+      if (editingNotice) {
+        await AxiosApi.noticeUpdate(editingNotice.id, data);
+      } else {
+        await AxiosApi.noticeCreate(data);
       }
 
-      setNotices((prev) =>
-        prev.map((item) =>
-          item.id === editingNotice.id
-            ? {
-                ...item,
-                category: formCategory,
-                title: formattedTitle,
-                content: cleanContent,
-                pinned: formPinned,
-                pdf: nextPdf,
-              }
-            : item,
-        ),
-      );
-    } else {
-      const newNotice = {
-        id: Date.now(),
-        category: formCategory,
-        title: formattedTitle,
-        content: cleanContent,
-        pinned: formPinned,
-        author: "관리자",
-        date: getShortDate(),
-        pdf: pdfFile
-          ? { name: pdfFile.name, size: pdfFile.size, url: pdfUrl }
-          : null,
-      };
-      setNotices((prev) => [newNotice, ...prev]);
-    }
+      const res = await AxiosApi.noticeList();
+      setNotices(res.data);
 
-    setPdfFile(null);
-    setPdfUrl("");
-    setEditingNotice(null);
-    setIsNoticeEditorOpen(false);
+      setPdfFile(null);
+      setPdfUrl("");
+      setEditingNotice(null);
+      setIsNoticeEditorOpen(false);
+      setErrorMsg("");
+    } catch (error) {
+      console.error("공지사항 저장 실패:", error);
+      setErrorMsg("공지사항 저장에 실패했습니다.");
+    }
   };
 
-  const handleDeleteNotice = (noticeId) => {
-    setNotices((prev) => {
-      const target = prev.find((item) => item.id === noticeId);
-      if (target?.pdf?.url) URL.revokeObjectURL(target.pdf.url);
-      return prev.filter((item) => item.id !== noticeId);
-    });
-    if (viewingNotice?.id === noticeId) setViewingNotice(null);
+  const handleDeleteNotice = async (noticeId) => {
+    try {
+      await AxiosApi.noticeDelete(noticeId);
+
+      const res = await AxiosApi.noticeList();
+      setNotices(res.data);
+
+      if (viewingNotice?.id === noticeId) {
+        setViewingNotice(null);
+      }
+    } catch (error) {
+      console.error("공지사항 삭제 실패:", error);
+      setErrorMsg("공지사항 삭제에 실패했습니다.");
+    }
   };
 
   const openProposalDetail = async (proposal) => {
     clearProposalPdf();
 
     setViewingProposal(proposal);
-    setReviewMemo(proposal.adminMemo ?? "");
 
     if (!proposal.hasPdf) return;
 
@@ -860,7 +1083,7 @@ const AdminPage = () => {
     }
   };
 
-  const handleUpdateProposalStatus = async (proposal, nextStatus, memoText) => {
+  const handleUpdateProposalStatus = async (proposal, nextStatus) => {
     if (proposal.status !== "PENDING") {
       alert("이미 처리된 시나리오입니다.");
       return false;
@@ -869,22 +1092,19 @@ const AdminPage = () => {
     try {
       const data = {
         status: nextStatus,
-        adminMemo: memoText ?? proposal.adminMemo ?? "",
       };
 
       await AxiosApi.scenarioUpdateStatus(proposal.id, data);
 
       setProposals((prev) =>
         prev.map((item) =>
-          item.id === proposal.id
-            ? { ...item, status: nextStatus, adminMemo: data.adminMemo }
-            : item,
+          item.id === proposal.id ? { ...item, status: nextStatus } : item,
         ),
       );
 
       setViewingProposal((prev) =>
         prev && prev.id === proposal.id
-          ? { ...prev, status: nextStatus, adminMemo: data.adminMemo }
+          ? { ...prev, status: nextStatus }
           : prev,
       );
 
@@ -900,9 +1120,9 @@ const AdminPage = () => {
   // 관리자 직접 등록 모달 열기
   const openDirectScenario = () => {
     setDirectTitle("");
-    setDirectContent("");
     setDirectPdfFile(null);
     setDirectErrorMsg("");
+    setIsDraggingDirectPdf(false);
     setIsDirectScenarioOpen(true);
   };
 
@@ -912,14 +1132,15 @@ const AdminPage = () => {
 
     setIsDirectScenarioOpen(false);
     setDirectTitle("");
-    setDirectContent("");
     setDirectPdfFile(null);
     setDirectErrorMsg("");
+    setIsDraggingDirectPdf(false);
   };
 
   // 직접 등록 PDF 선택
   const handleSelectDirectPdf = (event) => {
-    const file = event.target.files?.[0];
+    // 파일 선택과 드래그 앤 드롭 모두 지원
+    const file = event.target.files?.[0] || event.dataTransfer?.files?.[0];
 
     if (!file) return;
 
@@ -930,14 +1151,20 @@ const AdminPage = () => {
     if (!isPdf) {
       setDirectErrorMsg("PDF 파일(.pdf)만 첨부할 수 있습니다.");
       setDirectPdfFile(null);
-      event.target.value = "";
+
+      if (event.target.type === "file") {
+        event.target.value = "";
+      }
       return;
     }
 
     if (file.size > MAX_PDF_BYTES) {
       setDirectErrorMsg(`최대 ${MAX_PDF_MB}MB까지 첨부할 수 있습니다.`);
       setDirectPdfFile(null);
-      event.target.value = "";
+
+      if (event.target.type === "file") {
+        event.target.value = "";
+      }
       return;
     }
 
@@ -950,15 +1177,9 @@ const AdminPage = () => {
     event.preventDefault();
 
     const cleanTitle = directTitle.trim();
-    const cleanContent = directContent.trim();
 
     if (!cleanTitle) {
       setDirectErrorMsg("시나리오 제목을 입력해 주세요.");
-      return;
-    }
-
-    if (!cleanContent) {
-      setDirectErrorMsg("시나리오 내용을 입력해 주세요.");
       return;
     }
 
@@ -975,7 +1196,6 @@ const AdminPage = () => {
         [
           JSON.stringify({
             title: cleanTitle,
-            content: cleanContent,
           }),
         ],
         { type: "application/json" },
@@ -990,20 +1210,18 @@ const AdminPage = () => {
 
       await AxiosApi.scenarioAdminCreate(formData);
 
-      // 등록 성공 후 관리자 시나리오 목록 다시 조회
+      // 등록 성공 후 회원 제안 목록 다시 조회
       const res = await AxiosApi.scenarioAdminList();
       setProposals(res.data);
 
       setIsDirectScenarioOpen(false);
       setDirectTitle("");
-      setDirectContent("");
       setDirectPdfFile(null);
 
       alert("시나리오가 등록되었습니다.");
     } catch (error) {
       console.error("관리자 시나리오 직접 등록 실패:", error);
 
-      // 등록 자체는 성공했지만 목록 조회만 실패했을 가능성 구분
       if (error.config?.url?.includes("/scenarios/admin")) {
         setDirectErrorMsg(
           "시나리오 등록 또는 목록 갱신에 실패했습니다. 서버 응답을 확인해 주세요.",
@@ -1194,11 +1412,17 @@ const AdminPage = () => {
                     >
                       <div className="admin-row-title-wrap">
                         {notice.pinned && (
-                          <span className="admin-tag">커뮤니티 상단 노출</span>
+                          <span className="admin-tag">상단 고정</span>
                         )}
+
+                        <span className="admin-tag">
+                          {notice.category === "GENERAL" ? "안내" : "업데이트"}
+                        </span>
+
                         <span className="admin-row-title">{notice.title}</span>
-                        {notice.pdf && <span className="admin-tag">PDF</span>}
                       </div>
+
+                      <span className="admin-row-sub">{notice.content}</span>
 
                       <span className="admin-row-sub">
                         {notice.pdf
@@ -1208,8 +1432,6 @@ const AdminPage = () => {
                     </button>
 
                     <div className="admin-row-side">
-                      <span className="admin-row-date">{notice.date}</span>
-
                       <button
                         type="button"
                         className="admin-mini-btn"
@@ -1310,108 +1532,79 @@ const AdminPage = () => {
           setIsNoticeEditorOpen(false);
         }}
         title={editingNotice ? "공지사항 수정" : "공지사항 작성"}
+        maxWidth="600px"
+        maxHeight="100vh"
       >
-        <form className="modal-stack" onSubmit={handleSaveNotice}>
-          <div className="modal-field">
-            <label htmlFor="admin-notice-cat">분류</label>
-            <select
-              id="admin-notice-cat"
-              className="modal-select"
-              value={formCategory}
-              onChange={(e) => setFormCategory(e.target.value)}
-            >
-              {NOTICE_CATEGORIES.filter((c) => c !== "전체").map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
+        <ProposalModalStyles>
+          <form className="modal-stack" onSubmit={handleSaveNotice}>
+            <div className="modal-field">
+              <label htmlFor="admin-notice-cat">분류</label>
+              <select
+                id="admin-notice-cat"
+                className="modal-select"
+                style={{ marginLeft: "10px" }}
+                value={formCategory}
+                onChange={(e) => setFormCategory(e.target.value)}
+              >
+                {NOTICE_CATEGORIES.filter((c) => c !== "전체").map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div className="modal-field">
-            <label htmlFor="admin-notice-title">제목</label>
-            <Input
-              id="admin-notice-title"
-              type="text"
-              placeholder="공지 제목을 입력하세요"
-              value={formTitle}
-              onChange={(e) => setFormTitle(e.target.value)}
-            />
-          </div>
+            <div className="modal-field">
+              <label htmlFor="admin-notice-title">제목</label>
+              <Input
+                id="admin-notice-title"
+                type="text"
+                placeholder="공지 제목을 입력하세요"
+                value={formTitle}
+                onChange={(e) => setFormTitle(e.target.value)}
+              />
+            </div>
 
-          <div className="modal-field">
-            <label htmlFor="admin-notice-content">내용</label>
-            <textarea
-              id="admin-notice-content"
-              className="modal-textarea"
-              placeholder="공지 내용을 입력하세요"
-              value={formContent}
-              onChange={(e) => setFormContent(e.target.value)}
-            />
-          </div>
-
-          <label className="modal-inline-check">
-            <input
-              type="checkbox"
-              checked={formPinned}
-              onChange={(e) => setFormPinned(e.target.checked)}
-            />
-            커뮤니티 게시판 상단에 고정 노출
-          </label>
-
-          <div className="modal-field">
-            <label htmlFor="admin-notice-pdf">PDF 첨부</label>
-            {!pdfFile ? (
-              <label htmlFor="admin-notice-pdf" className="pdf-drop">
-                <span>PDF 파일 선택</span>
-                <small>
-                  .pdf 전용 · 최대 {MAX_PDF_MB}MB
-                  {editingNotice?.pdf
-                    ? ` (기존 파일: ${editingNotice.pdf.name})`
-                    : ""}
-                </small>
-                <input
-                  id="admin-notice-pdf"
-                  type="file"
-                  accept="application/pdf,.pdf"
-                  onChange={handleSelectPdf}
-                  hidden
+            <div className="modal-field">
+              <label htmlFor="admin-notice-content">내용</label>
+              <ProposalModalStyles>
+                <Input
+                  id="admin-notice-content"
+                  type="text"
+                  placeholder="공지 내용을 입력하세요"
+                  value={formContent}
+                  onChange={(e) => setFormContent(e.target.value)}
                 />
-              </label>
-            ) : (
-              <div className="pdf-chip">
-                <div className="pdf-meta">
-                  <span className="pdf-name">{pdfFile.name}</span>
-                  <span className="pdf-size">
-                    {formatFileSize(pdfFile.size)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="admin-mini-btn"
-                  onClick={clearDraftPdf}
-                >
-                  제거
-                </button>
-              </div>
-            )}
-          </div>
+              </ProposalModalStyles>
+            </div>
 
-          {errorMsg && <p className="modal-error">{errorMsg}</p>}
+            <label className="modal-inline-check">
+              <input
+                type="checkbox"
+                checked={formPinned}
+                onChange={(e) => setFormPinned(e.target.checked)}
+              />
+              커뮤니티 게시판 상단에 고정 노출
+            </label>
 
-          <div className="modal-footer">
-            <Btn
-              type="button"
-              onClick={() => {
-                clearDraftPdf();
-                setIsNoticeEditorOpen(false);
-              }}
-            >
-              취소
-            </Btn>
-            <Btn type="submit">{editingNotice ? "수정 완료" : "공지 등록"}</Btn>
-          </div>
-        </form>
+            {errorMsg && <p className="modal-error">{errorMsg}</p>}
+
+            <div className="modal-footer">
+              <Btn
+                type="button"
+                onClick={() => {
+                  clearDraftPdf();
+                  setIsNoticeEditorOpen(false);
+                }}
+              >
+                취소
+              </Btn>
+              <Btn type="submit">
+                {editingNotice ? "수정 완료" : "공지 등록"}
+              </Btn>
+            </div>
+          </form>
+        </ProposalModalStyles>
       </Modal>
 
       {/* 공지 상세 모달 */}
@@ -1419,54 +1612,60 @@ const AdminPage = () => {
         isOpen={Boolean(viewingNotice)}
         onClose={() => setViewingNotice(null)}
         title={viewingNotice?.title ?? "공지 상세"}
+        maxWidth="600px"
+        maxHeight="100vh"
       >
         {viewingNotice && (
-          <div className="modal-stack">
-            <div className="detail-meta">
-              <span>
-                {viewingNotice.category} · {viewingNotice.author}
-              </span>
-              <span>{viewingNotice.date}</span>
-            </div>
+          <ProposalModalStyles>
+            <div className="modal-stack">
+              <div className="detail-meta">
+                <span>
+                  {viewingNotice.category === "GENERAL" ? "안내" : "업데이트"}
+                </span>
 
-            <p className="detail-content">{viewingNotice.content}</p>
-
-            {viewingNotice.pdf && (
-              <div className="detail-pdf-box">
-                <div className="pdf-meta">
-                  <span className="pdf-name">{viewingNotice.pdf.name}</span>
-                  <span className="pdf-size">
-                    PDF · {formatFileSize(viewingNotice.pdf.size)}
-                  </span>
-                </div>
-                {viewingNotice.pdf.url && (
-                  <div className="detail-pdf-actions">
-                    <a
-                      href={viewingNotice.pdf.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="detail-link"
-                    >
-                      열기
-                    </a>
-                    <a
-                      href={viewingNotice.pdf.url}
-                      download={viewingNotice.pdf.name}
-                      className="detail-link"
-                    >
-                      다운로드
-                    </a>
-                  </div>
-                )}
+                <span>{viewingNotice.pinned ? "상단 고정" : "일반 공지"}</span>
               </div>
-            )}
+              {viewingNotice.content?.trim() && (
+                <p className="detail-content">{viewingNotice.content}</p>
+              )}
 
-            <div className="modal-footer">
-              <Btn type="button" onClick={() => setViewingNotice(null)}>
-                닫기
-              </Btn>
+              {viewingNotice.pdf && (
+                <div className="detail-pdf-box">
+                  <div className="pdf-meta">
+                    <span className="pdf-name">{viewingNotice.pdf.name}</span>
+                    <span className="pdf-size">
+                      PDF · {formatFileSize(viewingNotice.pdf.size)}
+                    </span>
+                  </div>
+                  {viewingNotice.pdf.url && (
+                    <div className="detail-pdf-actions">
+                      <a
+                        href={viewingNotice.pdf.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="detail-link"
+                      >
+                        열기
+                      </a>
+                      <a
+                        href={viewingNotice.pdf.url}
+                        download={viewingNotice.pdf.name}
+                        className="detail-link"
+                      >
+                        다운로드
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="modal-footer">
+                <Btn type="button" onClick={() => setViewingNotice(null)}>
+                  닫기
+                </Btn>
+              </div>
             </div>
-          </div>
+          </ProposalModalStyles>
         )}
       </Modal>
 
@@ -1478,101 +1677,111 @@ const AdminPage = () => {
           setViewingProposal(null);
         }}
         title={viewingProposal?.title ?? "시나리오 제안 검토"}
+        maxWidth="600px"
+        maxHeight="100vh"
       >
         {viewingProposal && (
-          <div className="modal-stack">
-            <div className="detail-meta">
-              <span>
-                제안자: {viewingProposal.nickname} · 상태:{" "}
-                <strong>{statusToKorean(viewingProposal.status)}</strong>
-              </span>
-            </div>
-
-            <p className="detail-content">{viewingProposal.content}</p>
-
-            {viewingProposal.hasPdf && (
-              <div className="detail-pdf-box">
-                <div className="pdf-meta">
-                  <span className="pdf-name">
-                    {viewingProposal.pdfOriginalName}
-                  </span>
-                  <span className="pdf-size">첨부 시나리오 PDF</span>
-                </div>
-
-                {proposalPdfLoading ? (
-                  <span>PDF 불러오는 중...</span>
-                ) : proposalPdfUrl ? (
-                  <div className="detail-pdf-actions">
-                    <a
-                      href={proposalPdfUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="detail-link"
-                    >
-                      PDF 열기
-                    </a>
-
-                    <a
-                      href={proposalPdfUrl}
-                      download={viewingProposal.pdfOriginalName}
-                      className="detail-link"
-                    >
-                      다운로드
-                    </a>
-                  </div>
-                ) : null}
+          <ProposalModalStyles>
+            <div className="modal-stack">
+              <div className="detail-meta">
+                <span>
+                  제안자: {viewingProposal.nickname} · 상태:{" "}
+                  <strong>{statusToKorean(viewingProposal.status)}</strong>
+                </span>
               </div>
-            )}
 
-            <div className="modal-field">
-              <label htmlFor="admin-proposal-memo">검토 메모 / 사유</label>
-              <Input
-                id="admin-proposal-memo"
-                type="text"
-                placeholder="채택 메모 또는 반려 사유를 입력하세요"
-                value={reviewMemo}
-                onChange={(e) => setReviewMemo(e.target.value)}
-              />
-            </div>
+              <p className="detail-content">{viewingProposal.content}</p>
 
-            <div className="modal-footer">
-              <Btn
-                type="button"
-                onClick={async () => {
-                  const success = await handleUpdateProposalStatus(
-                    viewingProposal,
-                    "REJECTED",
-                    reviewMemo.trim(),
-                  );
+              {viewingProposal.hasPdf && (
+                <div className="detail-pdf-box">
+                  <div className="pdf-meta">
+                    <span className="pdf-name">
+                      {viewingProposal.pdfOriginalName}
+                    </span>
+                    <span className="pdf-size">첨부 시나리오 PDF</span>
+                  </div>
 
-                  if (success) {
+                  {proposalPdfLoading ? (
+                    <span>PDF 불러오는 중...</span>
+                  ) : proposalPdfUrl ? (
+                    <div className="detail-pdf-actions">
+                      <a
+                        href={proposalPdfUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="detail-link"
+                      >
+                        PDF 열기
+                      </a>
+
+                      <a
+                        href={proposalPdfUrl}
+                        download={viewingProposal.pdfOriginalName}
+                        className="detail-link"
+                      >
+                        다운로드
+                      </a>
+                    </div>
+                  ) : null}
+                </div>
+              )}
+
+              <div className="modal-footer">
+                {viewingProposal.status === "PENDING" ? (
+                  <>
+                    <Btn
+                      type="button"
+                      onClick={async () => {
+                        const success = await handleUpdateProposalStatus(
+                          viewingProposal,
+                          "REJECTED",
+                        );
+
+                        if (success) {
+                          clearProposalPdf();
+                          setViewingProposal(null);
+                        }
+                      }}
+                    >
+                      반려 처리
+                    </Btn>
+
+                    <Btn
+                      type="button"
+                      onClick={async () => {
+                        const success = await handleUpdateProposalStatus(
+                          viewingProposal,
+                          "APPROVED",
+                        );
+
+                        if (success) {
+                          clearProposalPdf();
+                          setViewingProposal(null);
+                        }
+                      }}
+                    >
+                      시나리오 채택
+                    </Btn>
+                  </>
+                ) : (
+                  <span>
+                    이미 {statusToKorean(viewingProposal.status)} 처리된
+                    시나리오입니다.
+                  </span>
+                )}
+
+                <Btn
+                  type="button"
+                  onClick={() => {
                     clearProposalPdf();
                     setViewingProposal(null);
-                  }
-                }}
-              >
-                반려 처리
-              </Btn>
-
-              <Btn
-                type="button"
-                onClick={async () => {
-                  const success = await handleUpdateProposalStatus(
-                    viewingProposal,
-                    "APPROVED",
-                    reviewMemo.trim(),
-                  );
-
-                  if (success) {
-                    clearProposalPdf();
-                    setViewingProposal(null);
-                  }
-                }}
-              >
-                시나리오 채택
-              </Btn>
+                  }}
+                >
+                  닫기
+                </Btn>
+              </div>
             </div>
-          </div>
+          </ProposalModalStyles>
         )}
       </Modal>
       {/* 관리자 시나리오 직접 등록 모달 */}
@@ -1580,82 +1789,101 @@ const AdminPage = () => {
         isOpen={isDirectScenarioOpen}
         onClose={closeDirectScenario}
         title="시나리오 직접 등록"
+        maxWidth="600px"
+        maxHeight="100vh"
       >
-        <form className="modal-stack" onSubmit={handleDirectScenarioSubmit}>
-          <div className="modal-field">
-            <label htmlFor="admin-direct-title">시나리오 제목</label>
-            <Input
-              id="admin-direct-title"
-              type="text"
-              placeholder="시나리오 제목을 입력하세요"
-              value={directTitle}
-              onChange={(e) => setDirectTitle(e.target.value)}
-            />
-          </div>
+        <ProposalModalStyles>
+          <form className="modal-stack" onSubmit={handleDirectScenarioSubmit}>
+            <div className="modal-field">
+              <label htmlFor="admin-direct-title">시나리오 제목</label>
+              <Input
+                id="admin-direct-title"
+                type="text"
+                placeholder="시나리오 제목을 입력하세요"
+                value={directTitle}
+                onChange={(e) => setDirectTitle(e.target.value)}
+              />
+            </div>
 
-          <div className="modal-field">
-            <label htmlFor="admin-direct-content">시나리오 내용</label>
-            <textarea
-              id="admin-direct-content"
-              className="modal-textarea"
-              placeholder="시나리오 내용을 입력하세요"
-              value={directContent}
-              onChange={(e) => setDirectContent(e.target.value)}
-            />
-          </div>
+            {/* PDF 첨부 영역 */}
+            <div className="modal-field">
+              <label htmlFor="admin-direct-pdf">시나리오 PDF 첨부</label>
 
-          <div className="modal-field">
-            <label htmlFor="admin-direct-pdf">시나리오 PDF 첨부</label>
-
-            {!directPdfFile ? (
-              <label htmlFor="admin-direct-pdf" className="pdf-drop">
-                <span>PDF 파일 선택</span>
-                <small>.pdf 전용 · 최대 {MAX_PDF_MB}MB</small>
-
-                <input
-                  id="admin-direct-pdf"
-                  type="file"
-                  accept="application/pdf,.pdf"
-                  onChange={handleSelectDirectPdf}
-                  hidden
-                />
-              </label>
-            ) : (
-              <div className="pdf-chip">
-                <div className="pdf-meta">
-                  <span className="pdf-name">{directPdfFile.name}</span>
-                  <span className="pdf-size">
-                    {formatFileSize(directPdfFile.size)}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  className="admin-mini-btn"
-                  onClick={() => setDirectPdfFile(null)}
+              {!directPdfFile ? (
+                <label
+                  htmlFor="admin-direct-pdf"
+                  className={`direct-pdf-drop ${
+                    isDraggingDirectPdf ? "dragging" : ""
+                  }`}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setIsDraggingDirectPdf(true);
+                  }}
+                  onDragLeave={(event) => {
+                    event.preventDefault();
+                    setIsDraggingDirectPdf(false);
+                  }}
+                  onDrop={handleDirectPdfDrop}
                 >
-                  제거
-                </button>
-              </div>
-            )}
-          </div>
+                  <span className="pdf-icon">PDF</span>
+                  <strong>PDF 파일을 여기에 놓으세요</strong>
+                  <span>파일을 드래그하거나 클릭하여 선택할 수 있습니다.</span>
+                  <span className="pdf-limit">
+                    PDF 형식 · 최대 {MAX_PDF_MB}MB
+                  </span>
 
-          {directErrorMsg && <p className="modal-error">{directErrorMsg}</p>}
+                  <input
+                    id="admin-direct-pdf"
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={handleSelectDirectPdf}
+                    hidden
+                  />
+                </label>
+              ) : (
+                <div className="pdf-chip">
+                  <div className="pdf-meta">
+                    <span className="pdf-icon">PDF</span>
+                    <div>
+                      <strong className="pdf-name">{directPdfFile.name}</strong>
+                      <small className="pdf-size">
+                        {(directPdfFile.size / 1024 / 1024).toFixed(2)} MB
+                      </small>
+                    </div>
+                  </div>
 
-          <div className="modal-footer">
-            <Btn
-              type="button"
-              onClick={closeDirectScenario}
-              disabled={isDirectSubmitting}
-            >
-              취소
-            </Btn>
+                  <button
+                    type="button"
+                    style={{ marginTop: "10px" }}
+                    className="admin-mini-btn"
+                    onClick={() => {
+                      setDirectPdfFile(null);
+                      setDirectErrorMsg("");
+                    }}
+                  >
+                    파일 삭제
+                  </button>
+                </div>
+              )}
+            </div>
 
-            <Btn type="submit" disabled={isDirectSubmitting}>
-              {isDirectSubmitting ? "등록 중..." : "시나리오 등록"}
-            </Btn>
-          </div>
-        </form>
+            {directErrorMsg && <p className="modal-error">{directErrorMsg}</p>}
+
+            <div className="modal-footer">
+              <Btn
+                type="button"
+                onClick={closeDirectScenario}
+                disabled={isDirectSubmitting}
+              >
+                취소
+              </Btn>
+
+              <Btn type="submit" disabled={isDirectSubmitting}>
+                {isDirectSubmitting ? "등록 중..." : "시나리오 등록"}
+              </Btn>
+            </div>
+          </form>
+        </ProposalModalStyles>
       </Modal>
     </PageShell>
   );

@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import styled from "styled-components";
-
-import megaphoneIcon from "../assets/icons/megaphone.svg";
 import searchIcon from "../assets/icons/search.svg";
 import Input from "../components/Input";
 import Modal from "../components/Modal";
@@ -16,38 +14,6 @@ import AxiosApi from "../api/AxiosApi";
 const MAX_PDF_MB = 20;
 const MAX_PDF_BYTES = MAX_PDF_MB * 1024 * 1024;
 
-const defaultPinnedNotices = [
-  {
-    id: 1,
-    category: "공지",
-    title: "[공지] 시즌 1 운영 및 시나리오 제안 안내",
-    content:
-      "유저 여러분의 시나리오 제안을 받고 있습니다. 채택된 시나리오는 검수 후 정식 게임에 반영됩니다.",
-    pinned: true,
-    author: "관리자",
-    date: "오늘",
-    pdf: null,
-  },
-];
-
-const defaultPosts = [
-  {
-    id: 201,
-    title: "첫 판 플레이 후기 공유합니다",
-    content: "질문 순서만 잘 잡으면 추리하는 맛이 확실히 살아납니다.",
-    author: "유저A",
-    authorId: "user_a",
-    date: "오늘",
-  },
-];
-
-const getShortDate = () => {
-  const now = new Date();
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
-  return `${mm}.${dd}`;
-};
-
 const IconBadge = styled.span`
   display: inline-block;
   width: ${({ $size = 20 }) => `${$size}px`};
@@ -58,6 +24,122 @@ const IconBadge = styled.span`
   mask-size: contain;
   mask-position: center;
   mask-repeat: no-repeat;
+`;
+
+const ProposalModalStyles = styled.div`
+  .modal-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  .modal-footer > button {
+    min-width: 110px;
+    flex: 0 0 auto;
+  }
+
+  .modal-textarea {
+    width: 100%;
+    height: 130px;
+    min-height: 130px;
+    max-height: 130px;
+    resize: none;
+    box-sizing: border-box;
+    padding: 12px;
+    line-height: 1.65;
+    overflow-y: auto;
+  }
+
+  .pdf-drop-zone {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 300px;
+    width: 100%;
+    height: 300px;
+    min-height: 300px;
+
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+
+    padding: 24px;
+    border: 2px dashed var(--border-strong);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--text-2);
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s ease;
+  }
+
+  .pdf-drop-zone:hover,
+  .pdf-drop-zone.dragging {
+    border-color: var(--accent);
+    background: var(--primary-soft);
+  }
+
+  .pdf-drop-zone .pdf-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .pdf-drop-zone strong {
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .pdf-drop-zone span {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .pdf-drop-zone .pdf-limit {
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  .my-proposal-row {
+    display: grid;
+    grid-template-columns: 30% 45% 25%;
+    align-items: center;
+  }
+
+  .my-proposal-status-area {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  /* 커뮤니티 글 작성 내용 입력칸 */
+  #comm-post-content {
+    display: block;
+    width: 100%;
+    height: 120px;
+    min-height: 120px;
+    max-height: 120px;
+    box-sizing: border-box;
+  }
 `;
 
 const CommunityWrapper = styled.div`
@@ -310,6 +392,14 @@ const CommunityWrapper = styled.div`
     font-weight: 600px;
   }
 
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 16px;
+    margin-top: 12px;
+  }
+
   .modal-textarea {
     width: 100%;
     min-height: 120px;
@@ -343,66 +433,198 @@ const CommunityWrapper = styled.div`
     color: #d9534f;
   }
 
-  .modal-footer {
+  /* 내 시나리오 제안 목록 */
+  .my-proposal-list {
     display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 4px;
-  }
-
-  .my-proposal-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
+    flex-direction: column;
+    gap: 0;
+    width: 100%;
     border: 1px solid var(--border-soft);
     border-radius: 8px;
+    overflow: hidden;
     background: var(--surface-2);
   }
 
-  .my-proposal-title {
-    font-size: 14px;
-    font-weight: 600;
+  /* 목록 헤더와 각 행 */
+  .my-proposal-row {
+    display: grid;
+    grid-template-columns: 30% 45% 25%;
+    align-items: center;
+    width: 100%;
+    min-height: 64px;
+    box-sizing: border-box;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border-soft);
   }
 
-  .my-proposal-sub {
-    font-size: 12px;
+  /* 마지막 행 구분선 제거 */
+  .my-proposal-row:last-child {
+    border-bottom: none;
+  }
+
+  /* 헤더 */
+  .my-proposal-header {
+    min-height: 46px;
+    background: var(--surface);
     color: var(--text-2);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* 제목 */
+  .my-proposal-title {
+    padding-right: 16px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  /* PDF 파일 */
+  .my-proposal-file {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding-right: 16px;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+
+  .my-proposal-file-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 상태 영역 */
+  .my-proposal-status-area {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  /* 상태 배지 */
+  .my-proposal-status {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 58px;
+    padding: 6px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    background: var(--surface);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .my-proposal-status.pending {
+    color: #d6ad63;
+    border-color: #9b7943;
+  }
+
+  .my-proposal-status.approved {
+    color: #8fbd91;
+    border-color: #648b66;
+  }
+
+  .my-proposal-status.rejected {
+    color: #d78b82;
+    border-color: #a9655d;
+  }
+
+  /* 행 마우스 오버 */
+  .my-proposal-data:hover {
+    background: var(--primary-soft);
   }
 `;
 
-const Community = ({ pinnedNotices = defaultPinnedNotices }) => {
+const Community = () => {
   // 공통 Layout 이 내려주는 값(status, profile)으로 로그인 상태 판단 (Layout 은 수정하지 않음)
   const { status, profile } = useOutletContext() ?? {};
   const navigate = useNavigate();
 
   const isLogIn = status === "ready";
-  const currentUser = {
-    userId: profile?.userId ?? "",
-    nickname: profile?.nickname ?? "회원",
-  };
+  const currentMemberId = profile?.id ?? profile?.memberId ?? null;
 
-  const [posts, setPosts] = useState(defaultPosts);
+  const isMyPost = (post) =>
+    currentMemberId != null &&
+    post?.memberId != null &&
+    String(currentMemberId) === String(post.memberId);
+
+  const [posts, setPosts] = useState([]);
+  const [notices, setNotices] = useState([]);
+  const [propContent, setPropContent] = useState("");
   const [myProposals, setMyProposals] = useState([]);
   const [keyword, setKeyword] = useState("");
-
-  const [viewingNotice, setViewingNotice] = useState(null);
   const [viewingPost, setViewingPost] = useState(null);
-
+  const [editingPost, setEditingPost] = useState(null);
+  const [viewingNotice, setViewingNotice] = useState(null);
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const [postTitle, setPostTitle] = useState("");
   const [postContent, setPostContent] = useState("");
   const [postError, setPostError] = useState("");
-
   const [isProposalModalOpen, setIsProposalModalOpen] = useState(false);
   const [propTitle, setPropTitle] = useState("");
-  const [propSummary, setPropSummary] = useState("");
-  const [propContent, setPropContent] = useState("");
+  const [isDraggingPdf, setIsDraggingPdf] = useState(false);
   const [propPdfFile, setPropPdfFile] = useState(null);
   const [propError, setPropError] = useState("");
-
   const [isMyProposalOpen, setIsMyProposalOpen] = useState(false);
+
+  // 백엔드 게시글 목록 조회
+  const fetchPosts = async () => {
+    try {
+      const res = await AxiosApi.communityList();
+
+      const mappedPosts = res.data.map((post) => ({
+        id: post.id,
+        title: post.title,
+        content: post.content,
+        author: post.nickname,
+        memberId: post.memberId,
+        date: "",
+      }));
+
+      setPosts(mappedPosts);
+    } catch (error) {
+      console.error("게시글 목록 조회 실패:", error);
+      alert("게시글 목록을 불러오지 못했습니다.");
+    }
+  };
+
+  const fetchNotices = async () => {
+    try {
+      const res = await AxiosApi.noticeList();
+
+      const mappedNotices = res.data
+        .filter((notice) => notice.pinned)
+        .map((notice) => ({
+          ...notice,
+          type: "NOTICE",
+          author: "관리자",
+        }));
+
+      setNotices(mappedNotices);
+    } catch (error) {
+      console.error("공지사항 목록 조회 실패:", error);
+      alert("공지사항을 불러오지 못했습니다.");
+    }
+  };
+
+  const combinedItems = useMemo(() => {
+    return [
+      ...notices,
+      ...posts.map((post) => ({
+        ...post,
+        type: "COMMUNITY",
+      })),
+    ];
+  }, [notices, posts]);
+
+  useEffect(() => {
+    fetchPosts();
+    fetchNotices();
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -412,71 +634,156 @@ const Community = ({ pinnedNotices = defaultPinnedNotices }) => {
     };
   }, [propPdfFile]);
 
-  const topNotices = useMemo(
-    () => pinnedNotices.filter((n) => n.pinned !== false),
-    [pinnedNotices],
-  );
-
-  const visiblePosts = useMemo(() => {
+  const visibleItems = useMemo(() => {
     const q = keyword.trim().toLowerCase();
-    if (!q) return posts;
-    return posts.filter(
+    if (!q) return combinedItems;
+    return combinedItems.filter(
       (p) =>
         p.title.toLowerCase().includes(q) ||
         p.content.toLowerCase().includes(q) ||
         p.author.toLowerCase().includes(q),
     );
-  }, [posts, keyword]);
+  }, [combinedItems, keyword]);
 
-  const handleCreatePost = (e) => {
+  const handleCreatePost = async (e) => {
     e.preventDefault();
+
     if (!isLogIn) {
       setPostError("로그인한 사용자만 글을 작성할 수 있습니다.");
       return;
     }
+
     if (!postTitle.trim() || !postContent.trim()) {
       setPostError("제목과 내용을 모두 입력해 주세요.");
       return;
     }
 
-    const newPost = {
-      id: Date.now(),
-      title: postTitle.trim(),
-      content: postContent.trim(),
-      author: currentUser?.nickname || currentUser?.userId || "회원",
-      authorId: currentUser?.userId || "",
-      date: getShortDate(),
-    };
+    try {
+      const data = {
+        title: postTitle.trim(),
+        content: postContent.trim(),
+      };
 
-    setPosts((prev) => [newPost, ...prev]);
-    setPostTitle("");
-    setPostContent("");
-    setPostError("");
-    setIsPostModalOpen(false);
+      if (editingPost) {
+        // 기존 게시글 수정
+        await AxiosApi.communityUpdate(editingPost.id, data);
+        alert("게시글이 수정되었습니다.");
+      } else {
+        // 신규 게시글 작성
+        await AxiosApi.communityCreate(data);
+        alert("게시글이 등록되었습니다.");
+      }
+
+      await fetchPosts();
+
+      setPostTitle("");
+      setPostContent("");
+      setPostError("");
+      setEditingPost(null);
+      setIsPostModalOpen(false);
+    } catch (error) {
+      console.error("게시글 저장 실패:", error);
+      setPostError(
+        error.response?.data?.message ||
+          (editingPost
+            ? "게시글 수정에 실패했습니다."
+            : "게시글 등록에 실패했습니다."),
+      );
+    }
   };
 
-  const handlePdfChange = (e) => {
-    const file = e.target.files?.[0];
+  // 게시글 수정 시작
+  const handleEditPost = (post) => {
+    if (!isMyPost(post)) {
+      alert("본인이 작성한 게시글만 수정할 수 있습니다.");
+      return;
+    }
+
+    setEditingPost(post);
+    setPostTitle(post.title);
+    setPostContent(post.content);
+    setPostError("");
+
+    setViewingPost(null);
+    setIsPostModalOpen(true);
+  };
+
+  // 게시글 삭제
+  const handleDeletePost = async (post) => {
+    if (!isMyPost(post)) {
+      alert("본인이 작성한 게시글만 삭제할 수 있습니다.");
+      return;
+    }
+
+    if (!window.confirm("정말 이 게시글을 삭제하시겠습니까?")) {
+      return;
+    }
+
+    try {
+      await AxiosApi.communityDelete(post.id);
+
+      await fetchPosts();
+      setViewingPost(null);
+
+      alert("게시글이 삭제되었습니다.");
+    } catch (error) {
+      console.error("게시글 삭제 실패:", error);
+      alert(error.response?.data?.message || "게시글 삭제에 실패했습니다.");
+    }
+  };
+
+  // PDF 파일 검증 및 등록
+  const validateProposalPdf = (file) => {
     if (!file) return;
+
     const isPdf =
       file.type === "application/pdf" ||
       file.name.toLowerCase().endsWith(".pdf");
+
     if (!isPdf) {
       setPropError("PDF 파일(.pdf)만 첨부할 수 있습니다.");
-      e.target.value = "";
       return;
     }
+
     if (file.size > MAX_PDF_BYTES) {
       setPropError(`최대 ${MAX_PDF_MB}MB까지 첨부할 수 있습니다.`);
-      e.target.value = "";
       return;
     }
+
     if (propPdfFile?._previewUrl) {
       URL.revokeObjectURL(propPdfFile._previewUrl);
     }
-    setPropError("");
+
     file._previewUrl = URL.createObjectURL(file);
+
     setPropPdfFile(file);
+    setPropError("");
+  };
+
+  // 파일 선택
+  const handlePdfChange = (e) => {
+    const file = e.target.files?.[0];
+    validateProposalPdf(file);
+    e.target.value = "";
+  };
+
+  // 드래그 앤 드롭
+  const handlePdfDrop = (e) => {
+    e.preventDefault();
+    setIsDraggingPdf(false);
+
+    const file = e.dataTransfer.files?.[0];
+    validateProposalPdf(file);
+  };
+
+  // 첨부 파일 제거
+  const handleRemovePdf = () => {
+    if (propPdfFile?._previewUrl) {
+      URL.revokeObjectURL(propPdfFile._previewUrl);
+    }
+
+    setPropPdfFile(null);
+    setPropError("");
   };
 
   const handleSubmitProposal = async (e) => {
@@ -487,15 +794,19 @@ const Community = ({ pinnedNotices = defaultPinnedNotices }) => {
       return;
     }
 
-    if (!propTitle.trim() || !propContent.trim()) {
-      setPropError("시나리오 제목과 내용을 입력해 주세요.");
+    if (!propTitle.trim()) {
+      setPropError("시나리오 제목을 입력해 주세요.");
+      return;
+    }
+
+    if (!propPdfFile) {
+      setPropError("시나리오 PDF 파일을 첨부해 주세요.");
       return;
     }
 
     try {
       const formData = new FormData();
 
-      // 시나리오 정보
       const dto = {
         title: propTitle.trim(),
         content: propContent.trim(),
@@ -508,12 +819,8 @@ const Community = ({ pinnedNotices = defaultPinnedNotices }) => {
         }),
       );
 
-      // PDF 파일이 있으면 함께 전송
-      if (propPdfFile) {
-        formData.append("file", propPdfFile);
-      }
+      formData.append("file", propPdfFile);
 
-      // 백엔드에 시나리오 등록
       await AxiosApi.scenarioCreate(formData);
 
       const listRes = await AxiosApi.scenarioMy();
@@ -529,15 +836,17 @@ const Community = ({ pinnedNotices = defaultPinnedNotices }) => {
               : item.status === "REJECTED"
                 ? "반려"
                 : item.status,
-        adminMemo: item.adminMemo,
         pdfOriginalName: item.pdfOriginalName,
         hasPdf: item.hasPdf,
       }));
 
       setMyProposals(proposals);
 
+      if (propPdfFile?._previewUrl) {
+        URL.revokeObjectURL(propPdfFile._previewUrl);
+      }
+
       setPropTitle("");
-      setPropSummary("");
       setPropContent("");
       setPropPdfFile(null);
       setPropError("");
@@ -572,7 +881,6 @@ const Community = ({ pinnedNotices = defaultPinnedNotices }) => {
                 : item.status === "REJECTED"
                   ? "반려"
                   : item.status,
-          adminMemo: item.adminMemo,
           pdfOriginalName: item.pdfOriginalName,
           hasPdf: item.hasPdf,
         }));
@@ -615,6 +923,9 @@ const Community = ({ pinnedNotices = defaultPinnedNotices }) => {
                 type="button"
                 className="comm-primary-btn"
                 onClick={() => {
+                  setEditingPost(null);
+                  setPostTitle("");
+                  setPostContent("");
                   setPostError("");
                   setIsPostModalOpen(true);
                 }}
@@ -627,26 +938,6 @@ const Community = ({ pinnedNotices = defaultPinnedNotices }) => {
               <Divider />
             </div>
           </div>
-
-          {topNotices.length > 0 && (
-            <div className="comm-notice-box" aria-label="고정 공지사항">
-              <div className="comm-notice-heading">
-                <IconBadge $src={megaphoneIcon} $size={15} />
-                <span>관리자 공지</span>
-              </div>
-              {topNotices.map((notice) => (
-                <button
-                  key={notice.id}
-                  type="button"
-                  className="comm-notice-item"
-                  onClick={() => setViewingNotice(notice)}
-                >
-                  <span className="comm-notice-title">{notice.title}</span>
-                  <span className="comm-notice-date">{notice.date}</span>
-                </button>
-              ))}
-            </div>
-          )}
 
           <div className="comm-toolbar">
             <div className="comm-search" role="search">
@@ -662,20 +953,30 @@ const Community = ({ pinnedNotices = defaultPinnedNotices }) => {
           </div>
 
           <div className="comm-list">
-            {visiblePosts.length === 0 ? (
+            {visibleItems.length === 0 ? (
               <p className="comm-notice-date">등록된 게시글이 없습니다.</p>
             ) : (
-              visiblePosts.map((post) => (
+              visibleItems.map((item) => (
                 <button
-                  key={post.id}
+                  key={`${item.type}-${item.id}`}
                   type="button"
                   className="comm-row"
-                  onClick={() => setViewingPost(post)}
+                  onClick={() => {
+                    if (item.type === "NOTICE") {
+                      setViewingNotice(item);
+                    } else {
+                      setViewingPost(item);
+                    }
+                  }}
                 >
-                  <span className="comm-row-title">{post.title}</span>
+                  <span className="comm-row-title">
+                    {item.type === "NOTICE" ? "[공지] " : ""}
+                    {item.title}
+                  </span>
+
                   <span className="comm-row-meta">
-                    <span>{post.author}</span>
-                    <span>{post.date}</span>
+                    <span>{item.author}</span>
+                    <span>{item.date}</span>
                   </span>
                 </button>
               ))
@@ -688,15 +989,13 @@ const Community = ({ pinnedNotices = defaultPinnedNotices }) => {
         isOpen={Boolean(viewingNotice)}
         onClose={() => setViewingNotice(null)}
         title={viewingNotice?.title ?? "공지사항"}
+        width="90%"
+        maxWidth="760px"
+        maxHeight="90vh"
       >
         {viewingNotice && (
           <div className="modal-stack">
             <p className="modal-content-box">{viewingNotice.content}</p>
-            {viewingNotice.pdf?.url && (
-              <a href={viewingNotice.pdf.url} target="_blank" rel="noreferrer">
-                첨부 PDF 열기 ({viewingNotice.pdf.name})
-              </a>
-            )}
             <div className="modal-footer">
               <Btn type="button" onClick={() => setViewingNotice(null)}>
                 닫기
@@ -710,148 +1009,298 @@ const Community = ({ pinnedNotices = defaultPinnedNotices }) => {
         isOpen={Boolean(viewingPost)}
         onClose={() => setViewingPost(null)}
         title={viewingPost?.title ?? "게시글"}
+        width="90%"
+        maxWidth="760px"
+        maxHeight="90vh"
       >
         {viewingPost && (
-          <div className="modal-stack">
-            <span className="my-proposal-sub">
-              작성자: {viewingPost.author} · {viewingPost.date}
-            </span>
-            <p className="modal-content-box">{viewingPost.content}</p>
-            <div className="modal-footer">
-              <Btn type="button" onClick={() => setViewingPost(null)}>
-                닫기
-              </Btn>
+          <ProposalModalStyles>
+            <div className="modal-stack">
+              <span className="my-proposal-sub">
+                작성자: {viewingPost.author}
+                {viewingPost.date ? ` · ${viewingPost.date}` : ""}
+              </span>
+
+              <p className="modal-content-box">{viewingPost.content}</p>
+
+              <div className="modal-footer">
+                {isMyPost(viewingPost) && (
+                  <>
+                    <Btn
+                      type="button"
+                      onClick={() => handleEditPost(viewingPost)}
+                    >
+                      수정
+                    </Btn>
+
+                    <Btn
+                      type="button"
+                      onClick={() => handleDeletePost(viewingPost)}
+                    >
+                      삭제
+                    </Btn>
+                  </>
+                )}
+
+                <Btn type="button" onClick={() => setViewingPost(null)}>
+                  닫기
+                </Btn>
+              </div>
             </div>
-          </div>
+          </ProposalModalStyles>
         )}
       </Modal>
 
       <Modal
         isOpen={isPostModalOpen}
-        onClose={() => setIsPostModalOpen(false)}
-        title="커뮤니티 글쓰기"
+        onClose={() => {
+          setIsPostModalOpen(false);
+          setEditingPost(null);
+          setPostTitle("");
+          setPostContent("");
+          setPostError("");
+        }}
+        title={editingPost ? "게시글 수정" : "커뮤니티 글쓰기"}
+        width="90%"
+        maxWidth="760px"
+        maxHeight="90vh"
       >
-        <form className="modal-stack" onSubmit={handleCreatePost}>
-          <div className="modal-field">
-            <label htmlFor="comm-post-title">제목</label>
-            <Input
-              id="comm-post-title"
-              type="text"
-              value={postTitle}
-              onChange={(e) => setPostTitle(e.target.value)}
-              placeholder="제목을 입력하세요"
-            />
-          </div>
-          <div className="modal-field">
-            <label htmlFor="comm-post-content">내용</label>
-            <textarea
-              id="comm-post-content"
-              className="modal-textarea"
-              value={postContent}
-              onChange={(e) => setPostContent(e.target.value)}
-              placeholder="내용을 입력하세요"
-            />
-          </div>
-          {postError && <p className="modal-error">{postError}</p>}
-          <div className="modal-footer">
-            {!isLogIn && (
-              <Btn type="button" onClick={() => navigate("/login")}>
-                로그인하러 가기
+        <ProposalModalStyles>
+          <form className="modal-stack" onSubmit={handleCreatePost}>
+            <div className="modal-field">
+              <label htmlFor="comm-post-title">제목</label>
+              <Input
+                id="comm-post-title"
+                type="text"
+                value={postTitle}
+                onChange={(e) => setPostTitle(e.target.value)}
+                placeholder="제목을 입력하세요"
+              />
+            </div>
+
+            <div className="modal-field">
+              <label htmlFor="comm-post-content">내용</label>
+              <Input
+                id="comm-post-content"
+                type="text"
+                value={postContent}
+                onChange={(e) => setPostContent(e.target.value)}
+                placeholder="내용을 입력하세요"
+              />
+            </div>
+
+            {postError && <p className="modal-error">{postError}</p>}
+
+            <div className="modal-footer">
+              {!isLogIn && (
+                <Btn type="button" onClick={() => navigate("/login")}>
+                  로그인하러 가기
+                </Btn>
+              )}
+
+              <Btn
+                type="button"
+                onClick={() => {
+                  setIsPostModalOpen(false);
+                  setEditingPost(null);
+                  setPostTitle("");
+                  setPostContent("");
+                  setPostError("");
+                }}
+              >
+                취소
               </Btn>
-            )}
-            <Btn type="button" onClick={() => setIsPostModalOpen(false)}>
-              취소
-            </Btn>
-            <Btn type="submit">등록</Btn>
-          </div>
-        </form>
+
+              <Btn type="submit">{editingPost ? "수정 완료" : "등록"}</Btn>
+            </div>
+          </form>
+        </ProposalModalStyles>
       </Modal>
 
       <Modal
         isOpen={isProposalModalOpen}
-        onClose={() => setIsProposalModalOpen(false)}
+        onClose={() => {
+          setIsProposalModalOpen(false);
+          setPropTitle("");
+          setPropError("");
+          setIsDraggingPdf(false);
+          handleRemovePdf();
+        }}
         title="시나리오 제안하기"
-        maxWidth="600px"
-        maxHeight="100vh"
+        width="90%"
+        maxWidth="760px"
+        maxHeight="90vh"
       >
-        <form className="modal-stack" onSubmit={handleSubmitProposal}>
-          <div className="modal-field">
-            <label htmlFor="prop-title">시나리오 제목</label>
-            <Input
-              id="prop-title"
-              type="text"
-              value={propTitle}
-              onChange={(e) => setPropTitle(e.target.value)}
-              placeholder="제안할 시나리오 제목"
-            />
-          </div>
-          <div className="modal-field">
-            <label htmlFor="prop-summary">한 줄 요약</label>
-            <Input
-              id="prop-summary"
-              type="text"
-              value={propSummary}
-              onChange={(e) => setPropSummary(e.target.value)}
-              placeholder="간단한 배경 요약 (스포일러 주의)"
-            />
-          </div>
-          <div className="modal-field">
-            <label htmlFor="prop-content">문제 상황 및 정답/진상</label>
-            <textarea
-              id="prop-content"
-              className="modal-textarea"
-              value={propContent}
-              onChange={(e) => setPropContent(e.target.value)}
-              placeholder="관리자 검토용으로 문제 상황과 정답/진상을 작성하세요 (일반 유저에게는 공개되지 않습니다)"
-            />
-          </div>
-          <div className="modal-field">
-            <label htmlFor="prop-pdf">시나리오 PDF 첨부 (선택)</label>
-            <input
-              id="prop-pdf"
-              type="file"
-              accept="application/pdf,.pdf"
-              onChange={handlePdfChange}
-            />
-          </div>
-          {propError && <p className="modal-error">{propError}</p>}
-          <div className="modal-footer">
-            <Btn type="button" onClick={() => setIsProposalModalOpen(false)}>
-              취소
-            </Btn>
-            <Btn type="submit">제안 제출</Btn>
-          </div>
-        </form>
+        <ProposalModalStyles>
+          <form className="modal-stack" onSubmit={handleSubmitProposal}>
+            <div className="modal-field">
+              <label htmlFor="prop-title">시나리오 제목</label>
+              <Input
+                id="prop-title"
+                type="text"
+                value={propTitle}
+                onChange={(e) => setPropTitle(e.target.value)}
+                placeholder="시나리오 제목"
+              />
+            </div>
+            <div className="modal-field">
+              <label htmlFor="prop-content">시나리오 내용 (선택)</label>
+              <Input
+                id="prop-content"
+                type="text"
+                value={propContent}
+                onChange={(e) => setPropContent(e.target.value)}
+                placeholder="시나리오에 대한 설명을 입력해 주세요."
+              />
+            </div>
+            <div className="modal-field">
+              <label>시나리오 PDF</label>
+
+              {!propPdfFile ? (
+                <label
+                  htmlFor="prop-pdf"
+                  className={`pdf-drop-zone ${isDraggingPdf ? "dragging" : ""}`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingPdf(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    setIsDraggingPdf(false);
+                  }}
+                  onDrop={handlePdfDrop}
+                >
+                  <span className="pdf-icon">PDF</span>
+
+                  <strong>PDF 파일을 여기에 놓으세요</strong>
+
+                  <span>파일을 드래그하거나 클릭하여 선택할 수 있습니다.</span>
+
+                  <span className="pdf-limit">PDF 형식 · 최대 20MB</span>
+
+                  <input
+                    id="prop-pdf"
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    onChange={handlePdfChange}
+                    hidden
+                  />
+                </label>
+              ) : (
+                <div className="pdf-file-info">
+                  <span className="pdf-file-name">📄 {propPdfFile.name}</span>
+
+                  <button
+                    type="button"
+                    style={{ marginLeft: "10px" }}
+                    className="pdf-remove-btn"
+                    onClick={handleRemovePdf}
+                  >
+                    파일 삭제
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {propError && <p className="modal-error">{propError}</p>}
+
+            <div className="modal-footer">
+              <Btn
+                type="button"
+                onClick={() => {
+                  setIsProposalModalOpen(false);
+                  setPropTitle("");
+                  setPropError("");
+                  setIsDraggingPdf(false);
+                  handleRemovePdf();
+                }}
+              >
+                취소
+              </Btn>
+
+              <Btn type="submit">제안 제출</Btn>
+            </div>
+          </form>
+        </ProposalModalStyles>
       </Modal>
 
       <Modal
         isOpen={isMyProposalOpen}
         onClose={() => setIsMyProposalOpen(false)}
         title="내 시나리오 제안 현황"
+        width="90%"
+        maxWidth="760px"
+        maxHeight="90vh"
       >
-        <div className="modal-stack">
-          {myProposals.length === 0 ? (
-            <p className="my-proposal-sub">제출한 시나리오 제안이 없습니다.</p>
-          ) : (
-            myProposals.map((item) => (
-              <div key={item.id} className="my-proposal-item">
-                <div>
-                  <div className="my-proposal-title">{item.title}</div>
-                  <div className="my-proposal-sub">
-                    상태: {item.status}
-                    {item.adminMemo ? ` · 메모: ${item.adminMemo}` : ""}
-                    {item.hasPdf && ` · PDF: ${item.pdfOriginalName}`}
-                  </div>
+        <ProposalModalStyles>
+          <div className="modal-stack">
+            {myProposals.length === 0 ? (
+              <p className="my-proposal-sub">
+                제출한 시나리오 제안이 없습니다.
+              </p>
+            ) : (
+              <div className="my-proposal-list">
+                {/* 목록 제목 */}
+                <div className="my-proposal-row my-proposal-header">
+                  <span>시나리오 제목</span>
+                  <span>첨부 PDF</span>
+                  <span style={{ textAlign: "center" }}>심사 상태</span>
                 </div>
+
+                {/* 제안 목록 */}
+                {myProposals.map((item) => (
+                  <div
+                    key={item.id}
+                    className="my-proposal-row my-proposal-data"
+                  >
+                    {/* 시나리오 제목 */}
+                    <div className="my-proposal-title">{item.title}</div>
+
+                    {/* PDF 파일명 */}
+                    <div className="my-proposal-file">
+                      {item.hasPdf ? (
+                        <>
+                          <span style={{ color: "#d76b61", fontWeight: 700 }}>
+                            PDF
+                          </span>
+                          <span className="my-proposal-file-name">
+                            {item.pdfOriginalName || "첨부 PDF"}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="my-proposal-file-name">
+                          첨부 파일 없음
+                        </span>
+                      )}
+                    </div>
+
+                    {/* 심사 상태 */}
+                    <div className="my-proposal-status-area">
+                      <span
+                        className={`my-proposal-status ${
+                          item.status === "대기"
+                            ? "pending"
+                            : item.status === "채택"
+                              ? "approved"
+                              : "rejected"
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))
-          )}
-          <div className="modal-footer">
-            <Btn type="button" onClick={() => setIsMyProposalOpen(false)}>
-              닫기
-            </Btn>
+            )}
+
+            {/* 닫기 버튼 */}
+            <div className="modal-footer">
+              <Btn type="button" onClick={() => setIsMyProposalOpen(false)}>
+                닫기
+              </Btn>
+            </div>
           </div>
-        </div>
+        </ProposalModalStyles>
       </Modal>
     </PageShell>
   );

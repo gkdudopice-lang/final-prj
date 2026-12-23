@@ -47,7 +47,9 @@ const AxiosApi = {
   },
 
   accountPhoto: async () => {
-    const res = await AxiosInstance.get("/auth/mypage/photo", { responseType: "blob" });
+    const res = await AxiosInstance.get("/auth/mypage/photo", {
+      responseType: "blob",
+    });
     return res.status === 204 ? null : res.data;
   },
 
@@ -140,6 +142,37 @@ const AxiosApi = {
   scenarioAdminCreate: async (data) => {
     return await AxiosInstance.post("/scenarios/admin", data);
   },
+
+  // 커뮤니티 게시글 관련
+  communityList: async () => {
+    return await AxiosInstance.get("/community");
+  },
+
+  communityDetail: async (id) => {
+    return await AxiosInstance.get(`/community/${id}`);
+  },
+
+  communityCreate: async (data) => {
+    return await AxiosInstance.post("/community", data);
+  },
+
+  communityUpdate: async (id, data) => {
+    return await AxiosInstance.put(`/community/${id}`, data);
+  },
+
+  communityDelete: async (id) => {
+    return await AxiosInstance.delete(`/community/${id}`);
+  },
+  // 공지사항
+  noticeList: async () => AxiosInstance.get("/notices"),
+
+  noticeDetail: async (id) => AxiosInstance.get(`/notices/${id}`),
+
+  noticeCreate: async (data) => AxiosInstance.post("/notices", data),
+
+  noticeUpdate: async (id, data) => AxiosInstance.put(`/notices/${id}`, data),
+
+  noticeDelete: async (id) => AxiosInstance.delete(`/notices/${id}`),
 };
 
 export default AxiosApi;
