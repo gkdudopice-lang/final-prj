@@ -12,6 +12,7 @@ import com.example.backend.entity.ChatRoom;
 import com.example.backend.entity.ChatRoomParticipant;
 import com.example.backend.entity.MessageType;
 import com.example.backend.rag.dto.ChatIndexReqDto;
+import com.example.backend.rag.event.ChatIndexEvent;
 import com.example.backend.repository.ChatMessageRepository;
 import com.example.backend.repository.ChatRoomParticipantRepository;
 import com.example.backend.repository.ChatRoomRepository;
@@ -26,7 +27,7 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 import tools.jackson.databind.json.JsonMapper;
-
+import com.example.backend.rag.client.RagClient;
 import java.io.IOException;
 
 import java.util.List;
@@ -46,7 +47,7 @@ public class ChatService {
     private final ChatMessageRepository chatMessageRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final MemberRepository memberRepository;
-
+    private final RagClient ragClient;
     // 현재 접속한 WebSocket 세션 관리
     private final Map<String, ChatRoomResDto> chatRooms = new ConcurrentHashMap<>();
 
@@ -213,13 +214,32 @@ public class ChatService {
     // 지금은 남은 질문 수만 안내하고, RAG 답변이 준비되면 answer 에 답변을 넣어 앞에 붙인다.
     // sender 를 "AI_AGENT" 로 저장하므로 질문 수에는 포함되지 않음.
     @Transactional
-    public void replyFromAgent(String agentRoomId) {
-        ChatRoom room = chatRoomRepository.findByRoomIdAndDeletedFalse(agentRoomId).orElse(null);
-        if (room == null || room.getRoomType() != ChatRoom.RoomType.AGENT) return;
+    public void replyFromAgent(String agentRoomId, String question) {
 
-        long left = Math.max(AGENT_QUESTION_LIMIT - agentQuestionsUsed(agentRoomId), 0);
+        ChatRoom room = chatRoomRepository
+                .findByRoomIdAndDeletedFalse(agentRoomId)
+                .orElse(null);
 
-        String answer = null;   // TODO: RAG 답변 연결 (RagService 결과)
+        if (room == null || room.getRoomType() != ChatRoom.RoomType.AGENT) {
+            return;
+        }
+
+        // FastAPI를 통해 OpenAI Agent 호출
+        String answer;
+
+        try {
+            answer = ragClient.askAgent(agentRoomId, question);
+        } catch (Exception e) {
+            log.error("AI Agent 답변 생성 실패. roomId={}", agentRoomId, e);
+            answer = "AI Agent 응답을 생성하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+        }
+
+        // 남은 질문 횟수 계산
+        long left = Math.max(
+                AGENT_QUESTION_LIMIT - agentQuestionsUsed(agentRoomId),
+                0
+        );
+
         String remain = left > 0
                 ? "남은 질문은 " + left + "개입니다."
                 : "남은 질문은 0개입니다. 더 이상 질문할 수 없어요.";
@@ -229,10 +249,13 @@ public class ChatService {
         reply.setRoomId(agentRoomId);
         reply.setSender("AI_AGENT");
         reply.setNickname("AI Agent");
-        reply.setMessage(answer == null ? remain : answer + "\n\n" + remain);
+        reply.setMessage(answer + "\n\n" + remain);
 
-        saveChatMessage(reply);                  // DB 저장 → 재접속 때도 보임
-        sendMessageToAll(agentRoomId, reply);    // 지금 접속한 사람에게 전송
+        // MySQL에 AI 답변 저장
+        saveChatMessage(reply);
+
+        // WebSocket으로 AI 답변 전송
+        sendMessageToAll(agentRoomId, reply);
     }
 
     // AI 에이전트에게 할 수 있는 질문 수 (게임 하나당, 프론트 표시와 같은 값)
@@ -290,11 +313,13 @@ public class ChatService {
                 chat.getMessage()
         );
 
+        // MySQL에 채팅 메시지 저장
         ChatMessage savedMessage = chatMessageRepository.save(message);
-        // 실제 대화 메시지만 RAG 색인 대상으로 등록
-        // (AI 에이전트 방의 질문·답변은 단서가 아니므로 일반 채팅방만)
+
+        // AI Agent 채팅방에서 방장이 보낸 질문만 RAG 색인
         if (chat.getType() == MessageType.TALK
-                && room.getRoomType() != ChatRoom.RoomType.AGENT) {
+                && room.getRoomType() == ChatRoom.RoomType.AGENT
+                && room.getOwnerUserId().equals(savedMessage.getSender())) {
 
             ChatIndexReqDto request = new ChatIndexReqDto(
                     savedMessage.getMessageId(),
@@ -303,6 +328,12 @@ public class ChatService {
                     savedMessage.getMessage(),
                     savedMessage.getSentAT()
             );
+
+            // FastAPI 색인 요청 이벤트 발행
+            eventPublisher.publishEvent(new ChatIndexEvent(request));
+
+            log.info("RAG 색인 이벤트 발행. messageId={}",
+                    savedMessage.getMessageId());
         }
     }
     // 입장: 세션 등록 + DB 참가자 기록 + 입장 메시지
