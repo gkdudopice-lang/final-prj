@@ -214,6 +214,44 @@ const ProposalModalStyles = styled.div`
     color: var(--text-2);
     font-size: 12px;
   }
+  .modal-select {
+    width: 20%;
+
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .modal-select,
+  .modal-field input[type="text"] {
+    height: 46px;
+  }
+
+  .modal-select:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+
+  .modal-select option {
+    background-color: var(--surface);
+    color: var(--text);
+  }
+
+  .modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .modal-field > label {
+    font-size: 16px;
+    font-weight: 550;
+  }
 `;
 
 const AdminWrapper = styled.div`
@@ -594,17 +632,6 @@ const AdminWrapper = styled.div`
     color: var(--text);
   }
 
-  .modal-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .modal-field > label {
-    font-size: 13px;
-    font-weight: 600;
-  }
-
   .modal-inline-check {
     display: flex;
     align-items: center;
@@ -613,7 +640,6 @@ const AdminWrapper = styled.div`
     cursor: pointer;
   }
 
-  .modal-select,
   .modal-textarea {
     width: 100%;
     padding: 9px 12px;
@@ -1542,7 +1568,6 @@ const AdminPage = () => {
               <select
                 id="admin-notice-cat"
                 className="modal-select"
-                style={{ marginLeft: "10px" }}
                 value={formCategory}
                 onChange={(e) => setFormCategory(e.target.value)}
               >
