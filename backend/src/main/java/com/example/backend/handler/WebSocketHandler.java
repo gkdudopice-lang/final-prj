@@ -3,8 +3,10 @@ package com.example.backend.handler;
 import com.example.backend.dto.ChatMessageDto;
 import com.example.backend.entity.MessageType;
 import com.example.backend.service.ChatService;
-import lombok.RequiredArgsConstructor;
+
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -21,14 +23,22 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
+
 public class WebSocketHandler extends TextWebSocketHandler {
     private final JsonMapper jsonMapper;
     private final ChatService chatService;
-
+    private final ThreadPoolTaskExecutor agentExecutor;
     private final Map<WebSocketSession, String> sessionRoomIdMap =
             new ConcurrentHashMap<>();
-
+    public WebSocketHandler(
+            JsonMapper jsonMapper,
+            ChatService chatService,
+            @Qualifier("agentExecutor") ThreadPoolTaskExecutor agentExecutor
+    ) {
+        this.jsonMapper = jsonMapper;
+        this.chatService = chatService;
+        this.agentExecutor = agentExecutor;
+    }
     @Override
     protected void handleTextMessage(
             WebSocketSession session,
@@ -57,28 +67,69 @@ public class WebSocketHandler extends TextWebSocketHandler {
             }
 
             // 일반 메시지 전송
+
             case TALK -> {
-                // 입장한 방에만 보낼 수 있음 (다른 방 ID 로 보내기 차단)
-                if (!Objects.equals(sessionRoomIdMap.get(session), chat.getRoomId())) {
-                    chatService.sendError(session, chat.getRoomId(), "입장하지 않은 채팅방입니다.");
-                    return;
-                }
-                // AI 에이전트 방은 방장만 입력 가능 (화면 제한과 별개로 서버에서 최종 확인)
-                String denied = chatService.talkDeniedReason(session, chat.getRoomId());
-                if (denied != null) {
-                    chatService.sendError(session, chat.getRoomId(), denied);
+
+                // 현재 WebSocket이 입장한 방인지 확인
+                if (!Objects.equals(
+                        sessionRoomIdMap.get(session),
+                        chat.getRoomId()
+                )) {
+                    chatService.sendError(
+                            session,
+                            chat.getRoomId(),
+                            "입장하지 않은 채팅방입니다."
+                    );
                     return;
                 }
 
-                chatService.saveChatMessage(session, chat);
-
-                chatService.sendMessageToAll(
-                        chat.getRoomId(), chat
+                // 방장 권한 및 질문 횟수 확인
+                String denied = chatService.talkDeniedReason(
+                        session,
+                        chat.getRoomId()
                 );
 
-                // AI 에이전트 방이면 AI Agent 가 답변 (남은 질문 수 안내)
-                chatService.replyFromAgent(chat.getRoomId());
+                if (denied != null) {
+                    chatService.sendError(
+                            session,
+                            chat.getRoomId(),
+                            denied
+                    );
+                    return;
+                }
+
+                // 일반 채팅 / AI 질문 MySQL 저장
+                chatService.saveChatMessage(session, chat);
+
+                // 기존 WebSocket 채팅 전송
+                chatService.sendMessageToAll(
+                        chat.getRoomId(),
+                        chat
+                );
+
+                // AGENT 방에서만 OpenAI Agent 실행
+                if (chatService.isAgentRoom(chat.getRoomId())) {
+
+                    String agentRoomId = chat.getRoomId();
+                    String question = chat.getMessage();
+
+                    agentExecutor.execute(() -> {
+                        try {
+                            chatService.replyFromAgent(
+                                    agentRoomId,
+                                    question
+                            );
+                        } catch (Exception e) {
+                            log.error(
+                                    "AI Agent 비동기 처리 실패. roomId={}",
+                                    agentRoomId,
+                                    e
+                            );
+                        }
+                    });
+                }
             }
+
 
             // 채팅방 퇴장
             case CLOSE -> {
