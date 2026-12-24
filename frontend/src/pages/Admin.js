@@ -248,6 +248,13 @@ const ProposalModalStyles = styled.div`
     gap: 6px;
   }
 
+  .pdf-attached {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
   .modal-field > label {
     font-size: 16px;
     font-weight: 550;
@@ -1832,7 +1839,9 @@ const AdminPage = () => {
 
             {/* PDF 첨부 영역 */}
             <div className="modal-field">
-              <label htmlFor="admin-direct-pdf">시나리오 PDF 첨부</label>
+              {!directPdfFile && (
+                <label htmlFor="admin-direct-pdf">시나리오 PDF 첨부</label>
+              )}
 
               {!directPdfFile ? (
                 <label
@@ -1866,28 +1875,22 @@ const AdminPage = () => {
                   />
                 </label>
               ) : (
-                <div className="pdf-chip">
-                  <div className="pdf-meta">
-                    <span className="pdf-icon">PDF</span>
-                    <div>
-                      <strong className="pdf-name">{directPdfFile.name}</strong>
-                      <small className="pdf-size">
-                        {(directPdfFile.size / 1024 / 1024).toFixed(2)} MB
-                      </small>
-                    </div>
-                  </div>
+                <div className="pdf-attached">
+                  <span>
+                    첨부파일 - <strong>{directPdfFile.name}</strong>
+                    &nbsp;&nbsp;
+                    {(directPdfFile.size / 1024 / 1024).toFixed(2)} MB
+                  </span>
 
-                  <button
+                  <Btn
                     type="button"
-                    style={{ marginTop: "10px" }}
-                    className="admin-mini-btn"
                     onClick={() => {
                       setDirectPdfFile(null);
                       setDirectErrorMsg("");
                     }}
                   >
                     파일 삭제
-                  </button>
+                  </Btn>
                 </div>
               )}
             </div>
