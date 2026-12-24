@@ -7,6 +7,8 @@ import bookIcon from "../assets/icons/book.svg";
 import searchIcon from "../assets/icons/search.svg";
 import Input from "../components/Input";
 import Modal from "../components/Modal";
+import ModalStyles from "../components/ModalStyles";
+import TextLong from "../components/TextLong";
 import Btn from "../components/Btn";
 import PageShell from "../components/pagedesign/PageShell";
 import Panel from "../components/pagedesign/Panel";
@@ -59,207 +61,6 @@ const BoardIconBadge = styled.span`
 const BoardIcon = ({ src, size = 22 }) => (
   <BoardIconBadge aria-hidden="true" $src={src} $size={size} />
 );
-
-const ProposalModalStyles = styled.div`
-  .modal-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-  }
-
-  .modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 20px;
-    width: 100%;
-    margin-top: 12px;
-  }
-
-  .modal-footer > button {
-    min-width: 110px;
-    flex: 0 0 auto;
-  }
-
-  .modal-textarea {
-    width: 100%;
-    height: 240px;
-    min-height: 240px;
-    max-height: 240px;
-    resize: none;
-    box-sizing: border-box;
-    padding: 12px;
-    line-height: 1.65;
-    overflow-y: auto;
-  }
-
-  .pdf-drop-zone {
-    box-sizing: border-box;
-    display: flex;
-    flex: 0 0 300px;
-    width: 100%;
-    height: 300px;
-    min-height: 300px;
-
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 15px;
-
-    padding: 24px;
-    border: 2px dashed var(--border-strong);
-    border-radius: 12px;
-    background: var(--surface-2);
-    color: var(--text-2);
-    text-align: center;
-    cursor: pointer;
-    transition: 0.2s ease;
-  }
-
-  .pdf-drop-zone:hover,
-  .pdf-drop-zone.dragging {
-    border-color: var(--accent);
-    background: var(--primary-soft);
-  }
-
-  .pdf-drop-zone .pdf-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    border: 1px solid var(--border-strong);
-    border-radius: 10px;
-    color: var(--text);
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  .pdf-drop-zone strong {
-    color: var(--text);
-    font-size: 16px;
-    line-height: 1.5;
-  }
-
-  .pdf-drop-zone span {
-    font-size: 13px;
-    line-height: 1.6;
-  }
-
-  .pdf-drop-zone .pdf-limit {
-    padding: 5px 12px;
-    border-radius: 20px;
-    background: var(--surface);
-    color: var(--text-2);
-    font-size: 12px;
-  }
-
-  .direct-pdf-drop {
-    box-sizing: border-box;
-    display: flex;
-    width: 100%;
-    height: 300px;
-    min-height: 300px;
-    flex: 0 0 300px;
-
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 15px;
-
-    padding: 24px;
-    border: 2px dashed var(--border-strong);
-    border-radius: 12px;
-    background: var(--surface-2);
-    color: var(--text-2);
-    text-align: center;
-    cursor: pointer;
-    transition: 0.2s ease;
-  }
-
-  .direct-pdf-drop:hover,
-  .direct-pdf-drop.dragging {
-    border-color: var(--accent);
-    background: var(--primary-soft);
-  }
-
-  .direct-pdf-drop .pdf-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    border: 1px solid var(--border-strong);
-    border-radius: 10px;
-    color: var(--text);
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  .direct-pdf-drop strong {
-    color: var(--text);
-    font-size: 16px;
-    line-height: 1.5;
-  }
-
-  .direct-pdf-drop span {
-    font-size: 13px;
-    line-height: 1.6;
-  }
-
-  .direct-pdf-drop .pdf-limit {
-    padding: 5px 12px;
-    border-radius: 20px;
-    background: var(--surface);
-    color: var(--text-2);
-    font-size: 12px;
-  }
-  .modal-select {
-    width: 20%;
-
-    padding: 0 14px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background-color: var(--surface);
-    color: var(--text);
-    font-family: inherit;
-    font-size: 14px;
-    cursor: pointer;
-  }
-
-  .modal-select,
-  .modal-field input[type="text"] {
-    height: 46px;
-  }
-
-  .modal-select:focus {
-    outline: 2px solid var(--primary);
-    outline-offset: 1px;
-  }
-
-  .modal-select option {
-    background-color: var(--surface);
-    color: var(--text);
-  }
-
-  .modal-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .pdf-attached {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .modal-field > label {
-    font-size: 16px;
-    font-weight: 550;
-  }
-`;
 
 const AdminWrapper = styled.div`
   width: 100%;
@@ -630,240 +431,6 @@ const AdminWrapper = styled.div`
     margin: 0;
     color: var(--text-2);
     font-size: 14px;
-  }
-
-  .modal-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    color: var(--text);
-  }
-
-  .modal-inline-check {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  .modal-textarea {
-    width: 100%;
-    padding: 9px 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--bg);
-    color: var(--text);
-    font-family: inherit;
-    font-size: 14px;
-  }
-
-  .pdf-drop {
-    box-sizing: border-box;
-    display: flex;
-    flex: 0 0 300px;
-    width: 100%;
-    height: 300px;
-    min-height: 300px;
-
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 15px;
-
-    padding: 24px;
-    border: 2px dashed var(--border-strong);
-    border-radius: 12px;
-    background: var(--surface-2);
-    color: var(--text-2);
-    text-align: center;
-    cursor: pointer;
-    transition: 0.2s ease;
-  }
-
-  .pdf-drop:hover,
-  .pdf-drop.dragging {
-    border-color: var(--accent);
-    background: var(--primary-soft);
-  }
-
-  .pdf-drop .pdf-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    border: 1px solid var(--border-strong);
-    border-radius: 10px;
-    color: var(--text);
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  .pdf-drop strong {
-    color: var(--text);
-    font-size: 16px;
-    line-height: 1.5;
-  }
-
-  .pdf-drop span {
-    font-size: 13px;
-    line-height: 1.6;
-  }
-
-  .pdf-drop .pdf-limit {
-    padding: 5px 12px;
-    border-radius: 20px;
-    background: var(--surface);
-    color: var(--text-2);
-    font-size: 12px;
-  }
-
-  .pdf-chip,
-  .detail-pdf-box {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 9px 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface-2);
-  }
-
-  .pdf-meta {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .pdf-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .pdf-size {
-    font-size: 11px;
-    color: var(--text-2);
-  }
-
-  .detail-meta {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--border-soft);
-    font-size: 12px;
-    color: var(--text-2);
-  }
-
-  .detail-content {
-    margin: 0;
-    padding: 12px;
-    border: 1px solid var(--border-soft);
-    border-radius: 8px;
-    background: var(--bg);
-    white-space: pre-wrap;
-    line-height: 1.7;
-    font-size: 14px;
-    max-height: 220px;
-    overflow-y: auto;
-  }
-
-  .detail-pdf-actions {
-    display: flex;
-    gap: 8px;
-    flex-shrink: 0;
-  }
-
-  .detail-link {
-    padding: 5px 10px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--surface);
-    color: var(--text);
-    font-size: 12px;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .modal-error {
-    margin: 0;
-    font-size: 12px;
-    color: #d9534f;
-  }
-
-  .modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-top: 4px;
-  }
-
-  .direct-pdf-drop {
-    box-sizing: border-box;
-    display: flex;
-    flex: 0 0 300px;
-    width: 100%;
-    height: 300px;
-    min-height: 300px;
-
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 15px;
-
-    padding: 24px;
-    border: 2px dashed var(--border-strong);
-    border-radius: 12px;
-    background: var(--surface-2);
-    color: var(--text-2);
-    text-align: center;
-    cursor: pointer;
-    transition: 0.2s ease;
-  }
-
-  .direct-pdf-drop:hover,
-  .direct-pdf-drop.dragging {
-    border-color: var(--accent);
-    background: var(--primary-soft);
-  }
-
-  .direct-pdf-drop .pdf-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    border: 1px solid var(--border-strong);
-    border-radius: 10px;
-    color: var(--text);
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  .direct-pdf-drop strong {
-    color: var(--text);
-    font-size: 16px;
-    line-height: 1.5;
-  }
-
-  .direct-pdf-drop span {
-    font-size: 13px;
-    line-height: 1.6;
-  }
-
-  .direct-pdf-drop .pdf-limit {
-    padding: 5px 12px;
-    border-radius: 20px;
-    background: var(--surface);
-    color: var(--text-2);
-    font-size: 12px;
   }
 `;
 
@@ -1568,7 +1135,7 @@ const AdminPage = () => {
         maxWidth="600px"
         maxHeight="100vh"
       >
-        <ProposalModalStyles>
+        <ModalStyles>
           <form className="modal-stack" onSubmit={handleSaveNotice}>
             <div className="modal-field">
               <label htmlFor="admin-notice-cat">분류</label>
@@ -1597,18 +1164,14 @@ const AdminPage = () => {
               />
             </div>
 
-            <div className="modal-field">
-              <label htmlFor="admin-notice-content">내용</label>
-              <ProposalModalStyles>
-                <Input
-                  id="admin-notice-content"
-                  type="text"
-                  placeholder="공지 내용을 입력하세요"
-                  value={formContent}
-                  onChange={(e) => setFormContent(e.target.value)}
-                />
-              </ProposalModalStyles>
-            </div>
+            <label className="modal-field">
+              <span className="field-label">내용</span>
+              <TextLong
+                placeholder="공지 내용을 입력하세요"
+                value={formContent}
+                onChange={(e) => setFormContent(e.target.value)}
+              />
+            </label>
 
             <label className="modal-inline-check">
               <input
@@ -1636,7 +1199,7 @@ const AdminPage = () => {
               </Btn>
             </div>
           </form>
-        </ProposalModalStyles>
+        </ModalStyles>
       </Modal>
 
       {/* 공지 상세 모달 */}
@@ -1648,7 +1211,7 @@ const AdminPage = () => {
         maxHeight="100vh"
       >
         {viewingNotice && (
-          <ProposalModalStyles>
+          <ModalStyles>
             <div className="modal-stack">
               <div className="detail-meta">
                 <span>
@@ -1697,7 +1260,7 @@ const AdminPage = () => {
                 </Btn>
               </div>
             </div>
-          </ProposalModalStyles>
+          </ModalStyles>
         )}
       </Modal>
 
@@ -1713,7 +1276,7 @@ const AdminPage = () => {
         maxHeight="100vh"
       >
         {viewingProposal && (
-          <ProposalModalStyles>
+          <ModalStyles>
             <div className="modal-stack">
               <div className="detail-meta">
                 <span>
@@ -1722,7 +1285,9 @@ const AdminPage = () => {
                 </span>
               </div>
 
-              <p className="detail-content">{viewingProposal.content}</p>
+              {viewingProposal.content?.trim() && (
+                <p className="detail-content">{viewingProposal.content}</p>
+              )}
 
               {viewingProposal.hasPdf && (
                 <div className="detail-pdf-box">
@@ -1745,13 +1310,12 @@ const AdminPage = () => {
                       >
                         PDF 열기
                       </a>
-
                       <a
                         href={proposalPdfUrl}
                         download={viewingProposal.pdfOriginalName}
                         className="detail-link"
                       >
-                        다운로드
+                        PDF 다운로드
                       </a>
                     </div>
                   ) : null}
@@ -1813,7 +1377,7 @@ const AdminPage = () => {
                 </Btn>
               </div>
             </div>
-          </ProposalModalStyles>
+          </ModalStyles>
         )}
       </Modal>
       {/* 관리자 시나리오 직접 등록 모달 */}
@@ -1824,7 +1388,7 @@ const AdminPage = () => {
         maxWidth="600px"
         maxHeight="100vh"
       >
-        <ProposalModalStyles>
+        <ModalStyles>
           <form className="modal-stack" onSubmit={handleDirectScenarioSubmit}>
             <div className="modal-field">
               <label htmlFor="admin-direct-title">시나리오 제목</label>
@@ -1839,14 +1403,12 @@ const AdminPage = () => {
 
             {/* PDF 첨부 영역 */}
             <div className="modal-field">
-              {!directPdfFile && (
-                <label htmlFor="admin-direct-pdf">시나리오 PDF 첨부</label>
-              )}
+              <label htmlFor="admin-direct-pdf">시나리오 PDF 첨부</label>
 
               {!directPdfFile ? (
                 <label
                   htmlFor="admin-direct-pdf"
-                  className={`direct-pdf-drop ${
+                  className={`pdf-drop-zone ${
                     isDraggingDirectPdf ? "dragging" : ""
                   }`}
                   onDragOver={(event) => {
@@ -1875,22 +1437,24 @@ const AdminPage = () => {
                   />
                 </label>
               ) : (
-                <div className="pdf-attached">
-                  <span>
-                    첨부파일 - <strong>{directPdfFile.name}</strong>
-                    &nbsp;&nbsp;
-                    {(directPdfFile.size / 1024 / 1024).toFixed(2)} MB
-                  </span>
+                <div className="detail-pdf-box">
+                  <div className="pdf-meta">
+                    <span className="pdf-name">{directPdfFile.name}</span>
+                    <span className="pdf-size">
+                      {(directPdfFile.size / 1024 / 1024).toFixed(2)} MB
+                    </span>
+                  </div>
 
-                  <Btn
+                  <button
                     type="button"
+                    className="detail-link"
                     onClick={() => {
                       setDirectPdfFile(null);
                       setDirectErrorMsg("");
                     }}
                   >
                     파일 삭제
-                  </Btn>
+                  </button>
                 </div>
               )}
             </div>
@@ -1911,7 +1475,7 @@ const AdminPage = () => {
               </Btn>
             </div>
           </form>
-        </ProposalModalStyles>
+        </ModalStyles>
       </Modal>
     </PageShell>
   );

@@ -4,6 +4,8 @@ import styled from "styled-components";
 import searchIcon from "../assets/icons/search.svg";
 import Input from "../components/Input";
 import Modal from "../components/Modal";
+import ModalStyles from "../components/ModalStyles";
+import TextLong from "../components/TextLong";
 import Btn from "../components/Btn";
 import PageShell from "../components/pagedesign/PageShell";
 import Panel from "../components/pagedesign/Panel";
@@ -26,137 +28,111 @@ const IconBadge = styled.span`
   mask-repeat: no-repeat;
 `;
 
-const ProposalModalStyles = styled.div`
-  .modal-stack {
+/* 공통 모달 스타일 + 내 시나리오 제안 현황 전용 스타일 */
+const ProposalListStyles = styled(ModalStyles)`
+  /* 내 시나리오 제안 목록 */
+  .my-proposal-list {
     display: flex;
     flex-direction: column;
-    gap: 22px;
-  }
-
-  .modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 20px;
+    gap: 0;
     width: 100%;
-    margin-top: 12px;
-  }
-
-  .modal-footer > button {
-    min-width: 110px;
-    flex: 0 0 auto;
-  }
-
-  .modal-textarea {
-    width: 100%;
-    height: 130px;
-    min-height: 130px;
-    max-height: 130px;
-    resize: none;
-    box-sizing: border-box;
-    padding: 12px;
-    line-height: 1.65;
-    overflow-y: auto;
-  }
-
-  .pdf-drop-zone {
-    box-sizing: border-box;
-    display: flex;
-    flex: 0 0 300px;
-    width: 100%;
-    height: 300px;
-    min-height: 300px;
-
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 15px;
-
-    padding: 24px;
-    border: 2px dashed var(--border-strong);
-    border-radius: 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    overflow: hidden;
     background: var(--surface-2);
-    color: var(--text-2);
-    text-align: center;
-    cursor: pointer;
-    transition: 0.2s ease;
   }
 
-  .pdf-drop-zone:hover,
-  .pdf-drop-zone.dragging {
-    border-color: var(--accent);
-    background: var(--primary-soft);
-  }
-
-  .pdf-drop-zone .pdf-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    border: 1px solid var(--border-strong);
-    border-radius: 10px;
-    color: var(--text);
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  .pdf-drop-zone strong {
-    color: var(--text);
-    font-size: 16px;
-    line-height: 1.5;
-  }
-
-  .pdf-drop-zone span {
-    font-size: 13px;
-    line-height: 1.6;
-  }
-
-  .pdf-drop-zone .pdf-limit {
-    padding: 5px 12px;
-    border-radius: 20px;
-    background: var(--surface);
-    color: var(--text-2);
-    font-size: 12px;
-  }
-
+  /* 목록 헤더와 각 행 */
   .my-proposal-row {
     display: grid;
     grid-template-columns: 30% 45% 25%;
     align-items: center;
+    width: 100%;
+    min-height: 64px;
+    box-sizing: border-box;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border-soft);
   }
 
+  /* 마지막 행 구분선 제거 */
+  .my-proposal-row:last-child {
+    border-bottom: none;
+  }
+
+  /* 헤더 */
+  .my-proposal-header {
+    min-height: 46px;
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* 제목 */
+  .my-proposal-title {
+    padding-right: 16px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  /* PDF 파일 */
+  .my-proposal-file {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding-right: 16px;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+
+  .my-proposal-file-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 상태 영역 */
   .my-proposal-status-area {
     display: flex;
     justify-content: center;
     align-items: center;
   }
-  /* 커뮤니티 글 작성 내용 입력칸 */
-  #comm-post-content {
-    display: block;
-    width: 100%;
-    height: 120px;
-    min-height: 120px;
-    max-height: 120px;
-    box-sizing: border-box;
+
+  /* 상태 배지 */
+  .my-proposal-status {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 58px;
+    padding: 6px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    background: var(--surface);
+    font-size: 12px;
+    font-weight: 700;
   }
 
-  .modal-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+  .my-proposal-status.pending {
+    color: var(--text-2);
+    border-color: var(--border);
   }
 
-  .modal-field > label {
-    font-size: 16px;
-    font-weight: 550;
+  .my-proposal-status.approved {
+    color: var(--success);
+    border-color: var(--success);
   }
 
-  .pdf-attached {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+  .my-proposal-status.rejected {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+
+  /* 행 마우스 오버 */
+  .my-proposal-data:hover {
+    background: var(--primary-soft);
   }
 `;
 
@@ -390,170 +366,6 @@ const CommunityWrapper = styled.div`
     font-size: 12px;
     color: var(--text-2);
     flex-shrink: 0;
-  }
-
-  .modal-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    color: var(--text);
-  }
-
-  .modal-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .modal-field > label {
-    font-size: 13px;
-    font-weight: 600px;
-  }
-
-  .modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 16px;
-    margin-top: 12px;
-  }
-
-  .modal-textarea {
-    width: 100%;
-    min-height: 120px;
-    padding: 9px 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--bg);
-    color: var(--text);
-    font-family: inherit;
-    font-size: 14px;
-    resize: vertical;
-    line-height: 1.65;
-  }
-
-  .modal-content-box {
-    margin: 0;
-    padding: 12px;
-    border: 1px solid var(--border-soft);
-    border-radius: 8px;
-    background: var(--bg);
-    white-space: pre-wrap;
-    line-height: 1.7;
-    font-size: 14px;
-    max-height: 220px;
-    overflow-y: auto;
-  }
-
-  .modal-error {
-    margin: 0;
-    font-size: 12px;
-    color: #d9534f;
-  }
-
-  /* 내 시나리오 제안 목록 */
-  .my-proposal-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    width: 100%;
-    border: 1px solid var(--border-soft);
-    border-radius: 8px;
-    overflow: hidden;
-    background: var(--surface-2);
-  }
-
-  /* 목록 헤더와 각 행 */
-  .my-proposal-row {
-    display: grid;
-    grid-template-columns: 30% 45% 25%;
-    align-items: center;
-    width: 100%;
-    min-height: 64px;
-    box-sizing: border-box;
-    padding: 12px 20px;
-    border-bottom: 1px solid var(--border-soft);
-  }
-
-  /* 마지막 행 구분선 제거 */
-  .my-proposal-row:last-child {
-    border-bottom: none;
-  }
-
-  /* 헤더 */
-  .my-proposal-header {
-    min-height: 46px;
-    background: var(--surface);
-    color: var(--text-2);
-    font-size: 12px;
-    font-weight: 700;
-  }
-
-  /* 제목 */
-  .my-proposal-title {
-    padding-right: 16px;
-    color: var(--text);
-    font-size: 14px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-  }
-
-  /* PDF 파일 */
-  .my-proposal-file {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
-    padding-right: 16px;
-    color: var(--text-2);
-    font-size: 13px;
-  }
-
-  .my-proposal-file-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* 상태 영역 */
-  .my-proposal-status-area {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-
-  /* 상태 배지 */
-  .my-proposal-status {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    min-width: 58px;
-    padding: 6px 12px;
-    border: 1px solid var(--border-strong);
-    border-radius: 20px;
-    background: var(--surface);
-    font-size: 12px;
-    font-weight: 700;
-  }
-
-  .my-proposal-status.pending {
-    color: #d6ad63;
-    border-color: #9b7943;
-  }
-
-  .my-proposal-status.approved {
-    color: #8fbd91;
-    border-color: #648b66;
-  }
-
-  .my-proposal-status.rejected {
-    color: #d78b82;
-    border-color: #a9655d;
-  }
-
-  /* 행 마우스 오버 */
-  .my-proposal-data:hover {
-    background: var(--primary-soft);
   }
 `;
 
@@ -1012,14 +824,16 @@ const Community = () => {
         maxHeight="90vh"
       >
         {viewingNotice && (
-          <div className="modal-stack">
-            <p className="modal-content-box">{viewingNotice.content}</p>
-            <div className="modal-footer">
-              <Btn type="button" onClick={() => setViewingNotice(null)}>
-                닫기
-              </Btn>
+          <ModalStyles>
+            <div className="modal-stack">
+              <p className="detail-content">{viewingNotice.content}</p>
+              <div className="modal-footer">
+                <Btn type="button" onClick={() => setViewingNotice(null)}>
+                  닫기
+                </Btn>
+              </div>
             </div>
-          </div>
+          </ModalStyles>
         )}
       </Modal>
 
@@ -1032,14 +846,14 @@ const Community = () => {
         maxHeight="90vh"
       >
         {viewingPost && (
-          <ProposalModalStyles>
+          <ModalStyles>
             <div className="modal-stack">
-              <span className="my-proposal-sub">
+              <span className="detail-meta">
                 작성자: {viewingPost.author}
                 {viewingPost.date ? ` · ${viewingPost.date}` : ""}
               </span>
 
-              <p className="modal-content-box">{viewingPost.content}</p>
+              <p className="detail-content">{viewingPost.content}</p>
 
               <div className="modal-footer">
                 {isMyPost(viewingPost) && (
@@ -1065,7 +879,7 @@ const Community = () => {
                 </Btn>
               </div>
             </div>
-          </ProposalModalStyles>
+          </ModalStyles>
         )}
       </Modal>
 
@@ -1083,7 +897,7 @@ const Community = () => {
         maxWidth="760px"
         maxHeight="90vh"
       >
-        <ProposalModalStyles>
+        <ModalStyles>
           <form className="modal-stack" onSubmit={handleCreatePost}>
             <div className="modal-field">
               <label htmlFor="comm-post-title">제목</label>
@@ -1096,16 +910,14 @@ const Community = () => {
               />
             </div>
 
-            <div className="modal-field">
-              <label htmlFor="comm-post-content">내용</label>
-              <Input
-                id="comm-post-content"
-                type="text"
+            <label className="modal-field">
+              <span className="field-label">내용</span>
+              <TextLong
                 value={postContent}
                 onChange={(e) => setPostContent(e.target.value)}
                 placeholder="내용을 입력하세요"
               />
-            </div>
+            </label>
 
             {postError && <p className="modal-error">{postError}</p>}
 
@@ -1132,7 +944,7 @@ const Community = () => {
               <Btn type="submit">{editingPost ? "수정 완료" : "등록"}</Btn>
             </div>
           </form>
-        </ProposalModalStyles>
+        </ModalStyles>
       </Modal>
 
       <Modal
@@ -1149,7 +961,7 @@ const Community = () => {
         maxWidth="760px"
         maxHeight="90vh"
       >
-        <ProposalModalStyles>
+        <ModalStyles>
           <form className="modal-stack" onSubmit={handleSubmitProposal}>
             <div className="modal-field">
               <label htmlFor="prop-title">시나리오 제목</label>
@@ -1172,7 +984,7 @@ const Community = () => {
               />
             </div>
             <div className="modal-field">
-              {!propPdfFile && <label htmlFor="prop-pdf">시나리오 PDF 첨부</label>}
+              <label htmlFor="prop-pdf">시나리오 PDF 첨부</label>
 
               {!propPdfFile ? (
                 <label
@@ -1205,16 +1017,21 @@ const Community = () => {
                   />
                 </label>
               ) : (
-                <div className="pdf-attached">
-                  <span>
-                    첨부파일 - <strong>{propPdfFile.name}</strong>
-                    &nbsp;&nbsp;
-                    {(propPdfFile.size / 1024 / 1024).toFixed(2)} MB
-                  </span>
+                <div className="detail-pdf-box">
+                  <div className="pdf-meta">
+                    <span className="pdf-name">{propPdfFile.name}</span>
+                    <span className="pdf-size">
+                      {(propPdfFile.size / 1024 / 1024).toFixed(2)} MB
+                    </span>
+                  </div>
 
-                  <Btn type="button" onClick={handleRemovePdf}>
+                  <button
+                    type="button"
+                    className="detail-link"
+                    onClick={handleRemovePdf}
+                  >
                     파일 삭제
-                  </Btn>
+                  </button>
                 </div>
               )}
             </div>
@@ -1238,7 +1055,7 @@ const Community = () => {
               <Btn type="submit">제안 제출</Btn>
             </div>
           </form>
-        </ProposalModalStyles>
+        </ModalStyles>
       </Modal>
 
       <Modal
@@ -1249,7 +1066,7 @@ const Community = () => {
         maxWidth="760px"
         maxHeight="90vh"
       >
-        <ProposalModalStyles>
+        <ProposalListStyles>
           <div className="modal-stack">
             {myProposals.length === 0 ? (
               <p className="my-proposal-sub">
@@ -1263,7 +1080,6 @@ const Community = () => {
                   <span>첨부 PDF</span>
                   <span style={{ textAlign: "center" }}>심사 상태</span>
                 </div>
-                <br />
 
                 {/* 제안 목록 */}
                 {myProposals.map((item) => (
@@ -1278,10 +1094,9 @@ const Community = () => {
                     <div className="my-proposal-file">
                       {item.hasPdf ? (
                         <>
-                          <span style={{ color: "#d76b61", fontWeight: 700 }}>
+                          <span style={{ color: "var(--danger)", fontWeight: 700 }}>
                             PDF
                           </span>
-                          &nbsp;&nbsp;
                           <span className="my-proposal-file-name">
                             {item.pdfOriginalName || "첨부 PDF"}
                           </span>
@@ -1319,7 +1134,7 @@ const Community = () => {
               </Btn>
             </div>
           </div>
-        </ProposalModalStyles>
+        </ProposalListStyles>
       </Modal>
     </PageShell>
   );
