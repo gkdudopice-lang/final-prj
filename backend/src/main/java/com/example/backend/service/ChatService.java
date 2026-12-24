@@ -121,6 +121,13 @@ public class ChatService {
         List<ChatRoom> rooms = chatRoomRepository.findByGameRoomIdAndDeletedFalse(room.getGameRoomId());
         return rooms.isEmpty() ? List.of(room) : rooms;
     }
+    @Transactional(readOnly = true)
+    public boolean isAgentRoom(String roomId) {
+        return chatRoomRepository
+                .findByRoomIdAndDeletedFalse(roomId)
+                .map(room -> room.getRoomType() == ChatRoom.RoomType.AGENT)
+                .orElse(false);
+    }
 
     // 방 하나 종료: 접속자에게 종료 알림 → 연결 종료 → 기록 삭제 → 삭제 표시
     private void closeRoom(ChatRoom room) {
@@ -353,6 +360,13 @@ public class ChatService {
         ChatRoomResDto room = findRoomById(roomId);
 
         if (room == null) return false;
+        // AI Agent 채팅방은 방장만 입장 가능
+        if (room.getRoomType() == ChatRoom.RoomType.AGENT
+                && !room.getOwnerUserId().equals(sessionUserId(session))) {
+
+            sendError(session, roomId, "AI Agent 채팅방은 방장만 입장할 수 있습니다.");
+            return false;
+        }
 
         // 정원 확인: 이미 참가 중인 사람(다른 탭 재접속 포함)은 통과, 새로 들어오는 사람만 확인
         if (chat.getSender() != null && isRoomFull(roomId, chat.getSender())) {
