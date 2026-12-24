@@ -396,6 +396,17 @@ const HomeContainer = styled.div`
     color: var(--text-2);
     font-size: 13px;
     white-space: nowrap;
+    border: none;
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .home-more:hover {
+    opacity: 0.7;
   }
 
   .home-notice-list {
@@ -414,6 +425,13 @@ const HomeContainer = styled.div`
     padding: 12px 0 12px 20px;
     border-bottom: 1px solid var(--border-soft);
     transition: background-color 0.2s ease;
+  }
+
+  .home-notice-type {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: #a58b68;
+    font-weight: 600;
   }
 
   .home-notice-item::before {
@@ -573,17 +591,6 @@ const CreateRoomForm = styled.div`
    데이터
 ============================== */
 
-const notices = [
-  { id: 1, title: "[안내] 시즌 1 오픈 안내", date: "오늘" },
-  { id: 2, title: "[업데이트] 신규 기능 추가 안내", date: "어제" },
-  { id: 3, title: "[이벤트] 첫 플레이 보상 이벤트", date: "12.01" },
-  { id: 4, title: "[공지] 서버 점검 안내", date: "11.28" },
-  { id: 5, title: "[안내] 이용 수칙 및 게임 가이드", date: "11.25" },
-  { id: 6, title: "[이벤트] 주말 접속 이벤트", date: "11.22" },
-  { id: 7, title: "[업데이트] 편의성 개선 사항", date: "11.20" },
-  { id: 8, title: "[안내] 알려진 이슈 및 임시 조치", date: "11.18" },
-];
-
 const rules = [
   {
     id: 1,
@@ -720,12 +727,60 @@ function Home() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [rooms, setRooms] = useState([]);
+  const [notices, setNotices] = useState([]);
+  const [communityItems, setCommunityItems] = useState([]);
 
   /* 검색어에 따라 방 목록 필터링 */
   const filteredRooms = rooms.filter((room) => {
     const roomTitle = room.title ?? room.name ?? "";
     return roomTitle.toLowerCase().includes(searchQuery.trim().toLowerCase());
   });
+
+  // 커뮤니티 공지 및 일반 게시글 조회
+  useEffect(() => {
+    let active = true;
+
+    const fetchCommunityItems = async () => {
+      try {
+        const [noticeRes, postRes] = await Promise.all([
+          AxiosApi.noticeList(),
+          AxiosApi.communityList(),
+        ]);
+
+        const noticeList = Array.isArray(noticeRes.data) ? noticeRes.data : [];
+
+        const postList = Array.isArray(postRes.data) ? postRes.data : [];
+
+        const items = [
+          ...noticeList
+            .filter((notice) => notice.pinned)
+            .map((notice) => ({
+              id: `notice-${notice.id}`,
+              title: notice.title,
+              type: "공지",
+            })),
+
+          ...postList.map((post) => ({
+            id: `post-${post.id}`,
+            title: post.title,
+            type: "커뮤니티",
+          })),
+        ];
+
+        if (active) {
+          setCommunityItems(items.slice(0, 8));
+        }
+      } catch (error) {
+        console.error("커뮤니티 목록 조회 실패:", error);
+      }
+    };
+
+    fetchCommunityItems();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // 방 목록도 인증이 필요하다. 로그아웃 후에는 이전 요청의 응답을 무시한다.
   useEffect(() => {
@@ -922,12 +977,18 @@ function Home() {
               <div className="home-section-title">
                 <SectionTitle
                   icon={<IconImage name="megaphone" />}
-                  title="공지사항"
+                  title="커뮤니티"
                   size={34}
                 />
               </div>
 
-              <span className="home-more">더보기 ›</span>
+              <button
+                type="button"
+                className="home-more"
+                onClick={() => navigate("/community")}
+              >
+                더보기 ›
+              </button>
 
               <div className="home-divider">
                 <Divider />
@@ -935,12 +996,16 @@ function Home() {
             </div>
 
             <div className="home-notice-list">
-              {notices.map((notice) => (
-                <div className="home-notice-item" key={notice.id}>
-                  <span className="home-notice-title">{notice.title}</span>
-                  <span className="home-notice-date">{notice.date}</span>
-                </div>
-              ))}
+              {communityItems.length === 0 ? (
+                <p>등록된 글이 없습니다.</p>
+              ) : (
+                communityItems.map((item) => (
+                  <div className="home-notice-item" key={item.id}>
+                    <span className="home-notice-type">{item.type}</span>
+                    <span className="home-notice-title">{item.title}</span>
+                  </div>
+                ))
+              )}
             </div>
           </Panel>
         </main>
