@@ -1246,6 +1246,7 @@ const Community = () => {
                   <span>첨부 PDF</span>
                   <span style={{ textAlign: "center" }}>심사 상태</span>
                 </div>
+                <br />
 
                 {/* 제안 목록 */}
                 {myProposals.map((item) => (
@@ -1263,6 +1264,7 @@ const Community = () => {
                           <span style={{ color: "#d76b61", fontWeight: 700 }}>
                             PDF
                           </span>
+                          &nbsp;&nbsp;
                           <span className="my-proposal-file-name">
                             {item.pdfOriginalName || "첨부 PDF"}
                           </span>
