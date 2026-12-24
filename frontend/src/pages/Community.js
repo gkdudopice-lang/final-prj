@@ -140,6 +140,24 @@ const ProposalModalStyles = styled.div`
     max-height: 120px;
     box-sizing: border-box;
   }
+
+  .modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .modal-field > label {
+    font-size: 16px;
+    font-weight: 550;
+  }
+
+  .pdf-attached {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
 `;
 
 const CommunityWrapper = styled.div`
@@ -1154,7 +1172,7 @@ const Community = () => {
               />
             </div>
             <div className="modal-field">
-              <label>시나리오 PDF</label>
+              {!propPdfFile && <label htmlFor="prop-pdf">시나리오 PDF 첨부</label>}
 
               {!propPdfFile ? (
                 <label
@@ -1187,17 +1205,16 @@ const Community = () => {
                   />
                 </label>
               ) : (
-                <div className="pdf-file-info">
-                  <span className="pdf-file-name">📄 {propPdfFile.name}</span>
+                <div className="pdf-attached">
+                  <span>
+                    첨부파일 - <strong>{propPdfFile.name}</strong>
+                    &nbsp;&nbsp;
+                    {(propPdfFile.size / 1024 / 1024).toFixed(2)} MB
+                  </span>
 
-                  <button
-                    type="button"
-                    style={{ marginLeft: "10px" }}
-                    className="pdf-remove-btn"
-                    onClick={handleRemovePdf}
-                  >
+                  <Btn type="button" onClick={handleRemovePdf}>
                     파일 삭제
-                  </button>
+                  </Btn>
                 </div>
               )}
             </div>
