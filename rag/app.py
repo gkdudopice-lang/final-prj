@@ -6,16 +6,19 @@ from database.mongodb import (
     chat_collection,
 )
 import os
+
+print("MONGODB_URI 설정 여부:", bool(os.getenv("MONGODB_URI")))
 from dotenv import load_dotenv
 from openai import OpenAI
 from fastapi import FastAPI, HTTPException, Request
-
+from pdf_reader import router as pdf_router
 
 app = FastAPI(
     title="Mystery Game RAG API",
     description="AI 미스터리 게임 RAG 서버",
     version="1.0.0",
 )
+app.include_router(pdf_router)
 load_dotenv()
 
 openai_client = OpenAI(

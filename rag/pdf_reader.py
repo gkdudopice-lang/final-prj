@@ -1,11 +1,11 @@
 
 import re
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import APIRouter, Request, HTTPException
 from pypdf import PdfReader
 from io import BytesIO
 from urllib.parse import unquote_plus
 
-app = FastAPI()
+router = APIRouter()
 
 
 def extract_pdf_text(pdf_file: bytes) -> str:
@@ -65,7 +65,7 @@ def parse_game_text(raw_text: str) -> dict:
     }
 
 
-@app.post("/api/parse-pdf")
+@router.post("/api/parse-pdf")
 async def parse_pdf(request: Request):
     """업로드된 PDF를 분석하고 게임 데이터를 반환합니다."""
 
