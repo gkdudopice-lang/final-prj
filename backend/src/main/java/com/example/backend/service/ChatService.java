@@ -361,12 +361,7 @@ public class ChatService {
 
         if (room == null) return false;
         // AI Agent 채팅방은 방장만 입장 가능
-        if (room.getRoomType() == ChatRoom.RoomType.AGENT
-                && !room.getOwnerUserId().equals(sessionUserId(session))) {
 
-            sendError(session, roomId, "AI Agent 채팅방은 방장만 입장할 수 있습니다.");
-            return false;
-        }
 
         // 정원 확인: 이미 참가 중인 사람(다른 탭 재접속 포함)은 통과, 새로 들어오는 사람만 확인
         if (chat.getSender() != null && isRoomFull(roomId, chat.getSender())) {
