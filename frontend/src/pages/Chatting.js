@@ -8,6 +8,7 @@ import PageShell from "../components/pagedesign/PageShell";
 import Panel from "../components/pagedesign/Panel";
 import Divider from "../components/pagedesign/Divider";
 import ChatInput from "../components/ChatInput";
+import Btn from "../components/Btn";
 import { HomeIcon } from "./Home";
 
 /* ==============================
@@ -380,7 +381,19 @@ const CountBadge = styled.span`
   font-variant-numeric: tabular-nums;
 `;
 
-/* AI Agent 남은 질문 수: 제목보다 작고 옅게
+/* 힌트·정답 버튼: AI Agent 제목 줄 오른쪽 끝 (공통 Btn 사용)
+   - 제목 줄 높이가 바뀌지 않도록 absolute 배치 (메인 채팅 패널과 높이 맞춤)
+   - 세로는 제목 줄(아래 여백 22px 제외)의 가운데 */
+const HeaderActions = styled.div`
+  position: absolute;
+  right: 30px;
+  top: calc((100% - 22px) / 2);
+  transform: translateY(-50%);
+  display: flex;
+  gap: 8px;
+`;
+
+/* 남은 질문 수 (메인 채팅 제목 줄): 제목보다 작고 옅게
    가운데 장식(리본) 오른쪽 선이 끝나는 지점 바로 옆에 배치
    - 가운데 장식(DividerWrap)은 너비 120px, 가운데 정렬 → 오른쪽 끝 = 50% + 60px
    - 세로는 제목 줄(아래 여백 22px 제외)의 가운데 */
@@ -960,6 +973,23 @@ function Chatting() {
     }
   };
 
+  // AI Agent 패널에 화면 안내 추가 (서버로 보내지 않음)
+  const pushAgentNotice = useCallback((message) => {
+    setAiMessages((prev) => [...prev, { local: true, message }]);
+  }, []);
+
+  // 힌트 (방장만). TODO: 백엔드 힌트 API 가 생기면 여기서 요청
+  const handleHint = () => {
+    if (!isOwner) return;
+    pushAgentNotice("힌트 기능은 준비 중입니다.");
+  };
+
+  // 정답 (방장만). TODO: 백엔드 정답 제출 API 가 생기면 여기서 요청
+  const handleAnswer = () => {
+    if (!isOwner) return;
+    pushAgentNotice("정답 제출 기능은 준비 중입니다.");
+  };
+
   // AI Agent 전송 (방장만, AI 에이전트 방 WebSocket 으로 전송)
   // 서버가 같은 방 접속자 모두에게 돌려주므로 화면에는 받은 메시지로 표시된다
   const handleAiSend = () => {
@@ -1049,7 +1079,24 @@ function Chatting() {
 
           {/* 메인 채팅 */}
           <ChatPanel forwardedAs="section">
-            <ChatPanelHeader icon="chat" title="메인 채팅" />
+            {/* 남은 질문 수: 메인 채팅 제목 옆 (예: 남은 질문 18/20) */}
+            <ChatPanelHeader
+              icon="chat"
+              title="메인 채팅"
+              badge={
+                agentRoomId && questionsLeft != null ? (
+                  <QuestionBadge
+                    $empty={questionsLeft === 0}
+                    aria-label={`남은 질문 ${questionsLeft}개 / ${questionLimit}개`}
+                  >
+                    <span>남은 질문</span>
+                    <strong>
+                      {questionsLeft}/{questionLimit}
+                    </strong>
+                  </QuestionBadge>
+                ) : null
+              }
+            />
 
             <ChatScrollArea>
               <Content ref={mainScroll.ref} onScroll={mainScroll.handleScroll}>
@@ -1098,22 +1145,24 @@ function Chatting() {
 
           {/* AI Agent */}
           <ChatPanel forwardedAs="section">
-            {/* 남은 질문 수: 제목 줄 오른쪽 끝에 남은 개수 / 전체 (예: 남은 질문 18/20) */}
+            {/* 힌트·정답: 남은 질문이 있던 자리 (방장만 누를 수 있음) */}
             <ChatPanelHeader
               icon="book"
               title="AI Agent"
               badge={
-                agentRoomId && questionsLeft != null ? (
-                  <QuestionBadge
-                    $empty={questionsLeft === 0}
-                    aria-label={`남은 질문 ${questionsLeft}개 / ${questionLimit}개`}
+                <HeaderActions
+                  title={isOwner ? undefined : "방장만 사용할 수 있어요."}
+                >
+                  <Btn onClick={handleHint} disabled={!isOwner || !agentRoomId}>
+                    힌트
+                  </Btn>
+                  <Btn
+                    onClick={handleAnswer}
+                    disabled={!isOwner || !agentRoomId}
                   >
-                    <span>남은 질문</span>
-                    <strong>
-                      {questionsLeft}/{questionLimit}
-                    </strong>
-                  </QuestionBadge>
-                ) : null
+                    정답
+                  </Btn>
+                </HeaderActions>
               }
             />
 
