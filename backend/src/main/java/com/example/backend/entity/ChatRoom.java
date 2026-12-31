@@ -20,7 +20,7 @@ public class ChatRoom {
     private String roomId;
 
     // 현재 게임방에서 사용하는 시나리오 ID (games.id)
-    @Column(name = "games_id")
+    @Column(name = "game_id")
     private Long gameId;
 
     // 같은 게임에 속한 채팅방을 연결하는 ID

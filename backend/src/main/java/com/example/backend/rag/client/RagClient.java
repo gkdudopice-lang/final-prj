@@ -91,7 +91,7 @@ public class RagClient {
 
     // OpenAI Agent에게 질문하고 답변 받기
 
-    public String askAgent(
+    public AgentChatResDto askAgent(
             String roomId,
             Long gameId,
             String message,
@@ -140,7 +140,7 @@ public class RagClient {
 
             log.info("AI Agent 응답 수신. roomId={}", roomId);
 
-            return result.answer();
+            return result;
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
