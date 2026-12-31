@@ -8,3 +8,4 @@ langchain-mongodb
 langchain-openai
 pymongo
 langgraph
+pymupdf

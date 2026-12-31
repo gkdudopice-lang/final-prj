@@ -1,4 +1,3 @@
-
 from typing import Literal, TypedDict
 
 QuestionType = Literal[
@@ -16,6 +15,8 @@ AgentStatus = Literal["success", "blocked"]
 
 class AgentState(TypedDict):
     room_id: str
+    scenario_id: int  # 추가: MySQL games.id
+
     message: str
     problem: str
     truth: str

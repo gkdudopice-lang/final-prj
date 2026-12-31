@@ -26,9 +26,12 @@ app.include_router(pdf_router)
 # ==========================================
 class AgentChatRequest(BaseModel):
     roomId: str
+    gameId: int # 추가 :MYSQL gmaes.id
+
     message: str = Field(min_length=1)
     problem: str = Field(min_length=1)
     truth: str = Field(min_length=1)
+
 
     # 추후 MongoDB 연동 시 사용할 힌트
     hints: list[str] = Field(default_factory=list)
@@ -83,6 +86,7 @@ def agent_chat(request: AgentChatRequest):
         # LangGraph 초기 상태
         initial_state = {
             "room_id": request.roomId,
+            "scenario_id": request.gameId, #추가
             "message": request.message,
             "problem": request.problem,
             "truth": request.truth,

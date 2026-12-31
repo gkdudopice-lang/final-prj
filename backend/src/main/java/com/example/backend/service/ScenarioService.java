@@ -6,8 +6,10 @@ import com.example.backend.constant.ScenarioType;
 import com.example.backend.dto.ScenarioReqDto;
 import com.example.backend.dto.ScenarioResDto;
 import com.example.backend.dto.ScenarioStatusReqDto;
+import com.example.backend.entity.Games;
 import com.example.backend.entity.Member;
 import com.example.backend.entity.Scenario;
+import com.example.backend.rag.client.RagClient;
 import com.example.backend.repository.MemberRepository;
 import com.example.backend.repository.ScenarioRepository;
 import com.example.backend.security.SecurityUtil;
@@ -40,7 +42,7 @@ public class ScenarioService {
     private final ScenarioRepository scenarioRepository;
     private final MemberRepository memberRepository;
     private final GamesService gamesService;
-
+    private final RagClient ragClient;
     @Value("${python.pdf-parser-url}")
     private String pythonPdfParserUrl;
 
@@ -90,6 +92,7 @@ public class ScenarioService {
         Scenario scenario = Scenario.builder()
                 .member(member)
                 .title(dto.getTitle())
+                .content(dto.getContent())
                 .status(ScenarioStatus.PENDING)
                 .type(ScenarioType.ADMIN)
                 .build();
@@ -107,7 +110,13 @@ public class ScenarioService {
         GamesReqDto gamesDto = parsePdf(scenario);
 
         // 분석 결과를 Games 테이블에 저장
-        gamesService.createGame(gamesDto);
+        Games game = gamesService.createGame(gamesDto);
+
+        ragClient.uploadScenario(
+                scenario.getPdfData(),
+                scenario.getPdfOriginalName(),
+                game.getId()
+        );
 
         // 게임 저장 성공 후 시나리오 승인
         scenario.updateStatus(ScenarioStatus.APPROVED);
@@ -225,7 +234,13 @@ public class ScenarioService {
 
             GamesReqDto gamesDto = parsePdf(scenario);
 
-            gamesService.createGame(gamesDto);
+            Games game = gamesService.createGame(gamesDto);
+
+            ragClient.uploadScenario(
+                    scenario.getPdfData(),
+                    scenario.getPdfOriginalName(),
+                    game.getId()
+            );
         }
 
         // 승인 또는 반려 상태 변경

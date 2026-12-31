@@ -90,11 +90,17 @@ public class RagClient {
     }
 
     // OpenAI Agent에게 질문하고 답변 받기
-    public String askAgent(String roomId, String message) {
+
+    public String askAgent(
+            String roomId,
+            Long gameId,
+            String message,
+            String problem,
+            String truth
+    ) {
         try {
-            // FastAPI /agent/chat 요청 JSON 생성
             String jsonBody = jsonMapper.writeValueAsString(
-                    new AgentChatReqDto(roomId, message)
+                    new AgentChatReqDto(roomId,gameId, message, problem, truth)
             );
 
             HttpRequest httpRequest = HttpRequest.newBuilder()
@@ -146,4 +152,50 @@ public class RagClient {
         }
     }
 
+    // PDF 시나리오를 FastAPI로 업로드
+    public String uploadScenario(byte[] pdfBytes, String fileName, Long gameId) {
+        try {
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(ragApiUrl + "/api/scenario/upload"))
+                    .timeout(Duration.ofSeconds(180))
+                    .header("Content-Type", "application/pdf")
+                    .header("X-Filename", java.net.URLEncoder.encode(
+                            fileName, StandardCharsets.UTF_8
+                    ))
+                    .header("X-Game-Id", String.valueOf(gameId))
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(pdfBytes))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(
+                    httpRequest,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            if (response.statusCode() < 200 ||
+                    response.statusCode() >= 300) {
+
+                log.error(
+                        "시나리오 업로드 실패. status={}, body={}",
+                        response.statusCode(),
+                        response.body()
+                );
+
+                throw new IllegalStateException(
+                        "시나리오 업로드 HTTP 오류: " + response.statusCode()
+                );
+            }
+
+            log.info("시나리오 업로드 성공. fileName={}", fileName);
+
+            return response.body();
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("시나리오 업로드 중단", e);
+
+        } catch (Exception e) {
+            log.error("시나리오 업로드 요청 실패. fileName={}", fileName, e);
+            throw new IllegalStateException("시나리오 업로드 실패", e);
+        }
+    }
 }
