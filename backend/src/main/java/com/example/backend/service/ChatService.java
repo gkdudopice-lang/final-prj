@@ -30,6 +30,9 @@ import com.example.backend.rag.client.RagClient;
 import java.io.IOException;
 import com.example.backend.entity.Games;
 import com.example.backend.repository.GamesRepository;
+import java.time.LocalDateTime;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -203,6 +206,9 @@ public class ChatService {
         if (room == null) {
             return "존재하지 않는 채팅방입니다.";
         }
+        if (room.isGameEnded()) {
+            return "게임이 종료되어 채팅을 보낼 수 없습니다.";
+        }
         if (room.getRoomType() != ChatRoom.RoomType.AGENT) {
             return null;
         }
@@ -217,72 +223,45 @@ public class ChatService {
         return null;
     }
 
-    // AI 에이전트 답변 (AI 방에서 방장이 질문하면 호출)
-    // 시나리오 PDF 연동 전에는 임시 테스트 시나리오를 사용한다.
-    // sender 를 "AI_AGENT" 로 저장하므로 질문 수에는 포함되지 않음.
+    // AI 에이전트 답변. 정답이면 같은 게임의 두 채팅방을 함께 종료한다.
     @Transactional
-    public void replyFromAgent(
-            String agentRoomId,
-            String question,
-            Long messageId
-    ) {
+    public void replyFromAgent(String agentRoomId, String question, Long messageId) {
+        ChatRoom initialRoom = chatRoomRepository.findByRoomIdAndDeletedFalse(agentRoomId).orElse(null);
+        if (initialRoom == null || initialRoom.getRoomType() != ChatRoom.RoomType.AGENT
+                || initialRoom.isGameEnded()) return;
 
-        ChatRoom room = chatRoomRepository
-                .findByRoomIdAndDeletedFalse(agentRoomId)
-                .orElse(null);
-
-        if (room == null || room.getRoomType() != ChatRoom.RoomType.AGENT) {
-            return;
-        }
-
-        Long gameId = room.getGameId();
-
-        if (gameId == null) {
-            throw new IllegalStateException(
-                    "게임방에 연결된 시나리오가 없습니다."
-            );
-        }
-
+        Long gameId = initialRoom.getGameId();
+        if (gameId == null) throw new IllegalStateException("게임방에 연결된 시나리오가 없습니다.");
         Games game = gamesRepository.findById(gameId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "시나리오를 찾을 수 없습니다. gameId=" + gameId
-                ));
+                .orElseThrow(() -> new IllegalArgumentException("시나리오를 찾을 수 없습니다. gameId=" + gameId));
 
-        String problem = game.getProblem();
-        String truth = game.getTruth();
-        // FastAPI /agent/chat 호출 (문제와 전말은 서버에서만 전달)
         String answer;
         boolean consumeQuestion = false;
-
+        boolean isCorrect = false;
         try {
             AgentChatResDto result = ragClient.askAgent(
-                    agentRoomId,
-                    gameId,
-                    question,
-                    problem,
-                    truth
-            );
-
+                    agentRoomId, gameId, question, game.getProblem(), game.getTruth());
             answer = result.answer();
-
-            consumeQuestion =
-                    result.consumeQuestion()
-                            && ("GAME".equals(result.questionType())
-                            || "GUESS".equals(result.questionType()));
-
+            consumeQuestion = "success".equals(result.status()) && result.consumeQuestion()
+                    && ("GAME".equals(result.questionType()) || "GUESS".equals(result.questionType()));
+            isCorrect = "success".equals(result.status()) && result.isCorrect();
         } catch (Exception e) {
-            log.error("AI Agent 답변 생성 실패. roomId={}", agentRoomId, e);
+            log.error("AI Agent 답변 생성 실패. roomId={}, messageId={}", agentRoomId, messageId, e);
             answer = "AI Agent 응답을 생성하지 못했습니다. 잠시 후 다시 시도해 주세요.";
         }
 
-        // 남은 질문 횟수 계산
-        long left = Math.max(
-                AGENT_QUESTION_LIMIT - agentQuestionsUsed(agentRoomId),
-                0
-        );
+        // AI 처리 완료 후 방 행을 잠그고 종료 여부를 다시 검사한다.
+        // 동시에 도착한 정답 요청이 종료 이벤트를 중복 발행하지 않도록 한다.
+        ChatRoom lockedRoom = chatRoomRepository.findForUpdateByRoomId(agentRoomId).orElse(null);
+        if (lockedRoom == null || lockedRoom.isDeleted() || lockedRoom.isGameEnded()) return;
 
-        String remain = left > 0
-                ? "남은 질문은 " + left + "개입니다."
+        ChatMessage questionMessage = chatMessageRepository.findById(messageId)
+                .orElseThrow(() -> new IllegalArgumentException("질문 메시지를 찾을 수 없습니다. messageId=" + messageId));
+        questionMessage.setConsumeQuestion(consumeQuestion);
+        chatMessageRepository.save(questionMessage);
+
+        long left = Math.max(AGENT_QUESTION_LIMIT - agentQuestionsUsed(agentRoomId), 0);
+        String remain = left > 0 ? "남은 질문은 " + left + "개입니다."
                 : "남은 질문은 0개입니다. 더 이상 질문할 수 없어요.";
 
         ChatMessageDto reply = new ChatMessageDto();
@@ -290,13 +269,38 @@ public class ChatService {
         reply.setRoomId(agentRoomId);
         reply.setSender("AI_AGENT");
         reply.setNickname("AI Agent");
-        reply.setMessage(answer + "\n\n" + remain);
-
-        // MySQL에 AI 답변 저장
+        reply.setMessage(isCorrect ? answer : answer + "\n\n" + remain);
         saveChatMessage(reply);
 
-        // WebSocket으로 AI 답변 전송
-        sendMessageToAll(agentRoomId, reply);
+        // 트랜잭션 커밋 뒤에 전송하여 DB 상태와 화면의 종료 이벤트 순서를 맞춘다.
+        final boolean correctAnswer = isCorrect;
+        final List<ChatMessageDto> endEvents = new java.util.ArrayList<>();
+        if (correctAnswer) {
+            LocalDateTime endedAt = LocalDateTime.now();
+            for (ChatRoom target : gameRooms(lockedRoom)) {
+                target.setGameEnded(true);
+                target.setEndedAt(endedAt);
+                chatRoomRepository.save(target);
+
+                ChatMessageDto event = new ChatMessageDto();
+                event.setType(MessageType.GAME_ENDED);
+                event.setRoomId(target.getRoomId());
+                event.setSender("SYSTEM");
+                event.setNickname("시스템");
+                event.setMessage("게임이 종료되었습니다.");
+                event.setExplanation(game.getTruth());
+                endEvents.add(event);
+            }
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                sendMessageToAll(agentRoomId, reply);
+                for (ChatMessageDto event : endEvents) {
+                    sendMessageToAll(event.getRoomId(), event);
+                }
+            }
+        });
     }
 
     // AI 에이전트에게 할 수 있는 질문 수 (게임 하나당, 프론트 표시와 같은 값)
@@ -347,6 +351,10 @@ public class ChatService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("존재하지 않는 채팅방입니다.")
                 );
+        if (room.isGameEnded() && chat.getType() == MessageType.TALK
+                && !"AI_AGENT".equals(chat.getSender())) {
+            throw new IllegalStateException("게임이 종료되어 채팅을 보낼 수 없습니다.");
+        }
 
         ChatMessage message = new ChatMessage(
                 room,
@@ -409,6 +417,28 @@ public class ChatService {
                         session, 5000, 64 * 1024
                 )
         );
+
+        // 재접속 시에도 종료 상태와 해설을 다시 전달한다.
+        ChatRoom currentRoom = chatRoomRepository.findByRoomIdAndDeletedFalse(roomId).orElse(null);
+        if (currentRoom != null && currentRoom.isGameEnded()) {
+            ChatMessageDto ended = new ChatMessageDto();
+            ended.setType(MessageType.GAME_ENDED);
+            ended.setRoomId(roomId);
+            ended.setSender("SYSTEM");
+            ended.setMessage("게임이 종료되었습니다.");
+            if (currentRoom.getGameId() != null) {
+                gamesRepository.findById(currentRoom.getGameId())
+                        .ifPresent(g -> ended.setExplanation(g.getTruth()));
+            }
+            try {
+                if (session.isOpen()) {
+                    session.sendMessage(new TextMessage(jsonMapper.writeValueAsString(ended)));
+                }
+            } catch (IOException e) {
+                log.error("게임 종료 상태 전송 실패: {}", e.getMessage());
+            }
+            return true;
+        }
 
         // DB에 참가자 입장 상태 저장
         if (chat.getSender() != null) {
