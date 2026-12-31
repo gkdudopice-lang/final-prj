@@ -1,5 +1,6 @@
 package com.example.backend.repository;
 
+import com.example.backend.constant.Provider;
 import com.example.backend.entity.Member;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,6 +16,9 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     // 여러 userId 의 회원을 한 번에 조회 (채팅방 참가자 닉네임 표시용)
     List<Member> findByUserIdIn(Collection<String> userIds);
+
+    // 소셜 회원 번호로 이미 가입한 회원인지 찾기
+    Optional<Member> findByProviderAndProviderId(Provider provider, String providerId);
 
     boolean existsByUserId(String userId);
 

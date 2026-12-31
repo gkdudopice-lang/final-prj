@@ -29,6 +29,11 @@ const AxiosApi = {
     return await AxiosInstance.post("/auth/login", data);
   },
 
+  // 소셜 로그인 (provider: kakao, naver, google / data: { code, state })
+  socialLogin: async (provider, data) => {
+    return await AxiosInstance.post(`/auth/${provider}`, data);
+  },
+
   // 로그아웃
   memberLogout: async () => {
     return await AxiosInstance.post("/auth/logout");

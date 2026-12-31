@@ -83,30 +83,22 @@ public class AuthController {
         authService.logout(SecurityUtil.currentUserId());
         return ResponseEntity.noContent().build();
     }
-//    // 카카오 로그인: 인가 코드 -> 우리 서비스 토큰 발행
-//    @PostMapping("/kakao")
-//    public ResponseEntity<TokenDto> kakaoLogin(@RequestBody KakaoLoginReqDto dto){
-//        return ResponseEntity.ok(authService.kakaoLogin(dto.code()));
-//    }
-//    // 네이버 로그인: 인가 코드 → 우리 서비스 토큰 발행
-//    @PostMapping("/naver")
-//    public ResponseEntity<TokenDto> naverLogin(
-//            @RequestBody NaverLoginReqDto dto) {
-//
-//        return ResponseEntity.ok(
-//                authService.naverLogin(dto.getCode(), dto.getState())
-//        );
-//    }
-//
-//    // 구글 로그인: 인가 코드 → 우리 서비스 토큰 발행
-//    @PostMapping("/google")
-//    public ResponseEntity<TokenDto> googleLogin(
-//            @RequestBody GoogleLoginReqDto dto) {
-//
-//        return ResponseEntity.ok(
-//                authService.googleLogin(dto.getCode())
-//        );
-//    }
-//
 
+    // 카카오 로그인: 인가 코드 → 우리 서비스 토큰 발행
+    @PostMapping("/kakao")
+    public ResponseEntity<TokenDto> kakaoLogin(@RequestBody KakaoLoginReqDto dto) {
+        return ResponseEntity.ok(authService.kakaoLogin(dto.code()));
+    }
+
+    // 네이버 로그인: 인가 코드 + state → 우리 서비스 토큰 발행
+    @PostMapping("/naver")
+    public ResponseEntity<TokenDto> naverLogin(@RequestBody NaverLoginReqDto dto) {
+        return ResponseEntity.ok(authService.naverLogin(dto.code(), dto.state()));
+    }
+
+    // 구글 로그인: 인가 코드 → 우리 서비스 토큰 발행
+    @PostMapping("/google")
+    public ResponseEntity<TokenDto> googleLogin(@RequestBody GoogleLoginReqDto dto) {
+        return ResponseEntity.ok(authService.googleLogin(dto.code()));
+    }
 }

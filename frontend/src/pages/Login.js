@@ -4,6 +4,7 @@ import AxiosApi from "../api/AxiosApi";
 
 import AuthLayout from "../components/AuthLayout";
 import Field from "../components/Field";
+import SocialLogin from "../components/SocialLogin";
 import { saveAuth } from "../api/AxiosInstance";
 
 function Login() {
@@ -65,6 +66,7 @@ function Login() {
         <>
           아직 계정이 없나요?
           <Link to="/terms">회원가입</Link>
+          <SocialLogin />
         </>
       }
     >
