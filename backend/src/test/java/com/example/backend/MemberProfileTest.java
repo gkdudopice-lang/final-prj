@@ -4,7 +4,9 @@ import com.example.backend.constant.Authority;
 import com.example.backend.config.WebSocketAuthInterceptor;
 import com.example.backend.dto.ChatMessageDto;
 import com.example.backend.dto.TokenDto;
+import com.example.backend.entity.Games;
 import com.example.backend.entity.Member;
+import com.example.backend.repository.GamesRepository;
 import com.example.backend.repository.MemberRepository;
 import com.example.backend.service.ChatService;
 import org.junit.jupiter.api.Test;
@@ -39,6 +41,7 @@ class MemberProfileTest {
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
     @Autowired MemberRepository members;
+    @Autowired GamesRepository games;
     @Autowired ChatService chat;
 
     @Test
@@ -159,6 +162,8 @@ class MemberProfileTest {
 
     @Test
     void roomOwnershipAndSocketIdentityFollowLoginId() throws Exception {
+        // 방을 만들려면 시나리오가 하나 이상 있어야 함
+        games.save(Games.builder().title("테스트").problem("문제").truth("정답").build());
         signUp("host", "방주인").andExpect(status().isOk());
         TokenDto owner = login("host");
         String bearer = "Bearer " + owner.accessToken();

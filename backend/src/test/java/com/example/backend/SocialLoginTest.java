@@ -3,7 +3,9 @@ package com.example.backend;
 import com.example.backend.config.WebSocketAuthInterceptor;
 import com.example.backend.constant.Provider;
 import com.example.backend.dto.*;
+import com.example.backend.entity.Games;
 import com.example.backend.entity.Member;
+import com.example.backend.repository.GamesRepository;
 import com.example.backend.repository.MemberRepository;
 import com.example.backend.security.TokenProvider;
 import com.example.backend.service.ChatService;
@@ -39,6 +41,7 @@ class SocialLoginTest {
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
     @Autowired MemberRepository members;
+    @Autowired GamesRepository games;
     @Autowired ChatService chat;
     @Autowired TokenProvider tokenProvider;
     @MockitoBean KakaoOAuthService kakao;
@@ -79,6 +82,8 @@ class SocialLoginTest {
 
     @Test
     void socialMemberOwnsBothRooms() throws Exception {
+        // 방을 만들려면 시나리오가 하나 이상 있어야 함
+        games.save(Games.builder().title("테스트").problem("문제").truth("정답").build());
         TokenDto owner = kakaoLogin("room-owner", "소셜방장");
         TokenDto other = googleLogin("room-guest", "소셜손님");
         String ownerId = tokenProvider.getUserId(owner.accessToken());
