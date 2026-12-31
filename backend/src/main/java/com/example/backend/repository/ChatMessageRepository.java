@@ -16,5 +16,7 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
 
     // 채팅방에 속한 메시지 전체 삭제
     void deleteByChatRoom_RoomId(String roomId);
+    // GAME, GUESS 질문만 횟수에 포함
+    long countByChatRoom_RoomIdAndConsumeQuestionTrue(String roomId);
 }
 

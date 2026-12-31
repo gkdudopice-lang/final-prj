@@ -16,6 +16,7 @@ import com.example.backend.rag.dto.ChatIndexReqDto;
 import com.example.backend.rag.event.ChatIndexEvent;
 import com.example.backend.repository.*;
 import com.example.backend.security.SecurityUtil;
+import com.example.backend.rag.dto.AgentChatResDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -220,7 +221,11 @@ public class ChatService {
     // 시나리오 PDF 연동 전에는 임시 테스트 시나리오를 사용한다.
     // sender 를 "AI_AGENT" 로 저장하므로 질문 수에는 포함되지 않음.
     @Transactional
-    public void replyFromAgent(String agentRoomId, String question) {
+    public void replyFromAgent(
+            String agentRoomId,
+            String question,
+            Long messageId
+    ) {
 
         ChatRoom room = chatRoomRepository
                 .findByRoomIdAndDeletedFalse(agentRoomId)
@@ -247,15 +252,24 @@ public class ChatService {
         String truth = game.getTruth();
         // FastAPI /agent/chat 호출 (문제와 전말은 서버에서만 전달)
         String answer;
+        boolean consumeQuestion = false;
 
         try {
-            answer = ragClient.askAgent(
+            AgentChatResDto result = ragClient.askAgent(
                     agentRoomId,
                     gameId,
                     question,
                     problem,
                     truth
             );
+
+            answer = result.answer();
+
+            consumeQuestion =
+                    result.consumeQuestion()
+                            && ("GAME".equals(result.questionType())
+                            || "GUESS".equals(result.questionType()));
+
         } catch (Exception e) {
             log.error("AI Agent 답변 생성 실패. roomId={}", agentRoomId, e);
             answer = "AI Agent 응답을 생성하지 못했습니다. 잠시 후 다시 시도해 주세요.";
@@ -294,7 +308,8 @@ public class ChatService {
 
     // AI 에이전트 방에서 지금까지 한 질문 수 (DB 에 저장된 메시지 기준이라 재접속해도 유지)
     private long agentQuestionsUsed(String agentRoomId) {
-        return chatMessageRepository.countByChatRoom_RoomIdAndSenderNotIn(agentRoomId, NOT_QUESTION_SENDERS);
+        return chatMessageRepository
+                .countByChatRoom_RoomIdAndConsumeQuestionTrue(agentRoomId);
     }
 
     // 보낸 사람 한 명에게만 거부 안내 전송
@@ -320,14 +335,13 @@ public class ChatService {
 
 
     @Transactional
-    public void saveChatMessage(WebSocketSession session, ChatMessageDto chat) {
+    public ChatMessage saveChatMessage(WebSocketSession session, ChatMessageDto chat) {
         chat.setSender(sessionUserId(session));
-        // 닉네임은 클라이언트 값 대신 서버에서 조회한 값으로 고정
         chat.setNickname(nicknameOf(sessionUserId(session)));
-        saveChatMessage(chat);
+        return saveChatMessage(chat);
     }
 
-    private void saveChatMessage(ChatMessageDto chat) {
+    private ChatMessage saveChatMessage(ChatMessageDto chat) {
         ChatRoom room = chatRoomRepository
                 .findByRoomIdAndDeletedFalse(chat.getRoomId())
                 .orElseThrow(() ->
@@ -362,6 +376,7 @@ public class ChatService {
             log.info("RAG 색인 이벤트 발행. messageId={}",
                     savedMessage.getMessageId());
         }
+        return savedMessage;
     }
     // 입장: 세션 등록 + DB 참가자 기록 + 입장 메시지
     // 한 게임방 최대 인원 (프론트 Home.js 의 MAX_PARTICIPANTS 와 같게 유지할 것)
@@ -537,10 +552,27 @@ public class ChatService {
 
     @Transactional
     public List<ChatRoomResDto> createRoom(String name, Long gameId) {
+        // 시나리오 ID가 전달되지 않으면 랜덤으로 선택
         if (gameId == null) {
-            throw new IllegalArgumentException("시나리오 ID가 필요합니다.");
+            List<Long> gameIds = gamesRepository.findAll()
+                    .stream()
+                    .map(Games::getId)
+                    .toList();
+
+            if (gameIds.isEmpty()) {
+                throw new IllegalStateException(
+                        "등록된 시나리오가 없습니다."
+                );
+            }
+
+            int randomIndex = java.util.concurrent.ThreadLocalRandom
+                    .current()
+                    .nextInt(gameIds.size());
+
+            gameId = gameIds.get(randomIndex);
         }
 
+// 전달된 시나리오 ID가 실제 존재하는지 확인
         if (!gamesRepository.existsById(gameId)) {
             throw new IllegalArgumentException(
                     "존재하지 않는 시나리오입니다. gameId=" + gameId
