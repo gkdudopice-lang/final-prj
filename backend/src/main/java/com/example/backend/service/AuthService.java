@@ -1,11 +1,10 @@
 package com.example.backend.service;
 
-//import com.human.finalprj.constant.Authority;
-//import com.human.finalprj.constant.Provider;
-//import com.human.finalprj.dto.KakaoUserInfo;
-//import com.human.finalprj.dto.NaverUserInfo;
-//import com.human.finalprj.dto.GoogleUserInfo;
 import com.example.backend.constant.Authority;
+import com.example.backend.constant.Provider;
+import com.example.backend.dto.GoogleUserInfo;
+import com.example.backend.dto.KakaoUserInfo;
+import com.example.backend.dto.NaverUserInfo;
 import com.example.backend.dto.SignUpReqDto;
 import com.example.backend.dto.TokenDto;
 import com.example.backend.entity.Member;
@@ -25,6 +24,8 @@ import com.example.backend.dto.LoginResDto;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Locale;
+import java.util.UUID;
 
 
 @Slf4j  // log 메시지 출력을 위해 사용
@@ -37,9 +38,9 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenProvider tokenProvider;
     private final MemberService memberService;
-//    private final KakaoOAuthService kakaoOAuthService; // 카카오 통신 부분
-//    private final NaverOAuthService naverOAuthService; // 네이버 통신 부분
-//    private final GoogleOAuthService googleOAuthService; // 구글 통신 부분
+    private final KakaoOAuthService kakaoOAuthService; // 카카오 통신 부분
+    private final NaverOAuthService naverOAuthService; // 네이버 통신 부분
+    private final GoogleOAuthService googleOAuthService; // 구글 통신 부분
 
     // 회원 가입 여부 확인
     public boolean isDuplicatedEmail(String userId) {
@@ -76,7 +77,7 @@ public class AuthService {
 //        if (member.isWithdrawn()) {
 //            throw new IllegalStateException("탈퇴 처리된 계정입니다.");
 //        }
-        // 카카오 회원은 일반 로그인 불가 (카카오 회원은 비밀번호가 없음)
+        // 소셜 회원은 일반 로그인 불가 (비밀번호가 아무도 모르는 랜덤 값이라 여기서 걸림)
         if (member.getPwd() == null || !passwordEncoder.matches(pwd, member.getPwd())) {   // 평문 vs 해시 비교
             throw loginFailed();
         }
@@ -85,150 +86,86 @@ public class AuthService {
         return tokenDto;
     }
 
-//    // 카카오 로그인: 인가 코드 -> 카카오 사용자 확인 -> 우리 JWT 발급
-//    public TokenDto kakaoLogin(String code){
-//        String kakaoToken = kakaoOAuthService.getAccessToken(code);
-//        KakaoUserInfo info = kakaoOAuthService.getUserInfo(kakaoToken);
-//
-//        // 처음 이면 자동 가입, 이미 있으면 그대로 사용
-//        Member member = memberRepository.findByProviderAndProviderId(Provider.KAKAO, info.id())
-//                .orElseGet(() -> memberRepository.save(toKakaoMember(info)));
-//
-//        // 여기부터는 일반 로그인과 완전히 같음 (기존 코드 재사용)
-//        TokenDto tokenDto = tokenProvider.createToken(member.getUserId(), member.getAuthority());
-//        saveRefreshToken(member, tokenDto);
-//        return tokenDto;
-//
-//    }
-//
-//    // 네이버 로그인: 인가 코드 → 네이버 사용자 확인 → 우리 JWT 발급
-//    public TokenDto naverLogin(String code, String state) {
-//
-//        String naverToken = naverOAuthService.getAccessToken(code, state);
-//        NaverUserInfo info = naverOAuthService.getUserInfo(naverToken);
-//
-//        // 처음이면 자동 가입, 이미 있으면 기존 회원 사용
-//        Member member = memberRepository.findByProviderAndProviderId(
-//                        Provider.NAVER, info.id())
-//                .orElseGet(() -> memberRepository.save(toNaverMember(info)));
-//
-//        // 우리 서비스 JWT 발급
-//        TokenDto tokenDto = tokenProvider.createToken(
-//                member.getUserId(), member.getAuthority());
-//
-//        saveRefreshToken(member, tokenDto);
-//
-//        return tokenDto;
-//    }
-//    // 구글 로그인: 인가 코드 → 구글 사용자 확인 → 우리 JWT 발급
-//    public TokenDto googleLogin(String code) {
-//
-//        String googleToken = googleOAuthService.getAccessToken(code);
-//        GoogleUserInfo info = googleOAuthService.getUserInfo(googleToken);
-//
-//        // 처음이면 자동 가입, 이미 있으면 기존 회원 사용
-//        Member member = memberRepository.findByProviderAndProviderId(
-//                        Provider.GOOGLE, info.id())
-//                .orElseGet(() -> memberRepository.save(toGoogleMember(info)));
-//
-//        // 우리 서비스 JWT 발급
-//        TokenDto tokenDto = tokenProvider.createToken(
-//                member.getUserId(), member.getAuthority());
-//
-//        saveRefreshToken(member, tokenDto);
-//
-//        return tokenDto;
-//    }
-//
-//    // ★ 카카오 사용자 → Member
-//    private Member toKakaoMember(KakaoUserInfo info) {
-//        // ① 카카오에서 필수 정보가 아예 안 넘어왔는지 방어
-//        if (info == null || info.id() == null || info.id().isBlank()) {
-//            throw new CustomException(HttpStatus.BAD_REQUEST, "KAKAO_INFO_MISSING", "카카오로부터 필수 사용자 정보를 가져오지 못했습니다.");
-//        }
-//
-//        Member member = new Member();
-//        member.setUserId("kakao_" + info.id());
-//        member.setEmail("kakao_" + info.id());
-//
-//        // ② 닉네임이 비어있는 비정상 케이스 방어
-//        if (info.nickname() == null || info.nickname().isBlank()) {
-//            throw new CustomException(HttpStatus.BAD_REQUEST, "KAKAO_NICKNAME_MISSING", "카카오 닉네임 정보가 제공되지 않았습니다.");
-//        }
-//        member.setName(info.nickname());
-//
-//        member.setImage(info.profileImage());
-//        member.setProvider(Provider.KAKAO);
-//        member.setProviderId(info.id());
-//        member.setAuthority(Authority.ROLE_USER);
-//        return member;
-//    }
-//
-//    // 네이버 사용자 → Member
-//    private Member toNaverMember(NaverUserInfo info) {
-//
-//        if (info == null || info.id() == null || info.id().isBlank()) {
-//            throw new CustomException(
-//                    HttpStatus.BAD_REQUEST,
-//                    "NAVER_INFO_MISSING",
-//                    "네이버로부터 필수 사용자 정보를 가져오지 못했습니다."
-//            );
-//        }
-//
-//        Member member = new Member();
-//
-//        member.setUserId("naver_" + info.id());
-//        member.setEmail("naver_" + info.id());
-//
-//        if (info.nickname() == null || info.nickname().isBlank()) {
-//            throw new CustomException(
-//                    HttpStatus.BAD_REQUEST,
-//                    "NAVER_NICKNAME_MISSING",
-//                    "네이버 닉네임 정보가 제공되지 않았습니다."
-//            );
-//        }
-//
-//        member.setName(info.nickname());
-//        member.setImage(info.profileImage());
-//        member.setProvider(Provider.NAVER);
-//        member.setProviderId(info.id());
-//        member.setAuthority(Authority.ROLE_USER);
-//
-//        return member;
-//    }
-//    // 구글 사용자 → Member
-//    private Member toGoogleMember(GoogleUserInfo info) {
-//
-//        if (info == null || info.id() == null || info.id().isBlank()) {
-//            throw new CustomException(
-//                    HttpStatus.BAD_REQUEST,
-//                    "GOOGLE_INFO_MISSING",
-//                    "구글로부터 필수 사용자 정보를 가져오지 못했습니다."
-//            );
-//        }
-//
-//        Member member = new Member();
-//
-//        member.setUserId("google_" + info.id());
-//        member.setEmail("google_" + info.id());
-//
-//        if (info.name() == null || info.name().isBlank()) {
-//            throw new CustomException(
-//                    HttpStatus.BAD_REQUEST,
-//                    "GOOGLE_NAME_MISSING",
-//                    "구글 이름 정보가 제공되지 않았습니다."
-//            );
-//        }
-//
-//        member.setName(info.name());
-//        member.setImage(info.picture());
-//        member.setProvider(Provider.GOOGLE);
-//        member.setProviderId(info.id());
-//        member.setAuthority(Authority.ROLE_USER);
-//
-//        return member;
-//    }
+    // 카카오 로그인: 인가 코드 → 카카오 사용자 확인 → 우리 JWT 발급
+    public TokenDto kakaoLogin(String code) {
+        String kakaoToken = kakaoOAuthService.getAccessToken(code);
+        KakaoUserInfo info = kakaoOAuthService.getUserInfo(kakaoToken);
+        return socialLogin(Provider.KAKAO, info.id(), info.nickname());
+    }
 
+    // 네이버 로그인: 네이버는 토큰을 받을 때 state 도 함께 보내야 함
+    public TokenDto naverLogin(String code, String state) {
+        String naverToken = naverOAuthService.getAccessToken(code, state);
+        NaverUserInfo info = naverOAuthService.getUserInfo(naverToken);
+        return socialLogin(Provider.NAVER, info.id(), info.nickname());
+    }
+
+    // 구글 로그인
+    public TokenDto googleLogin(String code) {
+        String googleToken = googleOAuthService.getAccessToken(code);
+        GoogleUserInfo info = googleOAuthService.getUserInfo(googleToken);
+        return socialLogin(Provider.GOOGLE, info.id(), info.name());
+    }
+
+    // 카카오·네이버·구글 공통: 처음이면 자동 가입, 이미 있으면 기존 회원 사용
+    private TokenDto socialLogin(Provider provider, String providerId, String name) {
+        Member member = memberRepository.findByProviderAndProviderId(provider, providerId)
+                .orElseGet(() -> joinSocialMember(provider, providerId, name));
+
+        // 여기부터는 일반 로그인과 같음 (같은 JWT 를 발급하므로 방장·채팅 인증도 그대로 동작)
+        TokenDto tokenDto = tokenProvider.createToken(member.getUserId(), member.getAuthority());
+        saveRefreshToken(member, tokenDto);
+        return tokenDto;
+    }
+
+    // 처음 온 소셜 회원 가입
+    private Member joinSocialMember(Provider provider, String providerId, String name) {
+        Member member = new Member();
+        member.setProvider(provider);
+        member.setProviderId(providerId);
+        member.setAuthority(Authority.ROLE_USER);
+        // pwd 는 비울 수 없는 칸이라 아무도 모르는 랜덤 값을 암호화해서 저장
+        member.setPwd(passwordEncoder.encode(UUID.randomUUID().toString()));
+        memberService.saveProfile(member, socialUserId(provider), socialNickname(provider, name));
+        return member;
+    }
+
+    // 소셜 회원 아이디: naver_a1b2c3d4e5f6 (소셜 회원 번호는 provider_id 에만 저장)
+    // 일반 가입 아이디는 영문·숫자만 가능해서 _ 가 있는 소셜 아이디와 겹치지 않음
+    private String socialUserId(Provider provider) {
+        String random = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        return provider.name().toLowerCase(Locale.ROOT) + "_" + random;
+    }
+
+    // 소셜 이름을 우리 닉네임 규칙(2~10자, 중복 불가)에 맞춤
+    private String socialNickname(Provider provider, String name) {
+        String base = name == null ? "" : name.replaceAll("[\\s\\p{Z}\\uFEFF]+", " ").strip();
+        base = cut(base, NICKNAME_MAX);
+        if (base.length() < 2) {
+            base = switch (provider) {
+                case KAKAO -> "카카오회원";
+                case NAVER -> "네이버회원";
+                case GOOGLE -> "구글회원";
+                case LOCAL -> "회원";
+            };
+        }
+        // 이미 있는 닉네임이면 뒤에 숫자를 붙임: 하영 → 하영2 → 하영3
+        String nickname = base;
+        for (int number = 2; memberRepository.existsByNickname(nickname); number++) {
+            String suffix = String.valueOf(number);
+            nickname = cut(base, NICKNAME_MAX - suffix.length()) + suffix;
+        }
+        return nickname;
+    }
+
+    // 최대 글자 수로 자르기 (이모지는 2칸을 쓰므로 반으로 잘리지 않게 함)
+    private String cut(String text, int max) {
+        if (text.length() <= max) {
+            return text;
+        }
+        int end = Character.isHighSurrogate(text.charAt(max - 1)) ? max - 1 : max;
+        return text.substring(0, end).strip();
+    }
 
     // 재발급: Refresh 검증 → DB 값과 비교 → 새 토큰 쌍 발급 + DB 교체 (Rotation)
     // 재사용 감지 시 DB 토큰을 지우고 예외를 던지므로, 삭제가 롤백되지 않게 noRollbackFor 지정
@@ -302,6 +239,9 @@ public class AuthService {
     public boolean existsNickname(String nickname) {
         return memberRepository.existsByNickname(nickname);
     }
+
+    // 닉네임 최대 글자 수 (MemberService.saveProfile 과 같게 유지할 것)
+    private static final int NICKNAME_MAX = 10;
 
     // 아이디 규칙: 영문·숫자만
     private static final java.util.regex.Pattern USER_ID_PATTERN =

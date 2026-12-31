@@ -14,6 +14,7 @@ import Home from "./pages/Home";
 import Chatting from "./pages/Chatting";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import SocialCallback from "./pages/SocialCallback";
 import MyPage from "./pages/MyPage";
 import Admin from "./pages/Admin";
 import Community from "./pages/Community";
@@ -55,6 +56,11 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/signup" element={<Signup />} />
+
+        {/* 소셜 로그인을 마치고 돌아오는 주소 */}
+        <Route path="/oauth/kakao" element={<SocialCallback provider="kakao" />} />
+        <Route path="/oauth/naver" element={<SocialCallback provider="naver" />} />
+        <Route path="/oauth/google" element={<SocialCallback provider="google" />} />
 
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
