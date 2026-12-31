@@ -1,5 +1,8 @@
 package com.example.backend.dto;
 
-// 채팅방 개설 , 불변 객체
-public record ChatRoomReqDto(String name) {
+// 채팅방 생성 요청 DTO
+public record ChatRoomReqDto(
+        String name,
+        Long gameId
+) {
 }

@@ -30,6 +30,9 @@ public class ChatMessage {
 
     @Column(name = "sent_at",nullable = false)
     private LocalDateTime sentAT;
+    // 질문 횟수 차감 여부
+    @Column(name = "consume_question", nullable = false)
+    private boolean consumeQuestion = false;
 
     public ChatMessage(ChatRoom chatRoom, String sender, String message) {
         this.chatRoom = chatRoom;

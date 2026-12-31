@@ -26,7 +26,7 @@ def search_scenario(
                 "numCandidates": max(limit * 10, 100),
                 "limit": limit,
                 "filter": {
-                    "scenarioId": scenario_id
+                    "scenarioId": str(scenario_id)
                 }
             }
         },
@@ -47,10 +47,10 @@ def search_scenario(
 
 
 if __name__ == "__main__":
-    question = "강민혁의 21시 12분 알리바이는 확실한가요?"
+    question = "경비원 김씨는 왜 죽었나요?"
 
     results = search_scenario(
-        scenario_id=1,
+        scenario_id=5,
         question=question,
         limit=3
     )

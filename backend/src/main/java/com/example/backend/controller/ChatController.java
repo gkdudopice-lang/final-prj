@@ -24,7 +24,7 @@ public class ChatController {
             @RequestBody ChatRoomReqDto dto
     ) {
         return ResponseEntity.ok(
-                chatService.createRoom(dto.name())
+                chatService.createRoom(dto.name(), dto.gameId())
         );
     }
 
