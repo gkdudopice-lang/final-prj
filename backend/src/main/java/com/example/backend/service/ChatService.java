@@ -1,3 +1,4 @@
+
 package com.example.backend.service;
 
 import com.example.backend.dto.ChatMessageDto;
@@ -13,10 +14,7 @@ import com.example.backend.entity.ChatRoomParticipant;
 import com.example.backend.entity.MessageType;
 import com.example.backend.rag.dto.ChatIndexReqDto;
 import com.example.backend.rag.event.ChatIndexEvent;
-import com.example.backend.repository.ChatMessageRepository;
-import com.example.backend.repository.ChatRoomParticipantRepository;
-import com.example.backend.repository.ChatRoomRepository;
-import com.example.backend.repository.MemberRepository;
+import com.example.backend.repository.*;
 import com.example.backend.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +27,8 @@ import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorato
 import tools.jackson.databind.json.JsonMapper;
 import com.example.backend.rag.client.RagClient;
 import java.io.IOException;
-
+import com.example.backend.entity.Games;
+import com.example.backend.repository.GamesRepository;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,7 +39,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class ChatService {
-
+    private final GamesRepository gamesRepository;
     private final JsonMapper jsonMapper;
     private final ChatRoomParticipantRepository participantRepository;
     private final ChatRoomRepository chatRoomRepository;
@@ -218,7 +217,7 @@ public class ChatService {
     }
 
     // AI 에이전트 답변 (AI 방에서 방장이 질문하면 호출)
-    // 지금은 남은 질문 수만 안내하고, RAG 답변이 준비되면 answer 에 답변을 넣어 앞에 붙인다.
+    // 시나리오 PDF 연동 전에는 임시 테스트 시나리오를 사용한다.
     // sender 를 "AI_AGENT" 로 저장하므로 질문 수에는 포함되지 않음.
     @Transactional
     public void replyFromAgent(String agentRoomId, String question) {
@@ -231,11 +230,32 @@ public class ChatService {
             return;
         }
 
-        // FastAPI를 통해 OpenAI Agent 호출
+        Long gameId = room.getGameId();
+
+        if (gameId == null) {
+            throw new IllegalStateException(
+                    "게임방에 연결된 시나리오가 없습니다."
+            );
+        }
+
+        Games game = gamesRepository.findById(gameId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "시나리오를 찾을 수 없습니다. gameId=" + gameId
+                ));
+
+        String problem = game.getProblem();
+        String truth = game.getTruth();
+        // FastAPI /agent/chat 호출 (문제와 전말은 서버에서만 전달)
         String answer;
 
         try {
-            answer = ragClient.askAgent(agentRoomId, question);
+            answer = ragClient.askAgent(
+                    agentRoomId,
+                    gameId,
+                    question,
+                    problem,
+                    truth
+            );
         } catch (Exception e) {
             log.error("AI Agent 답변 생성 실패. roomId={}", agentRoomId, e);
             answer = "AI Agent 응답을 생성하지 못했습니다. 잠시 후 다시 시도해 주세요.";
@@ -516,7 +536,16 @@ public class ChatService {
     }
 
     @Transactional
-    public List<ChatRoomResDto> createRoom(String name) {
+    public List<ChatRoomResDto> createRoom(String name, Long gameId) {
+        if (gameId == null) {
+            throw new IllegalArgumentException("시나리오 ID가 필요합니다.");
+        }
+
+        if (!gamesRepository.existsById(gameId)) {
+            throw new IllegalArgumentException(
+                    "존재하지 않는 시나리오입니다. gameId=" + gameId
+            );
+        }
 
         String gameRoomId = UUID.randomUUID().toString();
         String ownerUserId = SecurityUtil.currentUserId();
@@ -542,6 +571,9 @@ public class ChatService {
                 ChatRoom.RoomType.AGENT,
                 gameRoomId
         );
+        // 일반 채팅방과 Agent 채팅방에 동일한 시나리오 연결
+        generalRoom.setGameId(gameId);
+        agentRoom.setGameId(gameId);
 
         chatRoomRepository.saveAll(List.of(generalRoom, agentRoom));
 
@@ -591,6 +623,7 @@ public class ChatService {
         return participantRepository.findByChatRoom_RoomId(roomId);
     }
     }
+
 
 
 

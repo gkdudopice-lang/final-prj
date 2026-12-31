@@ -13,6 +13,7 @@ MONGODB_URI = os.getenv("MONGODB_URI")
 MONGODB_DATABASE = os.getenv("MONGODB_DATABASE")
 MONGODB_COLLECTION = os.getenv("MONGODB_COLLECTION")
 
+
 if not MONGODB_URI:
     raise ValueError("MONGODB_URI 환경변수가 설정되지 않았습니다.")
 
@@ -26,7 +27,7 @@ client = MongoClient(MONGODB_URI)
 
 db = client[MONGODB_DATABASE]
 chat_collection = db[MONGODB_COLLECTION]
-
+scenario_chunks_collection = db["scenario_chunks"]
 
 def check_mongodb_connection():
     try:
