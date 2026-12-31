@@ -41,6 +41,14 @@ public class ChatRoom {
     @Column(name = "deleted", nullable = false)
     private boolean deleted = false;
 
+    // 정답을 맞혀 게임이 종료되었는지 여부
+    @Column(name = "game_ended", nullable = false)
+    private boolean gameEnded = false;
+
+    // 게임 종료 시각
+    @Column(name = "ended_at")
+    private LocalDateTime endedAt;
+
     // 채팅방 유형
     @Enumerated(EnumType.STRING)
     @Column(name = "room_type", nullable = false)
@@ -69,6 +77,8 @@ public class ChatRoom {
         this.ownerUserId = ownerUserId;
         this.regDate = LocalDateTime.now();
         this.deleted = false;
+        this.gameEnded = false;
+        this.endedAt = null;
         this.roomType = roomType;
         this.gameRoomId = gameRoomId;
     }

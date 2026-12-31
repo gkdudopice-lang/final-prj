@@ -54,6 +54,9 @@ class AgentChatResponse(BaseModel):
     # 질문 횟수 차감 여부
     consumeQuestion: bool
 
+    # 정답 판정 여부 (정답 제출/추측이 아닌 질문에서는 False)
+    isCorrect: bool = False
+
     # 제공한 힌트 기록
     usedHints: list[str]
 
@@ -96,6 +99,7 @@ def agent_chat(request: AgentChatRequest):
             "answer": "",
             "status": "success",
             "consume_question": False,
+            "is_correct": False,
         }
 
         # LangGraph 실행
@@ -117,12 +121,20 @@ def agent_chat(request: AgentChatRequest):
                 detail="AI Agent 답변이 비어 있습니다.",
             )
 
+        is_correct = result.get("is_correct", False)
+        if not isinstance(is_correct, bool):
+            raise HTTPException(
+                status_code=502,
+                detail="AI Agent 정답 판정 값이 올바르지 않습니다.",
+            )
+
         return AgentChatResponse(
             status=status,
             roomId=request.roomId,
             answer=answer.strip(),
             questionType=result.get("question_type", "GAME"),
             consumeQuestion=result.get("consume_question", False),
+            isCorrect=is_correct,
             usedHints=result.get("used_hints", []),
         )
 

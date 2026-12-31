@@ -8,6 +8,7 @@ public record AgentChatResDto(
         String answer,
         String questionType,
         boolean consumeQuestion,
+        boolean isCorrect,
         List<String> usedHints
 ) {
 }
